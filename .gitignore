@@ -23,3 +23,5 @@ media/
 # OS files
 .DS_Store
 Thumbs.db
+
+private_uploads/

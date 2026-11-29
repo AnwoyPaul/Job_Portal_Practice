@@ -1,9 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <title>Job Portal</title>
-</head>
-<body>
+{% extends "base.html" %}
+
+{% block title %}
+    Job List | Job Portal
+{% endblock %}
+{%block content%}
 
     {% if user.is_authenticated %}
 
@@ -14,6 +14,9 @@
             {% csrf_token %}
             <button type="submit">Logout</button>
         </form>
+        <button>
+            <a href="{% url 'users' %}">See Users</a>
+        </button>
 
     {% else %}
 
@@ -42,5 +45,4 @@
 
     {% endfor %}
 
-</body>
-</html>
+{%endblock%}

@@ -6,6 +6,7 @@ class CustomUser(AbstractUser):
   ROLE_CHOICES =[
     ('employer','Employer'),
     ('seeker','Job Seeker'),
+    ('reviewer','Skill Reviewer'),
 
   ]
 

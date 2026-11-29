@@ -1,0 +1,112 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}ShabaGo{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/header.css' %}">
+</head>
+
+<body>
+
+    <!-- HEADER 1 -->
+
+    <header class="main-header">
+
+        <!-- Logo -->
+        <div class="logo">
+            <a href="#">ShabaGo</a>
+        </div>
+
+
+        <!-- Search Bar -->
+        <form method="GET" class="search-form">
+
+            <select name="category">
+                <option value="">All Services</option>
+                <option value="home">Home Services</option>
+                <option value="electrical">Electrical Services</option>
+                <option value="plumbing">Plumbing Services</option>
+                <option value="appliance">Appliance Repair</option>
+                <option value="beauty">Beauty & Shifting</option>
+            </select>
+
+            <input
+                type="search"
+                name="q"
+                placeholder="Search for services..."
+            >
+
+            <button type="submit">Search</button>
+
+        </form>
+
+
+        <!-- Cart and Profile -->
+        <div class="header-actions">
+
+            <a href="#" class="header-icon">
+                <span><h2>🛒</h2></span>
+                <small>Cart</small>
+            </a>
+
+
+            <!-- Profile Dropdown -->
+            <details class="profile-dropdown">
+
+                <summary class="header-icon">
+                    <span><h2>👤</h2></span>
+                    <small>Profile</small>
+                </summary>
+
+                <div class="profile-menu">
+
+                    <a href="{% url 'profile' %}">My Profile</a>
+
+                    <a href="#">Your Taken Services</a>
+
+                    <form method="POST" action="{% url 'logout' %}">
+
+                      {% csrf_token %}
+
+                      <button type="submit">
+                          Logout
+                      </button>
+
+                    </form>
+
+                </div>
+
+            </details>
+
+        </div>
+
+    </header>
+
+
+    <!-- HEADER 2 -->
+    {% include "partials/navigation.html" %}
+
+
+    <!-- PAGE CONTENT -->
+    <main>
+
+        {% block content %}
+        {% endblock %}
+
+    </main>
+
+
+    <footer>
+        <p>ShabaGo | All Rights Reserved</p>
+    </footer>
+
+
+</body>
+</html>
