@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}
+    My Profile | Job Portal
+{% endblock %}
+
+{% block content %}
+
+  <h1>My Profile</h1>
+
+  <p>First Name: {{ profiledetails.firstn }}</p>
+
+  <p>Last Name: {{ profiledetails.lastn }}</p>
+
+  <p>Age: {{ profiledetails.age }}</p>
+
+  <p>Address: {{ profiledetails.add }}</p>
+
+
+  {% if profiledetails.profile_picture %}
+      <img src="{{ profiledetails.profile_picture.url }}"
+          width="150"
+          alt="Profile Picture">
+  {% else %}
+      <p>No profile picture uploaded.</p>
+  {% endif %}
+
+  <button>
+     <a href="{% url 'my-profile' %}">
+      Update profile
+     </a>
+  </button>
+
+
+{% endblock %}

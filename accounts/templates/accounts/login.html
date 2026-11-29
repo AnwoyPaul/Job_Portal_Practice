@@ -1,10 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <title>Login</title>
-</head>
-<body>
+{% extends "base.html" %}
 
+{% block title %}
+    Login Page | Job Portal
+{% endblock %}
+
+{% block content %}
     <h1>Login</h1>
 
     <form method="post" action="{% url 'login' %}">
@@ -21,5 +21,4 @@
 
     <a href="{% url 'signup' %}">Create an account</a>
 
-</body>
-</html>
+{% endblock %}

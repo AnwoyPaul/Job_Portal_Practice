@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}
+    User List | Job Portal
+{% endblock %}
+{%block content%}
+
+    {% for us in users %}
+
+
+        <p>Username: {{ us.username }}</p>
+        <p>Email: {{ us.email }}</p>
+        <p>Role: {{ us.get_role_display }}</p>
+    {% empty %}
+        <p>No users available.</p>
+    {% endfor %}
+
+{%endblock%}
+
