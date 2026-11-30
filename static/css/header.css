@@ -490,3 +490,8 @@ footer {
 .logout-btn:hover {
     background: #edf3ff;
 }
+
+/* Hide Django help text initially */
+.data-form .helptext {
+    display: none;
+}

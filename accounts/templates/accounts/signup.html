@@ -1,22 +1,75 @@
+
 {% extends "base.html" %}
 
 {% block title %}
-    Registration Page | Job Portal
+    Registration | Job Portal
 {% endblock %}
 
 {% block content %}
-    <h1>Create an Account</h1>
 
-    <form method="post" action="{% url 'signup' %}">
-        {% csrf_token %}
+    <div class="form-container">
 
-        {{ form.as_p }}
+        <h1>Create an Account</h1>
 
-        <button type="submit">Sign up</button>
-    </form>
+        <p class="form-subtitle">
+            Please provide the following information to register.
+        </p>
 
-    <a href="{% url 'login' %}">
-        Already have an account? Log in
-    </a>
+        <form method="POST"
+            action="{% url 'signup' %}"
+            class="data-form">
+
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            <button type="submit" class="submit-btn">
+                Create Account
+            </button>
+
+        </form>
+
+        <p class="form-footer">
+            Already have an account?
+            <a href="{% url 'login' %}">Login here</a>
+        </p>
+
+    </div>
+
+
+    <script>
+
+
+
+        document.addEventListener('DOMContentLoaded', function() {
+
+            // Password input
+            const passwordInput = document.getElementById('id_password1');
+
+            // Django's password requirement list
+            const passwordRules = document.querySelector('.data-form ul');
+
+            if (passwordInput && passwordRules) {
+
+                // Hide initially
+                passwordRules.style.display = 'none';
+
+                // Show when user starts typing
+                passwordInput.addEventListener('input', function() {
+
+                    if (passwordInput.value.length > 0) {
+                        passwordRules.style.display = 'block';
+                    } else {
+                        passwordRules.style.display = 'none';
+                    }
+
+                });
+
+            }
+
+        });
+
+
+    </script>
 
 {% endblock %}
