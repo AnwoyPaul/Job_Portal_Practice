@@ -14,9 +14,13 @@
             {% csrf_token %}
             <button type="submit">Logout</button>
         </form>
-        <button>
-            <a href="{% url 'users' %}">See Users</a>
-        </button>
+        <div class="page-actions">
+
+            <a href="{% url 'users' %}" class="view-people-btn">
+                See Users
+            </a>
+
+        </div>
 
     {% else %}
 

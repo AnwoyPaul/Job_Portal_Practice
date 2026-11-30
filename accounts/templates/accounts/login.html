@@ -5,20 +5,27 @@
 {% endblock %}
 
 {% block content %}
-    <h1>Login</h1>
 
-    <form method="post" action="{% url 'login' %}">
-        {% csrf_token %}
+    <div class="form-container">
 
-        {{ form.as_p }}
+        <h1>Login</h1>
 
-        {% if next %}
-            <input type="hidden" name="next" value="{{ next }}">
-        {% endif %}
+        <form method="post"
+            action="{% url 'login' %}"
+            class="data-form">
 
-        <button type="submit">Login</button>
-    </form>
+            {% csrf_token %}
 
-    <a href="{% url 'signup' %}">Create an account</a>
+            {{ form.as_p }}
+
+            <button type="submit" class="submit-btn">
+                Login
+            </button>
+
+        </form>
+
+        <a href="{% url 'signup' %}">Create an account</a>
+
+    </div>
 
 {% endblock %}

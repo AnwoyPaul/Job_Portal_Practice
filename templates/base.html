@@ -21,7 +21,7 @@
 
         <!-- Logo -->
         <div class="logo">
-            <a href="#">ShabaGo</a>
+             <a href="{% url 'job-list' %}">ShabaGo</a>
         </div>
 
 
@@ -52,7 +52,7 @@
         <div class="header-actions">
 
             <a href="#" class="header-icon">
-                <span><h2>🛒</h2></span>
+                <span>🛒</span>
                 <small>Cart</small>
             </a>
 
@@ -61,7 +61,7 @@
             <details class="profile-dropdown">
 
                 <summary class="header-icon">
-                    <span><h2>👤</h2></span>
+                    <span>👤</span>
                     <small>Profile</small>
                 </summary>
 
@@ -75,9 +75,9 @@
 
                       {% csrf_token %}
 
-                      <button type="submit">
-                          Logout
-                      </button>
+                      <button type="submit" class="logout-btn">
+                            Logout
+                       </button>
 
                     </form>
 
