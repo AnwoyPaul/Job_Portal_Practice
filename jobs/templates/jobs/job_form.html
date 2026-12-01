@@ -1,0 +1,38 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    Job Form | Job Portal
+{% endblock %}
+
+{% block content %}
+
+<div class="form-container">
+
+    <h1>
+        {% if object %}
+            Update Job
+        {% else %}
+            Post a New Job
+        {% endif %}
+    </h1>
+
+    <form method="POST" class="data-form">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit" class="submit-btn">
+            {% if object %}
+                Update Job
+            {% else %}
+                Post Job
+            {% endif %}
+        </button>
+
+    </form>
+
+</div>
+
+{% endblock %}

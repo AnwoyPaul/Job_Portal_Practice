@@ -6,30 +6,44 @@
 
 {% block content %}
 
-  <h1>My Profile</h1>
+<div class="profile-page">
 
-  <p>First Name: {{ profiledetails.firstn }}</p>
+    <div class="profile-card">
 
-  <p>Last Name: {{ profiledetails.lastn }}</p>
+        <h1>{{ profiledetails.users.username }}'s Profile</h1>
 
-  <p>Age: {{ profiledetails.age }}</p>
+        <p>First Name: {{ profiledetails.firstn }}</p>
 
-  <p>Address: {{ profiledetails.add }}</p>
+        <p>Last Name: {{ profiledetails.lastn }}</p>
 
+        <p>Age: {{ profiledetails.age }}</p>
 
-  {% if profiledetails.profile_picture %}
-      <img src="{{ profiledetails.profile_picture.url }}"
-          width="150"
-          alt="Profile Picture">
-  {% else %}
-      <p>No profile picture uploaded.</p>
-  {% endif %}
+        <p>Address: {{ profiledetails.add }}</p>
 
-  <button>
-     <a href="{% url 'my-profile' %}">
-      Update profile
-     </a>
-  </button>
+        {% if profiledetails.profile_picture %}
 
+            <img src="{{ profiledetails.profile_picture.url }}"
+                 width="150"
+                 alt="Profile Picture">
+
+        {% else %}
+
+            <p>No profile picture uploaded.</p>
+
+        {% endif %}
+
+        {% if profiledetails.nid_document %}
+            <p>NID document: Uploaded</p>
+        {% else %}
+            <p>NID document: Not uploaded</p>
+        {% endif %}
+
+        <a href="{% url 'my-profile' %}">
+            Update Profile
+        </a>
+
+    </div>
+
+</div>
 
 {% endblock %}

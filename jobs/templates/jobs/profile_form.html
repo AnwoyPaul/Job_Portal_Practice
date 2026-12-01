@@ -6,28 +6,28 @@
 
 {% block content %}
 
-    <div class="form-container">
+<div class="form-container">
 
-        <h1>Update Your Profile</h1>
+    <h1>Update Your Profile</h1>
 
-        <p class="form-subtitle">
-            Update your personal information.
-        </p>
+    <p class="form-subtitle">
+        Update your personal information.
+    </p>
 
-        <form method="POST"
-            enctype="multipart/form-data"
-            class="data-form">
+    <form method="POST"
+          enctype="multipart/form-data"
+          class="data-form">
 
-            {% csrf_token %}
+        {% csrf_token %}
 
-            {{ form.as_p }}
+        {{ form.as_p }}
 
-            <button type="submit" class="submit-btn">
-                Save Changes
-            </button>
+        <button type="submit" class="submit-btn">
+            Save Information
+        </button>
 
-        </form>
+    </form>
 
-    </div>
+</div>
 
 {% endblock %}

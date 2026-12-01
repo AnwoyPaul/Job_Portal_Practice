@@ -1,31 +1,22 @@
-{% extends "base.html" %}
+<h1>{{ job.title }}</h1>
 
-{% block title %}
-    {{ job.title }} | Job Portal
-{% endblock %}
+<p>Company: {{ job.c_name }}</p>
+<p>Location: {{ job.location }}</p>
+<p>Salary: {{ job.salary }}</p>
 
-{% block content %}
-    <h1>{{ job.title }}</h1>
+<h3>Job Description</h3>
 
-    <p>Company: {{ job.c_name }}</p>
-    <p>Location: {{ job.location }}</p>
-    <p>Salary: {{ job.salary }}</p>
-    <p>{{ job.description }}</p>
+<p>{{ job.description|linebreaks }}</p>
 
-    {% if user.is_authenticated %}
 
-        {% if already_applied %}
-            <p>You have already applied for this job.</p>
-        {% elif user.role == 'seeker' %}
-            <p>You have yet to apply for this job.</p>
-        {% endif %}
+{% if user.is_authenticated and job.posted_by == user %}
 
-    {% else %}
-        <a href="{% url 'login' %}?next={{ request.path|urlencode }}">
-            Login
-        </a>
-    {% endif %}
+    <a href="{% url 'job-update' job.pk %}">
+        Update Job
+    </a>
 
-    <a href="{% url 'job-list' %}">Back to jobs</a>
+{% endif %}
 
-{%endblock%}
+<a href="{% url 'job-list' %}">
+    Back to Available Work
+</a>

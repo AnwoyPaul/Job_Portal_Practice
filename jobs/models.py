@@ -49,30 +49,35 @@ class Application(models.Model):
         return f'{self.applicant} applied to {self.job}'
 
 
+
+from django.db import models
+from django.conf import settings
+
+
 class Userinfo(models.Model):
+
     users = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='userdata',
+        related_name='userdata'
     )
+
     firstn = models.CharField(max_length=60)
+
     lastn = models.CharField(max_length=60, blank=True)
-    age = models.IntegerField(null=True)
+
+    age = models.IntegerField(null=True, blank=True)
+
     add = models.TextField(max_length=150)
 
     profile_picture = models.ImageField(
         upload_to='profile_pictures/',
-        blank=True,
-    )
-    nid_document = models.FileField(
-        storage=private_uploads,
-        upload_to='nid_documents/',
-        blank=True,
+        blank=True
     )
 
-    @property
-    def full_name(self):
-        return f'{self.firstn} {self.lastn}'.strip()
+    nid_document = models.FileField(
+        upload_to='nid_documents/'
+    )
 
     def __str__(self):
-        return self.full_name
+        return self.users.username

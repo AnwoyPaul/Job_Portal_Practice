@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}
+    My Profile | Job Portal
+{% endblock %}
+
+{% block content %}
+
+  <h1>{{ profileview.user.username }}'s Profile</h1>
+  {% if profileview.avatar %}
+
+      <img src="{{ profileview.avatar.url }}"
+          width="150"
+          alt="Profile Picture">
+
+   {% else %}  
+
+      <p>No profile picture uploaded.</p>
+
+  {% endif %}
+  <p>First Name: {{ profileview.user.first_name }}</p>
+
+  <p>Last Name: {{ profileview.user.last_name }}</p>
+
+  <p>Phone: {{ profileview.phone }}</p>
+
+  <p>Area: {{ profileview.area_text }}</p>
+
+
+
+  <button>
+     <a href="{% url 'profileS' %}">
+      Update profile
+     </a>
+  </button>
+    <button>
+     <a href="{% url 'job-list' %}">
+      View Jobs
+     </a>
+  </button>
+
+
+
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Home | ShebaGo
+{% endblock %}
+
+{% block content %}
+
+<div class="container mt-5">
+
+    <h1>Welcome to ShebaGo</h1>
+
+    {% if user.is_authenticated %}
+
+        <h3>
+            Hello, {{ user.username }}!
+        </h3>
+
+        <p>
+            Your Role: {{ user.get_role_display }}
+        </p>
+
+        {% if profile %}
+
+            <p>Phone: {{ profile.phone }}</p>
+
+            <p>Area: {{ profile.area_text }}</p>
+
+            <a href="{% url 'profileV' %}">
+                View My Profile
+            </a>
+             <a href="{% url 'job-list' %}">
+                View Services
+            </a>
+
+        {% else %}
+
+            <a href="{% url 'profileS' %}">
+                Complete Your Profile
+            </a>
+
+        {% endif %}
+
+    {% else %}
+
+        <p>Find the services you need with ShebaGo.</p>
+
+        <a href="{% url 'login' %}">
+            Login
+        </a>
+
+        <a href="{% url 'signup' %}">
+            Create Account
+        </a>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

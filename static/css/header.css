@@ -495,3 +495,155 @@ footer {
 .data-form .helptext {
     display: none;
 }
+.profile-page {
+    max-width: 750px;
+    margin: 40px auto;
+    padding: 20px;
+}
+
+.profile-card {
+    background: white;
+    padding: 35px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+}
+
+.profile-card h1 {
+    text-align: center;
+    color: #2456a6;
+}
+
+.profile-subtitle {
+    text-align: center;
+    color: #777;
+    margin-bottom: 30px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+.location-section {
+    background: #f3f6fb;
+    padding: 20px;
+    margin: 25px 0;
+    border-radius: 8px;
+}
+
+.location-btn,
+.submit-btn {
+    padding: 13px;
+    border: none;
+    border-radius: 6px;
+    background: #4776c5;
+    color: white;
+    cursor: pointer;
+}
+
+.submit-btn {
+    width: 100%;
+    font-weight: bold;
+}
+
+.submit-btn:hover,
+.location-btn:hover {
+    background: #244e91;
+}
+/* =================================
+   PROFILE PAGE
+================================= */
+
+.profile-page {
+    max-width: 750px;
+    margin: 40px auto;
+    padding: 20px;
+}
+
+
+/* PROFILE CARD */
+
+.profile-card {
+    background: white;
+    padding: 35px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+}
+
+.profile-card h1 {
+    text-align: center;
+    color: #2456a6;
+}
+
+.profile-subtitle {
+    text-align: center;
+    color: #777;
+    margin-bottom: 30px;
+}
+
+
+/* FORM */
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.form-control {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+
+/* LOCATION */
+
+.location-section {
+    background: #f3f6fb;
+    padding: 20px;
+    margin: 25px 0;
+    border-radius: 8px;
+}
+
+
+/* BUTTONS */
+
+.location-btn,
+.submit-btn {
+    padding: 13px;
+    border: none;
+    border-radius: 6px;
+    background: #4776c5;
+    color: white;
+    cursor: pointer;
+}
+
+.submit-btn {
+    width: 100%;
+    font-weight: bold;
+}
+
+.submit-btn:hover,
+.location-btn:hover {
+    background: #244e91;
+}

@@ -1,0 +1,203 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    My Profile | ShebaGo
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/profile.css' %}">
+{% endblock %}
+
+
+{% block content %}
+
+  <div class="profile-page">
+
+      <div class="profile-card">
+
+          <h1>My Profile</h1>
+
+          <p class="profile-subtitle">
+              Update your personal information.
+          </p>
+
+
+          <form method="POST"
+                enctype="multipart/form-data"
+                class="profile-form">
+
+              {% csrf_token %}
+
+              {{ form.non_field_errors }}
+
+              <!-- Phone -->
+              <div class="form-group">
+
+                  <label for="{{ form.phone.id_for_label }}">
+                      Phone Number
+                  </label>
+
+                  {{ form.phone }}
+
+                  {{ form.phone.errors }}
+
+              </div>
+
+
+              <!-- Profile Picture -->
+              <div class="form-group">
+
+                  <label for="{{ form.avatar.id_for_label }}">
+                      Profile Picture
+                  </label>
+
+                  {{ form.avatar }}
+
+                  {{ form.avatar.errors }}
+
+                  <small>
+                      JPG or PNG. Maximum size 5 MB.
+                  </small>
+
+              </div>
+
+
+              <!-- Area -->
+              <div class="form-group">
+
+                  <label for="{{ form.area_text.id_for_label }}">
+                      Your Area
+                  </label>
+
+                  {{ form.area_text }}
+
+                  {{ form.area_text.errors }}
+
+              </div>
+
+
+              <!-- Location -->
+              <div class="location-section">
+
+                  <h3>Your Current Location</h3>
+
+                  <p>
+                      Allow location access to save your
+                      latitude and longitude automatically.
+                  </p>
+
+                  <button type="button"
+                          id="get-location"
+                          class="location-btn">
+
+                      Use My Current Location
+
+                  </button>
+
+                  <p id="location-status">
+                      Location not selected yet.
+                  </p>
+
+              </div>
+
+
+              <!-- Hidden coordinates -->
+              {{ form.lat }}
+              {{ form.lng }}
+
+
+              <!-- Submit -->
+              <button type="submit" class="submit-btn">
+
+                  Save Profile
+
+              </button>
+              
+
+
+          </form>
+
+      </div>
+
+  </div>
+
+
+  <!-- Browser Geolocation -->
+  <script>
+
+      const locationButton = document.getElementById('get-location');
+
+      const locationStatus = document.getElementById('location-status');
+
+
+      locationButton.addEventListener('click', function() {
+
+          if (!navigator.geolocation) {
+
+              locationStatus.textContent =
+                  'Your browser does not support location access.';
+
+              return;
+
+          }
+
+          locationStatus.textContent =
+              'Please allow location access in your browser.';
+
+
+          navigator.geolocation.getCurrentPosition(
+
+              function(position) {
+
+                  const latitude = position.coords.latitude;
+
+                  const longitude = position.coords.longitude;
+
+
+                  document.getElementById('id_lat').value =
+                      latitude.toFixed(6);
+
+                  document.getElementById('id_lng').value =
+                      longitude.toFixed(6);
+
+
+                  locationStatus.textContent =
+                      'Location successfully selected!';
+
+              },
+
+
+              function(error) {
+
+                  if (error.code === error.PERMISSION_DENIED) {
+
+                      locationStatus.textContent =
+                          'You denied location permission.';
+
+                  }
+
+                  else if (error.code === error.POSITION_UNAVAILABLE) {
+
+                      locationStatus.textContent =
+                          'Location information is unavailable.';
+
+                  }
+
+                  else {
+
+                      locationStatus.textContent =
+                          'Location request timed out. Please try again.';
+
+                  }
+
+              }
+
+          );
+
+      });
+
+  </script>
+
+{% endblock %}
