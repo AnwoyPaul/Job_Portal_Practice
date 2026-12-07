@@ -12,11 +12,9 @@ class HomeView(TemplateView):
 
         user = self.request.user
 
-        if user.is_authenticated and user.role == 'customer':
-
+        if user.is_authenticated:
             try:
                 context['profile'] = user.profile
-
             except Profile.DoesNotExist:
                 context['profile'] = None
 

@@ -1,13 +1,13 @@
-from django.contrib.auth.views import LoginView
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect, render
-from django.views.generic import DetailView, ListView ,UpdateView,RedirectView
 from django.urls import reverse_lazy
-from .forms import SignupForm,ProfileForm
-from .models import CustomUser,Profile
-from django.contrib.auth.mixins import UserPassesTestMixin
+from django.views.generic import DetailView, ListView, UpdateView
+
+from .forms import ProfileForm, SignupForm
+from .models import CustomUser, Profile
 
 
 def signup(request):
@@ -15,6 +15,7 @@ def signup(request):
         form = SignupForm(request.POST)
         if form.is_valid():
             form.save()
+            messages.success(request, 'Account created. Please log in.')
             return redirect('login')
     else:
         form = SignupForm()
@@ -26,80 +27,69 @@ class AccountLoginView(LoginView):
     template_name = 'accounts/login.html'
 
 
-class UserListView(
-    LoginRequiredMixin,
-    UserPassesTestMixin,
-    ListView
-):
-
+class UserListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
     model = CustomUser
     template_name = 'accounts/users.html'
     context_object_name = 'users'
 
     def test_func(self):
+        return self.request.user.is_superuser or self.request.user.role == 'admin'
 
-        return (
-            self.request.user.is_superuser
-            or self.request.user.role == 'admin'
-        )
 
-class ProfileView(LoginRequiredMixin,DetailView):
-    model= Profile
-    template_name= 'accounts/profile_view.html'
-    context_object_name='profileview'
-    
+class ProfileView(LoginRequiredMixin, DetailView):
+    model = Profile
+    template_name = 'accounts/profile_view.html'
+    context_object_name = 'profileview'
 
     def get_object(self, queryset=None):
-
-        profile = Profile.objects.filter(
-            user=self.request.user
-        ).first()
-
+        profile = Profile.objects.filter(user=self.request.user).first()
         if profile is None:
-            return Profile(user=self.request.user)
-
+            return Profile(user=self.request.user)   # empty, not saved
         return profile
-class ProfileSetupView(LoginRequiredMixin, UpdateView):
 
+
+class ProfileSetupView(LoginRequiredMixin, UpdateView):
     model = Profile
     form_class = ProfileForm
-
     template_name = 'accounts/profile_setup.html'
     context_object_name = 'profilesetup'
-
     success_url = reverse_lazy('profileV')
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.request.user      # ProfileForm needs the role
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.request.user.role == 'worker':
+            context['location_title'] = 'Your work location'
+            context['location_help'] = (
+                'Place the pin where you work from. '
+                'Customers near this place will find you.'
+            )
+        else:
+            context['location_title'] = 'Your home location'
+            context['location_help'] = (
+                'Place the pin on your home. '
+                'We use it to show workers near you.'
+            )
+        return context
+
     def get_object(self, queryset=None):
-
-        profile = Profile.objects.filter(
-            user=self.request.user
-        ).first()
-
+        profile = Profile.objects.filter(user=self.request.user).first()
         if profile is None:
             return Profile(user=self.request.user)
-
         return profile
 
     def form_valid(self, form):
-
         form.instance.user = self.request.user
-
+        messages.success(self.request, 'Profile saved.')
         return super().form_valid(form)
+
 
 @login_required
 def dashboard_redirect(request):
-
-    user = request.user
-
-    if user.role == 'customer':
-        return redirect('home')
-
-    elif user.role == 'worker':
-        return redirect('profile')
-
+    """After login every role goes to the home page for now.
+    Later: worker -> worker dashboard (Day 2)."""
     return redirect('home')
-
-
-
-
-

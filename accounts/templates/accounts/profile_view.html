@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-
+{% load l10n %}
 {% block title %}
-    My Profile | Job Portal
+    My Profile | ShebaGo
 {% endblock %}
 
 {% block content %}
@@ -26,7 +26,13 @@
 
   <p>Area: {{ profileview.area_text }}</p>
 
-
+  {% if profileview.lat and profileview.lng %}   
+    <div id="map" class="map-box small"
+         data-lat="{{ profileview.lat|unlocalize }}"
+         data-lng="{{ profileview.lng|unlocalize }}"></div>
+  {% else %}
+    <p>No location saved yet.</p>
+  {% endif %}     
 
   <button>
      <a href="{% url 'profileS' %}">
@@ -39,6 +45,30 @@
      </a>
   </button>
 
+{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin="">
+{% endblock %}
 
+{% block extra_js %}
+{% if profileview.lat and profileview.lng %}
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+    <script>
+        var box = document.getElementById('map');
+        var point = [parseFloat(box.dataset.lat), parseFloat(box.dataset.lng)];
+
+        // read-only map: no dragging, no zoom by mouse wheel
+        var map = L.map('map', {dragging: false, scrollWheelZoom: false}).setView(point, 15);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            referrerPolicy: 'strict-origin-when-cross-origin',   // ADD
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+    </script>
+{% endif %}
 {% endblock %}

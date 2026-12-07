@@ -3,8 +3,8 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, get_object_or_404
 from django.urls import reverse_lazy
-from django.views.generic import DetailView, ListView, UpdateView
-from django.views.generic import DetailView, ListView, UpdateView, CreateView
+from django.contrib import messages
+from django.views.generic import DetailView, ListView, UpdateView, CreateView,DeleteView
 from .forms import UserInfoForm, JobForm
 
 from .models import Userinfo, Application, Job
@@ -129,4 +129,22 @@ def apply_for_job(request, pk):
             applicant=request.user
         )
 
-    return redirect('job-details', pk=pk)
+
+class workerJobview(LoginRequiredMixin,ListView):
+    model=Job
+    template_name= 'jobs/my_jobs.html'
+    context_object_name='my_jobs'
+    def get_queryset(self):
+        return Job.objects.filter(posted_by= self.request.user)
+
+class JobDeleteView(LoginRequiredMixin,DeleteView):
+    model=Job
+    template_name='jobs/job_delete.html'
+    success_url = reverse_lazy('myjobs')
+
+    def get_queryset(self):
+        return Job.objects.filter(posted_by=self.request.user)
+    
+
+    
+

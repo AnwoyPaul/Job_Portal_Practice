@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}My Posted Jobs | ShebaGo{% endblock %}
+
+{% block content %}
+  <div class="page-box">
+
+      <h1>My Posted Jobs</h1>
+
+      <a class="btn" href="{% url 'job-create' %}">Post a new job</a>
+
+      {% for job in my_jobs %}
+          <div class="job-card">
+              <h3>{{ job.title }}</h3>
+              <p>{{ job.location }} | Price: {{ job.salary }}</p>
+              <p>Posted on {{ job.date_posted }}</p>
+
+              <a href="{% url 'job-details' job.pk %}">View</a>
+              <a href="{% url 'job-update' job.pk %}">Update</a>
+              <a href="{%url 'job-delete' job.pk %}">Delete Job</a>
+              
+          </div>
+      {% empty %}
+          <p>You have not posted any job yet.</p>
+      {% endfor %}
+
+  </div>
+{% endblock %}

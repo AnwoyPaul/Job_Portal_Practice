@@ -10,7 +10,8 @@
 
     <title>{% block title %}ShabaGo{% endblock %}</title>
 
-    <link rel="stylesheet" href="{% static 'css/header.css' %}">
+     <link rel="stylesheet" href="{% static 'css/header.css' %}">
+    {% block extra_css %}{% endblock %}      <!-- ADD THIS LINE -->
 </head>
 
 <body>
@@ -96,6 +97,9 @@
 
     <!-- PAGE CONTENT -->
     <main>
+        {% for message in messages %}
+        <div class="message {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
 
         {% block content %}
         {% endblock %}
@@ -106,7 +110,6 @@
     <footer>
         <p>ShabaGo | All Rights Reserved</p>
     </footer>
-
-
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

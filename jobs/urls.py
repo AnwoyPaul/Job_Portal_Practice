@@ -6,7 +6,9 @@ from .views import (
     MyProfileView,
     ProfileView,
     JobCreateView,
-    JobUpdateView
+    JobUpdateView,
+    workerJobview,
+    JobDeleteView
 )
 
 urlpatterns = [
@@ -22,5 +24,7 @@ urlpatterns = [
     path('profileform/', MyProfileView.as_view(), name='my-profile'),
 
     path('profile/', ProfileView.as_view(), name='profile'),
+    path('myjob/',workerJobview.as_view(),name='myjobs'),
+    path('<int:pk>/jobdelete/', JobDeleteView.as_view(), name='job-delete'), 
 
 ]

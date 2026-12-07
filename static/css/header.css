@@ -647,3 +647,16 @@ footer {
 .location-btn:hover {
     background: #244e91;
 }
+
+/* ---------- Map picker (location) ---------- */
+.map-box {
+    height: 320px;
+    margin: 10px 0;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    position: relative;
+    z-index: 0;            /* keeps the map below the header dropdown */
+}
+.map-box.small { height: 220px; }
+.search-row { display: flex; gap: 8px; margin: 8px 0; }
+.search-row input { flex: 1; padding: 8px; }

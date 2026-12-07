@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}
@@ -20,23 +21,70 @@
             Your Role: {{ user.get_role_display }}
         </p>
 
-        {% if profile %}
+        {% if user.role == 'customer' %}
 
-            <p>Phone: {{ profile.phone }}</p>
+            <h4>Customer Dashboard</h4>
 
-            <p>Area: {{ profile.area_text }}</p>
+            {% if profile %}
 
-            <a href="{% url 'profileV' %}">
-                View My Profile
-            </a>
-             <a href="{% url 'job-list' %}">
+                <p>Phone: {{ profile.phone }}</p>
+
+                <p>Area: {{ profile.area_text }}</p>
+
+                <a href="{% url 'profileV' %}">
+                    View My Profile
+                </a>
+
+            {% else %}
+
+                <p>You haven't completed your profile.</p>
+
+                <a href="{% url 'profileS' %}">
+                    Set Up Profile
+                </a>
+
+            {% endif %}
+
+            <br>
+
+            <a href="{% url 'job-list' %}">
                 View Services
             </a>
 
-        {% else %}
+        {% elif user.role == 'worker' %}
 
-            <a href="{% url 'profileS' %}">
-                Complete Your Profile
+            <h4>Worker Dashboard</h4>
+
+            {% if profile %}
+
+                <p>Phone: {{ profile.phone }}</p>
+
+                <p>Area: {{ profile.area_text }}</p>
+
+                <a href="{% url 'profileV' %}">
+                    View My Profile
+                </a>
+
+            {% else %}
+
+                <p>You haven't completed your profile.</p>
+
+                <a href="{% url 'profileS' %}">
+                    Set Up Profile
+                </a>
+
+            {% endif %}
+
+            <br>
+
+            <a href="{% url 'job-list' %}">
+                View Services
+            </a>
+
+            <br>
+
+            <a href="{% url 'myjobs' %}">
+                View Posted Jobs
             </a>
 
         {% endif %}
