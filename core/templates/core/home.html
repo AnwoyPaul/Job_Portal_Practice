@@ -50,6 +50,10 @@
             <a href="{% url 'job-list' %}">
                 View Services
             </a>
+            <br>
+            <a href="{% url 'my-applications'%}">
+                View Applications
+            </a>
 
         {% elif user.role == 'worker' %}
 

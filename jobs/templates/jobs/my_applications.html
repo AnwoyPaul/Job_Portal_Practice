@@ -16,6 +16,10 @@
             </h3>
             <p>{{ application.job.location }} | Price: {{ application.job.salary }}</p>
             <p>Applied on {{ application.date_applied }}</p>
+            {% if application.address %}
+                <p>Service address: {{ application.address.building }},
+                   {{ application.address.area }}, {{ application.address.city }}</p>
+            {% endif %}
         </div>
     {% empty %}
         <p>You have not applied to any job yet.</p>

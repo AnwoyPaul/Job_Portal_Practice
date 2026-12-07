@@ -17,16 +17,18 @@
 
               <a href="{% url 'job-details' job.pk %}">View</a>
               <a href="{% url 'job-update' job.pk %}">Update</a>
-              <a href="{%url 'job-delete' job.pk %}">Delete Job</a>
-              
+              <a href="{% url 'job-delete' job.pk %}">Delete Job</a>
+
+              <!-- inside the loop, so "job" exists -->
+              <p>
+                  <a href="{% url 'job-applicants' job.pk %}">
+                      See Applicants ({{ job.application_set.count }})
+                  </a>
+              </p>
           </div>
       {% empty %}
           <p>You have not posted any job yet.</p>
       {% endfor %}
-      <p><strong>Total Applicant For this service: Applicants ({{ job.application_set.count }})</strong></p>
-        <a href="{% url 'job-applicants' job.pk %}">
-            <button>See Applicant </button>
-        </a>
 
   </div>
 {% endblock %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load l10n %}
 
 {% block title %}Applicants | ShebaGo{% endblock %}
 
@@ -9,22 +10,38 @@
 
     <table class="data-table">
         <tr>
-            <th>Username</th>
-            <th>Email</th>
+            <th>Name</th>
+            <th>Phone</th>
+            <th>Address</th>
+            <th>Map</th>
             <th>Applied on</th>
         </tr>
         {% for application in applications %}
         <tr>
-            <td>{{ application.applicant.username }}</td>
-            <td>{{ application.applicant.email }}</td>
+            <td>{{ application.address.full_name|default:application.applicant.username }}</td>
+            <td>{{ application.address.phone }}</td>
+            <td>
+                {{ application.address.building }}, {{ application.address.colony }},
+                {{ application.address.area }}, {{ application.address.city }},
+                {{ application.address.region }}<br>
+                {{ application.address.address }}
+            </td>
+            <td>
+                {% if application.address.d_lat %}
+                <a target="_blank" rel="noopener"
+                   href="https://www.openstreetmap.org/?mlat={{ application.address.d_lat|unlocalize }}&mlon={{ application.address.d_lng|unlocalize }}#map=17/{{ application.address.d_lat|unlocalize }}/{{ application.address.d_lng|unlocalize }}">
+                    Open map
+                </a>
+                {% endif %}
+            </td>
             <td>{{ application.date_applied }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="3">Nobody has applied yet.</td></tr>
+        <tr><td colspan="5">Nobody has applied yet.</td></tr>
         {% endfor %}
     </table>
 
-    <a href="{% url 'my-jobs' %}">Back to my jobs</a>
+    <a href="{% url 'myjobs' %}">Back to my jobs</a>
 
 </div>
 {% endblock %}

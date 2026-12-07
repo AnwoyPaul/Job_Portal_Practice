@@ -3,49 +3,41 @@
 {% block title %}{{ job.title }} | ShebaGo{% endblock %}
 
 {% block content %}
-    <div class="page-box">
-        <h1>{{ job.title }}</h1>
+<div class="page-box">
 
-        <p>Company: {{ job.c_name }}</p>
-        <p>Location: {{ job.location }}</p>
-        <p>Salary: {{ job.salary }}</p>
+    <h1>{{ job.title }}</h1>
 
-        <h3>Job Description</h3>
+    <p>Company: {{ job.c_name }}</p>
+    <p>Location: {{ job.location }}</p>
+    <p>Salary: {{ job.salary }}</p>
 
-        <p>{{ job.description|linebreaks }}</p>
+    <h3>Job Description</h3>
+    <p>{{ job.description|linebreaks }}</p>
 
+    {% if user.is_authenticated %}
 
-        {% if user.is_authenticated and job.posted_by == user %}
-
-            <a href="{% url 'job-update' job.pk %}">
-                Update Services
-            </a>
+        {% if job.posted_by == user %}
+            <!-- the owner sees these -->
+            <a href="{% url 'job-update' job.pk %}">Update Services</a>
             <a href="{% url 'job-applicants' job.pk %}">See Applicants</a>
 
+        {% elif user.role == 'worker' or user.role == 'customer' %}
+            <!-- customer or worker: Apply, or "already applied" -->
+            {% if already_applied %}
+                <p><strong>You already applied for this service.</strong></p>
+            {% else %}
+                <a class="btn" href="{% url 'job-apply' job.pk %}">Apply</a>
+            {% endif %}
 
+        {% else %}
+            <p>Only customers and workers can Book
         {% endif %}
-        {% if user.is_authenticated %}
-            {%if user.role=='worker' and 'customer'%}
-                {%if already_applied %}
-                    <p>
-                        <strong>You Already Applied for this services</strong>
-                    </p>
-                {%else%}
-                    <form method="POST" action="{% url 'job-apply' job.pk %}">
-                        {% csrf_token %}
-                        <button type="submit" class="submit-btn">Apply</button>
-                    </form>
-            {%else%}
-                    <p><a href="{% url 'login' %}">Log in</a> as Customer or worker to apply.</p>
-                    
-        {%else%}
-                    <p><a href="{% url 'login' %}">Log in</a> to apply.</p>
-        {%endif%}
-        
 
-        <a href="{% url 'job-list' %}">
-            Back to Available Work
-        </a>
+    {% else %}
+        <p><a href="{% url 'login' %}">Log in</a> to Book Services.</p>
+    {% endif %}
 
-    </div>
+    <p><a href="{% url 'job-list' %}">Back to Available Work</a></p>
+
+</div>
 {% endblock %}

@@ -2,7 +2,7 @@ from pathlib import Path
 
 from django import forms
 
-from .models import Job, Userinfo,usersadd
+from .models import DeliveryAddress, Job, Userinfo
 
 
 
@@ -116,36 +116,42 @@ class UserInfoForm(forms.ModelForm):
         return document
 
 
-class usersaddForm(forms.ModelForm):
-    def __init__(self, *args, user=None, **kwargs):
-            # the view passes the logged-in user, so the form knows the role
-            self.user = user
-            super().__init__(*args, **kwargs)
+class DeliveryAddressForm(forms.ModelForm):
+
     class Meta:
-        model= usersadd
-        feild= ['full_name','phone','building','colony','region','city','area','address','d_lat','d_lng']
-        labels ={
-            'full_name':'Full Name',
-            'phone':'Phone Number',
-            'building':'Building / House No / Floor / Street',
-            'colony':'Colony / Suburb / Locality / Landmark',
-            'region':'Region',
-            'city':'City',
-            'area':'Area',
-            'address':'Address(Details)',
+        model = DeliveryAddress
+        fields = [
+            'full_name', 'phone', 'building', 'colony', 'region',
+            'city', 'area', 'address', 'd_lat', 'd_lng',
+        ]
+        labels = {
+            'full_name': 'Full Name',
+            'phone': 'Phone Number',
+            'building': 'Building / House No / Floor / Street',
+            'colony': 'Colony / Suburb / Locality / Landmark',
+            'region': 'Region',
+            'city': 'City',
+            'area': 'Area',
+            'address': 'Address (details)',
         }
         widgets = {
-                    'd_lat': forms.HiddenInput(),
-                    'd_lng': forms.HiddenInput(),
-                }
+            'address': forms.Textarea(attrs={'rows': 3}),
+            'd_lat': forms.HiddenInput(),
+            'd_lng': forms.HiddenInput(),
+        }
 
     def clean(self):
         cleaned = super().clean()
         d_lat = cleaned.get('d_lat')
         d_lng = cleaned.get('d_lng')
-        if not (BD_LAT_MIN <= d_lat <= BD_LAT_MAX and BD_LNG_MIN <= d_lng <= BD_LNG_MAX):
+
+        # the pin is optional, but one number alone makes no sense
+        if (d_lat is None) != (d_lng is None):
+            raise forms.ValidationError('Please place the pin on the map again.')
+
+        # if a pin is given, it must be inside Bangladesh
+        if d_lat is not None:
+            if not (BD_LAT_MIN <= d_lat <= BD_LAT_MAX and BD_LNG_MIN <= d_lng <= BD_LNG_MAX):
                 raise forms.ValidationError('The pin must be inside Bangladesh.')
-            
-        return cleaned
-    
-    
+
+        return cleaned    

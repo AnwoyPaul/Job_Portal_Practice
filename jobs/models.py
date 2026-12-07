@@ -83,40 +83,28 @@ class Userinfo(models.Model):
     def __str__(self):
         return self.users.username
 
-class usersadd(models.Model):
-    applicant= models.OneToOneField(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="aplicantdatas"
-    )
-    jobs=models.OneToOneField(
-        Job,on_delete=models.CASCADE,
-        related_name="aplicantjobs"
-    )
-    full_name=models.CharField(max_length=120)
-    phone = models.IntegerField(max_length=14)
-    bilding=models.CharField(max_length=120)
-    colony=models.CharField(max_length=150)
-    region=models.CharField(max_length=50)
-    city=models.CharField(max_length=50)
-    area=models.CharField(max_length=120)
-    address=models.TextField(max_length=350)
-    d_lat= models.DecimalField(
-    max_digits=9,
-    decimal_places=6,
-    null=True,
-    blank=True
-    )
-    d_lng =models.DecimalField(
-        max_digits=9,
-        decimal_places=6,
-        null=True,
-        blank=True
-    )
-    def __str__(self):
-        return f"{self.applicant.username}'s Profile"
+class DeliveryAddress(models.Model):
+    """Where the service must be done. One address for each application."""
 
-    
+    application = models.OneToOneField(
+        Application,
+        on_delete=models.CASCADE,
+        related_name='address',
+    )
+    full_name = models.CharField(max_length=120)
+    phone = models.CharField(max_length=14)
+    building = models.CharField(max_length=120)
+    colony = models.CharField(max_length=150)
+    region = models.CharField(max_length=50)
+    city = models.CharField(max_length=50)
+    area = models.CharField(max_length=120)
+    address = models.TextField(max_length=350)
+    # map pin is optional: the user may not know the exact spot
+    d_lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    d_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+
+    def __str__(self):
+        return f"Address of {self.application}"    
 
 
 

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Job, Application, Userinfo
+from .models import Application, DeliveryAddress, Job, Userinfo
 
 
 class JobAdmin(admin.ModelAdmin):
@@ -26,6 +26,12 @@ class UserinfoAdmin(admin.ModelAdmin):
 
     search_fields = ['users__username', 'firstn', 'lastn']
 
+class DeliveryAddressAdmin(admin.ModelAdmin):
+
+    list_display = ['application', 'full_name', 'phone', 'city', 'area']
+
+
+admin.site.register(DeliveryAddress, DeliveryAddressAdmin)
 
 admin.site.register(Job, JobAdmin)
 
