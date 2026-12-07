@@ -8,7 +8,10 @@ from .views import (
     JobCreateView,
     JobUpdateView,
     workerJobview,
-    JobDeleteView
+    JobDeleteView,
+    apply_for_job,
+    MyApplicationsView,
+    JobApplicantsView,
 )
 
 urlpatterns = [
@@ -26,5 +29,9 @@ urlpatterns = [
     path('profile/', ProfileView.as_view(), name='profile'),
     path('myjob/',workerJobview.as_view(),name='myjobs'),
     path('<int:pk>/jobdelete/', JobDeleteView.as_view(), name='job-delete'), 
+    
+    path('<int:pk>/apply/', apply_for_job, name='job-apply'),
+    path('<int:pk>/applicants/', JobApplicantsView.as_view(), name='job-applicants'),
+    path('applied/', MyApplicationsView.as_view(), name='my-applications'),
 
 ]

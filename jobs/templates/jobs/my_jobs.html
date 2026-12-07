@@ -23,6 +23,10 @@
       {% empty %}
           <p>You have not posted any job yet.</p>
       {% endfor %}
+      <p><strong>Total Applicant For this service: Applicants ({{ job.application_set.count }})</strong></p>
+        <a href="{% url 'job-applicants' job.pk %}">
+            <button>See Applicant </button>
+        </a>
 
   </div>
 {% endblock %}

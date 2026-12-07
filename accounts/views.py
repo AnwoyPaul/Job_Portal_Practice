@@ -59,6 +59,7 @@ class ProfileSetupView(LoginRequiredMixin, UpdateView):
         kwargs = super().get_form_kwargs()
         kwargs['user'] = self.request.user      # ProfileForm needs the role
         return kwargs
+    
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

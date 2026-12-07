@@ -7,8 +7,9 @@ from django.contrib import messages
 from django.views.generic import DetailView, ListView, UpdateView, CreateView,DeleteView
 from .forms import UserInfoForm, JobForm
 
-from .models import Userinfo, Application, Job
-from .forms import UserInfoForm
+from .models import Userinfo, Application, Job,usersadd
+
+from .forms import UserInfoForm,usersaddForm
 
 
 # Show available jobs
@@ -26,6 +27,16 @@ class JobDetailsView(DetailView):
     model = Job
     template_name = 'jobs/job_details.html'
     context_object_name = 'job'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        # True if this logged-in user already applied to this job
+        context['already_applied'] = (
+            user.is_authenticated
+            and Application.objects.filter(job=self.object, applicant=user).exists()
+        )
+        return context
 
 # Worker can create and update information
 class MyProfileView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
@@ -114,20 +125,72 @@ class JobUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         )
 
 # Worker applies for a job
+# Worker applies for a job (the Apply button sends a POST here)
 @login_required
 def apply_for_job(request, pk):
 
-    if request.method == 'POST':
+    job = get_object_or_404(Job, pk=pk)
 
-        if request.user.role != 'worker':
-            return redirect('job-list')
+    if request.method != 'POST':
+        return redirect('job-details', pk=pk)
 
-        job = get_object_or_404(Job, pk=pk)
+    if job.posted_by == request.user:
+        messages.error(request, 'You cannot apply to your own job.')
 
-        Application.objects.get_or_create(
+    else:
+        # get_or_create: finds the row if it exists, makes it if it does not
+        application, created = Application.objects.get_or_create(
             job=job,
-            applicant=request.user
+            applicant=request.user,
         )
+        if created:
+            return redirect ('applicant_Info')
+            
+        else:
+            messages.info(request, 'You already applied to this job.')
+
+    return redirect('job-details', pk=pk)
+
+
+# The jobs I applied to
+class MyApplicationsView(LoginRequiredMixin, ListView):
+
+    model = Application
+    template_name = 'jobs/my_applications.html'
+    context_object_name = 'my_applications'
+
+    def get_queryset(self):
+        return (
+            Application.objects
+            .filter(applicant=self.request.user)
+            .select_related('job')
+            .order_by('-date_applied')
+        )
+
+
+# People who applied to ONE of my jobs (only the job's owner can open it)
+class JobApplicantsView(LoginRequiredMixin, ListView):
+
+    model = Application
+    template_name = 'jobs/job_applicants.html'
+    context_object_name = 'applications'
+
+    def get_queryset(self):
+        # 404 if the job does not exist or belongs to somebody else
+        self.job = get_object_or_404(
+            Job, pk=self.kwargs['pk'], posted_by=self.request.user
+        )
+        return (
+            Application.objects
+            .filter(job=self.job)
+            .select_related('applicant')
+            .order_by('-date_applied')
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['job'] = self.job
+        return context
 
 
 class workerJobview(LoginRequiredMixin,ListView):
@@ -145,6 +208,27 @@ class JobDeleteView(LoginRequiredMixin,DeleteView):
     def get_queryset(self):
         return Job.objects.filter(posted_by=self.request.user)
     
+class usersaddView(LoginRequiredMixin,UpdateView):
+    model= usersadd
+    form_class=usersaddForm
+    template_name='jobs/applicant_info.html'
+    context_object_name = 'useradd'
+    success_url = reverse_lazy('my-applications')
+
+    def get_form_kwargs(self):
+            kwargs = super().get_form_kwargs()
+            kwargs['user'] = self.request.user      # ProfileForm needs the role
+            return kwargs
+    def get_object(self, queryset=None):
+            profile = usersadd.objects.filter(user=self.request.user).first()
+            if profile is None:
+                return usersadd(user=self.request.user)
+            return profile
+    
+    def form_valid(self, form):
+            form.instance.user = self.request.user
+            messages.success(self.request, 'Address saved.')
+            return super().form_valid(form)
 
     
 
