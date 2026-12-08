@@ -17,8 +17,12 @@
             <p>{{ application.job.location }} | Price: {{ application.job.salary }}</p>
             <p>Applied on {{ application.date_applied }}</p>
             {% if application.address %}
-                <p>Service address: {{ application.address.building }},
-                   {{ application.address.area }}, {{ application.address.city }}</p>
+                    <p>Service address: {{ application.address.building }},
+                    {{ application.address.area }}, {{ application.address.city }}</p>
+                    <a href="{% url 'booking' application.pk %}">Update booking</a>
+            {% else %}
+                    <p><strong>Booking not finished.</strong></p>
+                    <a href="{% url 'booking' application.pk %}">Add your service location</a>
             {% endif %}
         </div>
     {% empty %}

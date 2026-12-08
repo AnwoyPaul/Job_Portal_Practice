@@ -12,6 +12,7 @@ from .views import (
     apply_for_job,
     MyApplicationsView,
     JobApplicantsView,
+    booking,
 )
 
 urlpatterns = [
@@ -32,6 +33,6 @@ urlpatterns = [
     
     path('<int:pk>/apply/', apply_for_job, name='job-apply'),
     path('<int:pk>/applicants/', JobApplicantsView.as_view(), name='job-applicants'),
-    path('applied/', MyApplicationsView.as_view(), name='my-applications'),
+    path('booking/<int:pk>/', booking, name='booking'),
 
 ]

@@ -35,6 +35,7 @@ class Profile(TimeStampedModel):
     null=True,
     blank=True
   )
+  
   area_text =models.CharField(
     max_length=120,
     blank=True

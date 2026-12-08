@@ -25,9 +25,10 @@
             <!-- customer or worker: Apply, or "already applied" -->
             {% if already_applied %}
                 <p><strong>You already applied for this service.</strong></p>
-            {% else %}
-                <a class="btn" href="{% url 'job-apply' job.pk %}">Apply</a>
-            {% endif %}
+           <form method="POST" action="{% url 'job-apply' job.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn">Book</button>
+            </form>
 
         {% else %}
             <p>Only customers and workers can Book

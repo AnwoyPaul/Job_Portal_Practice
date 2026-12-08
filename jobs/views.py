@@ -143,28 +143,70 @@ def apply_for_job(request, pk):
         messages.info(request, 'You already applied to this job.')
         return redirect('job-details', pk=pk)
 
+    if request.method=='POST':
+        Application ,_ = Application.objects.get_or_create(
+            job=job, applicant=request.user
+        )
+        return redirect ('booking',pk=pk)
+    return redirect('job_details',pk=pk)
+
+# Step 1: click Apply. This saves the Application, then opens the Booking page.
+@login_required
+def apply_for_job(request, pk):
+
+    job = get_object_or_404(Job, pk=pk)
+
+    if job.posted_by == request.user:
+        messages.error(request, 'You cannot apply to your own job.')
+        return redirect('job-details', pk=pk)
+
+    if request.user.role not in ('customer', 'worker'):
+        messages.error(request, 'Only customers and workers can apply.')
+        return redirect('job-details', pk=pk)
+
     if request.method == 'POST':
-        form = DeliveryAddressForm(request.POST)
+        # get_or_create: a second click finds the old application instead of making a copy
+        application, created = Application.objects.get_or_create(
+            job=job, applicant=request.user
+        )
+        return redirect('booking', pk=application.pk)
+
+    return redirect('job-details', pk=pk)
+
+
+# Step 2: the Booking page. The customer gives (or updates) the location here.
+@login_required
+def booking(request, p):
+
+    # only the person who applied can open their own booking
+    app = get_object_or_404(Application, pk=p, applicant=request.user)
+
+    # the saved address, or None if this is the first visit
+    address = DeliveryAddress.objects.filter(application=app).first()
+
+    if request.method == 'POST':
+        form = DeliveryAddressForm(request.POST, instance=address)
         if form.is_valid():
-            application = Application.objects.create(job=job, applicant=request.user)
-
             address = form.save(commit=False)     # build it, do not save yet
-            address.application = application     # connect it to the application
+            address.application = app    # connect it to the application
             address.save()
-
-            messages.success(request, 'Application sent.')
+            messages.success(request, 'Booking saved.')
             return redirect('my-applications')
     else:
-        form = DeliveryAddressForm()
+        form = DeliveryAddressForm(instance=address)
 
-    return render(request, 'jobs/applicant_info.html', {'form': form, 'job': job})
+    return render(request, 'jobs/booking.html', {
+        'form': form,
+        'job': app.job,
+        'application': app,
+    })
 
 
 # The jobs I applied to
 class MyApplicationsView(LoginRequiredMixin, ListView):
 
     model = Application
-    template_name = 'jobs/my_applications.html'
+    template_name = 'jobs/booking.html'
     context_object_name = 'my_applications'
 
     def get_queryset(self):
@@ -180,7 +222,7 @@ class MyApplicationsView(LoginRequiredMixin, ListView):
 class JobApplicantsView(LoginRequiredMixin, ListView):
 
     model = Application
-    template_name = 'jobs/job_applicants.html'
+    template_name = 'jobs/booking.html.html'
     context_object_name = 'applications'
 
     def get_queryset(self):
