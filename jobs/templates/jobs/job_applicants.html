@@ -18,18 +18,18 @@
         </tr>
         {% for application in applications %}
         <tr>
-            <td>{{ application.address.full_name|default:application.applicant.username }}</td>
-            <td>{{ application.address.phone }}</td>
+            <td>{{ application.applicant.address.full_name|default:application.applicant.username }}</td>
+            <td>{{ application.applicant.address.phone }}</td>
             <td>
-                {{ application.address.building }}, {{ application.address.colony }},
-                {{ application.address.area }}, {{ application.address.city }},
-                {{ application.address.region }}<br>
-                {{ application.address.address }}
+                {{ application.applicant.address.building }}, {{ application.applicant.address.colony }},
+                {{ application.applicant.address.area }}, {{ application.applicant.address.city }},
+                {{ application.applicant.address.region }}<br>
+                {{ application.applicant.address.address }}
             </td>
             <td>
-                {% if application.address.d_lat %}
+                {% if application.applicant.address.d_lat %}
                 <a target="_blank" rel="noopener"
-                   href="https://www.openstreetmap.org/?mlat={{ application.address.d_lat|unlocalize }}&mlon={{ application.address.d_lng|unlocalize }}#map=17/{{ application.address.d_lat|unlocalize }}/{{ application.address.d_lng|unlocalize }}">
+                   href="https://www.openstreetmap.org/?mlat={{ application.applicant.address.d_lat|unlocalize }}&mlon={{ application.applicant.address.d_lng|unlocalize }}#map=17/{{ application.applicant.address.d_lat|unlocalize }}/{{ application.applicant.address.d_lng|unlocalize }}">
                     Open map
                 </a>
                 {% endif %}

@@ -37,6 +37,11 @@ class Application(models.Model):
         related_name='job_applications',
     )
     date_applied = models.DateField(auto_now_add=True)
+    STATUS_CHOICES = [
+        ('cart', 'In cart'),
+        ('booked', 'Booked'),
+    ]
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='cart')
 
     class Meta:
         constraints = [
@@ -91,6 +96,11 @@ class DeliveryAddress(models.Model):
         on_delete=models.CASCADE,
         related_name='address',
     )
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='address',
+    )
     full_name = models.CharField(max_length=120)
     phone = models.CharField(max_length=14)
     building = models.CharField(max_length=120)
@@ -104,7 +114,7 @@ class DeliveryAddress(models.Model):
     d_lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
 
     def __str__(self):
-        return f"Address of {self.application}"    
+        return f"Address of {self.user}"    
 
 
 
