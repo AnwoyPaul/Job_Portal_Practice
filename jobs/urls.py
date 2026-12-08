@@ -11,28 +11,26 @@ from .views import (
     JobDeleteView,
     apply_for_job,
     MyApplicationsView,
+    CartView,
+    address_edit,
     JobApplicantsView,
     booking,
 )
 
 urlpatterns = [
-
     path('', JobListView.as_view(), name='job-list'),
-
     path('post/', JobCreateView.as_view(), name='job-create'),
-
     path('<int:pk>/', JobDetailsView.as_view(), name='job-details'),
-
     path('<int:pk>/edit/', JobUpdateView.as_view(), name='job-update'),
-
     path('profileform/', MyProfileView.as_view(), name='my-profile'),
-
     path('profile/', ProfileView.as_view(), name='profile'),
-    path('myjob/',workerJobview.as_view(),name='myjobs'),
-    path('<int:pk>/jobdelete/', JobDeleteView.as_view(), name='job-delete'), 
-    
+    path('myjob/', workerJobview.as_view(), name='myjobs'),
+    path('<int:pk>/jobdelete/', JobDeleteView.as_view(), name='job-delete'),
+
     path('<int:pk>/apply/', apply_for_job, name='job-apply'),
     path('<int:pk>/applicants/', JobApplicantsView.as_view(), name='job-applicants'),
+    path('cart/', CartView.as_view(), name='cart'),
+    path('applied/', MyApplicationsView.as_view(), name='my-applications'),
     path('booking/<int:pk>/', booking, name='booking'),
-
+    path('booking/<int:pk>/address/', address_edit, name='address-edit'),
 ]

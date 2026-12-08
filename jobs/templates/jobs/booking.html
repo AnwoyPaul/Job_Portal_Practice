@@ -1,33 +1,45 @@
 {% extends "base.html" %}
 
-{% block title %}My Applications | ShebaGo{% endblock %}
+{% block title %}Booking | ShebaGo{% endblock %}
 
 {% block content %}
 <div class="page-box">
 
-    <h1>Jobs I Applied To</h1>
+    <h1>Booking</h1>
 
-    {% for application in my_applications %}
-        <div class="job-card">
-            <h3>
-                <a href="{% url 'job-details' application.job.pk %}">
-                    {{ application.job.title }}
-                </a>
-            </h3>
-            <p>{{ application.job.location }} | Price: {{ application.job.salary }}</p>
-            <p>Applied on {{ application.date_applied }}</p>
-            {% if application.address %}
-                    <p>Service address: {{ application.address.building }},
-                    {{ application.address.area }}, {{ application.address.city }}</p>
-                    <a href="{% url 'booking' application.pk %}">Update booking</a>
-            {% else %}
-                    <p><strong>Booking not finished.</strong></p>
-                    <a href="{% url 'booking' application.pk %}">Add your service location</a>
-            {% endif %}
-        </div>
-    {% empty %}
-        <p>You have not applied to any job yet.</p>
-    {% endfor %}
+    <h3>Shipping &amp; Service Address</h3>
+    {% if address %}
+        <p><strong>{{ address.full_name }}</strong> &nbsp; {{ address.phone }}</p>
+        <p>{{ address.building }}, {{ address.colony }}, {{ address.area }},
+           {{ address.city }}, {{ address.region }}</p>
+        <p>{{ address.address }}</p>
+        <a href="{% url 'address-edit' application.pk %}">Edit address</a>
+    {% else %}
+        <p>You have not added an address yet.</p>
+        <a class="btn" href="{% url 'address-edit' application.pk %}">Add address</a>
+    {% endif %}
+
+    <h3>Service</h3>
+    <p>
+        <a href="{% url 'job-details' job.pk %}">{{ job.title }}</a>
+        | {{ job.location }} | Price: {{ job.salary }}
+    </p>
+
+    <h3>Order Summary</h3>
+    <p>Items total (1 item): {{ job.salary }}</p>
+    <p><strong>Total: {{ job.salary }}</strong></p>
+
+    <form method="POST">
+        {% csrf_token %}
+        {% if address %}
+            <!-- Proceed to pay will replace this button later -->
+            <button type="submit" class="btn">Confirm booking</button>
+        {% else %}
+            <p>Add your address to continue.</p>
+        {% endif %}
+    </form>
+
+    <a href="{% url 'cart' %}">Back to cart</a>
 
 </div>
 {% endblock %}

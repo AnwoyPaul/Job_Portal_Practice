@@ -17,7 +17,7 @@ class JobAdmin(admin.ModelAdmin):
 
 class ApplicationAdmin(admin.ModelAdmin):
 
-    list_display = ['applicant', 'job', 'date_applied']
+        list_display = ['applicant', 'job', 'status', 'date_applied']
 
 
 class UserinfoAdmin(admin.ModelAdmin):
@@ -28,8 +28,7 @@ class UserinfoAdmin(admin.ModelAdmin):
 
 class DeliveryAddressAdmin(admin.ModelAdmin):
 
-    list_display = ['application', 'full_name', 'phone', 'city', 'area']
-
+        list_display = ['user', 'full_name', 'phone', 'city', 'area']
 
 admin.site.register(DeliveryAddress, DeliveryAddressAdmin)
 

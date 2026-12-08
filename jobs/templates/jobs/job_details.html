@@ -17,21 +17,26 @@
     {% if user.is_authenticated %}
 
         {% if job.posted_by == user %}
-            <!-- the owner sees these -->
             <a href="{% url 'job-update' job.pk %}">Update Services</a>
             <a href="{% url 'job-applicants' job.pk %}">See Applicants</a>
 
         {% elif user.role == 'worker' or user.role == 'customer' %}
-            <!-- customer or worker: Apply, or "already applied" -->
-            {% if already_applied %}
-                <p><strong>You already applied for this service.</strong></p>
-           <form method="POST" action="{% url 'job-apply' job.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="btn">Book</button>
-            </form>
+            {% if my_application and my_application.status == 'booked' %}
+                <p><strong>You have booked this service.</strong>
+                   <a href="{% url 'my-applications' %}">See my taken services</a></p>
+            {% elif my_application %}
+                <p><strong>This service is in your cart.</strong></p>
+                <a class="btn" href="{% url 'booking' my_application.pk %}">Book now</a>
+                <a href="{% url 'cart' %}">Go to cart</a>
+            {% else %}
+                <form method="POST" action="{% url 'job-apply' job.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn">Add to cart</button>
+                </form>
+            {% endif %}
 
         {% else %}
-            <p>Only customers and workers can Book
+            <p>Only customers and workers can book.</p>
         {% endif %}
 
     {% else %}
