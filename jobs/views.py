@@ -192,14 +192,24 @@ def booking(request, pk):
     address = DeliveryAddress.objects.filter(user=request.user).first()
 
     if request.method == 'POST':
+
+        # no address yet: send him to the address form first
         if address is None:
-            messages.error(request, 'Please add your address first.')
-        else:
-            # payment will go here later, before the status changes
+            messages.error(request, 'Please add your service address first.')
+            return redirect('address-edit', pk=app.pk)
+
+        # which button was pressed? ("book" or "pay")
+        action = request.POST.get('action')
+
+        if action == 'book':
             app.status = 'booked'
             app.save()
             messages.success(request, 'Booking confirmed.')
             return redirect('my-applications')
+
+        if action == 'pay':
+            # payment will be added here later
+            messages.info(request, 'Online payment is coming soon. Please use Book now.')
 
     return render(request, 'jobs/booking.html', {
         'application': app,
@@ -263,7 +273,6 @@ def apply_for_job(request, pk):
     return redirect('job-details', pk=pk)
 
 
-# Step 2: the cart. Only services that are not booked yet, with the total price.
 class CartView(LoginRequiredMixin, ListView):
 
     model = Application
@@ -287,6 +296,7 @@ class CartView(LoginRequiredMixin, ListView):
 
 
 # Step 3: the Booking page (checkout): saved address + price + confirm.
+# Step 3: the Booking page (checkout): saved address + price + confirm.
 @login_required
 def booking(request, pk):
 
@@ -301,14 +311,24 @@ def booking(request, pk):
     address = DeliveryAddress.objects.filter(user=request.user).first()
 
     if request.method == 'POST':
+
+        # no address yet: send him to the address form first
         if address is None:
-            messages.error(request, 'Please add your address first.')
-        else:
-            # payment will go here later, before the status changes
+            messages.warning(request, 'Please add your service address first.')
+            return redirect('address-edit', pk=app.pk)
+
+        # which button was pressed? ("book" or "pay")
+        action = request.POST.get('action')
+
+        if action == 'book':
             app.status = 'booked'
             app.save()
             messages.success(request, 'Booking confirmed.')
             return redirect('my-applications')
+
+        if action == 'pay':
+            # payment will be added here later
+            messages.info(request, 'Online payment is coming soon. Please use Book now.')
 
     return render(request, 'jobs/booking.html', {
         'application': app,
@@ -345,6 +365,7 @@ def address_edit(request, pk):
 
 
 # Taken services: everything I have booked so far
+# Taken services: everything I have booked so far
 class MyApplicationsView(LoginRequiredMixin, ListView):
 
     model = Application
@@ -358,14 +379,7 @@ class MyApplicationsView(LoginRequiredMixin, ListView):
             .select_related('job')
             .order_by('-date_applied')
         )
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        # add up Job.salary of every row in my cart ("job__salary" follows the ForeignKey)
-        total = self.get_queryset().aggregate(total=Sum('job__salary'))['total']
-        context['total_price'] = total or 0
-        return context
-
+    
 # People who applied to ONE of my jobs (only the job's owner can open it)
 class JobApplicantsView(LoginRequiredMixin, ListView):
 

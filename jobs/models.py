@@ -91,11 +91,7 @@ class Userinfo(models.Model):
 class DeliveryAddress(models.Model):
     """Where the service must be done. One address for each application."""
 
-    application = models.OneToOneField(
-        Application,
-        on_delete=models.CASCADE,
-        related_name='address',
-    )
+    
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,

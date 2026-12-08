@@ -31,15 +31,12 @@
 
     <form method="POST">
         {% csrf_token %}
-        {% if address %}
-            <!-- Proceed to pay will replace this button later -->
-            <button type="submit" class="btn">Confirm booking</button>
-        {% else %}
-            <p>Add your address to continue.</p>
-        {% endif %}
+        <button type="submit" name="action" value="book" class="btn">Book now</button>
+        <button type="submit" name="action" value="pay" class="btn">Proceed to pay</button>
     </form>
 
     <a href="{% url 'cart' %}">Back to cart</a>
+    
 
 </div>
 {% endblock %}

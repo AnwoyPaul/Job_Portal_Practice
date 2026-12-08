@@ -5,9 +5,7 @@
 {% block content %}
 <div class="form-container">
 
-        <h1>Booking</h1>
-    
-    <h1>Booking</h1> to <h1>Your service address</h1>
+    <h1>Your service address</h1>
     <p>Fill in your address. The map pin is optional, but it helps the worker find you.</p>
 
     <form method="POST" class="data-form">
@@ -78,8 +76,8 @@
 
         <button type="submit" class="submit-btn">Save booking</button>
         <!-- payment comes later -->
-                <button type="submit" class="submit-btn">Save address</button>
-            <a href="{% url 'booking' application.pk %}">Cancel</a>
+        <button type="submit" class="submit-btn">Save address</button>
+        <a href="{% url 'booking' application.pk %}">Cancel</a>
     </form>
 
 </div>
