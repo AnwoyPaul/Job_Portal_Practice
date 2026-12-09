@@ -3,32 +3,46 @@
 {% block title %}My Posted Jobs | ShebaGo{% endblock %}
 
 {% block content %}
-  <div class="page-box">
 
-      <h1>My Posted Jobs</h1>
+{% include "partials/page_header.html" with title="My Posted Jobs" subtitle="Manage the services you offer." %}
 
-      <a class="btn" href="{% url 'job-create' %}">Post a new job</a>
+<section class="section-tight">
+    <div class="container">
 
-      {% for job in my_jobs %}
-          <div class="job-card">
-              <h3>{{ job.title }}</h3>
-              <p>{{ job.location }} | Price: {{ job.salary }}</p>
-              <p>Posted on {{ job.date_posted }}</p>
+        <div class="list-toolbar">
+            <span class="result-count">{{ my_jobs|length }} posted</span>
+            <a class="btn btn-sm" href="{% url 'job-create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Post a new job</a>
+        </div>
 
-              <a href="{% url 'job-details' job.pk %}">View</a>
-              <a href="{% url 'job-update' job.pk %}">Update</a>
-              <a href="{% url 'job-delete' job.pk %}">Delete Job</a>
+        {% for job in my_jobs %}
+            <div class="card cart-item">
+                <div>
+                    <h3><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
+                    <div class="job-meta">
+                        <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
+                        <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ job.salary }}</span>
+                        <span><svg class="icon"><use href="#i-calendar"></use></svg>Posted on {{ job.date_posted }}</span>
+                    </div>
+                </div>
+                <div class="row">
+                    <a class="btn btn-sm btn-outline" href="{% url 'job-applicants' job.pk %}">
+                        See Applicants ({{ job.application_set.count }})
+                    </a>
+                    <a class="btn btn-sm btn-ghost" href="{% url 'job-details' job.pk %}">View</a>
+                    <a class="btn btn-sm btn-ghost" href="{% url 'job-update' job.pk %}">Update</a>
+                    <a class="btn btn-sm btn-ghost" style="color:var(--color-danger)" href="{% url 'job-delete' job.pk %}">Delete Job</a>
+                </div>
+            </div>
+        {% empty %}
+            <div class="card empty-state">
+                <svg class="icon"><use href="#i-list"></use></svg>
+                <h3>You have not posted any job yet</h3>
+                <p>Post your first service so customers can book it.</p>
+                <a class="btn" href="{% url 'job-create' %}">Post a new job</a>
+            </div>
+        {% endfor %}
 
-              <!-- inside the loop, so "job" exists -->
-              <p>
-                  <a href="{% url 'job-applicants' job.pk %}">
-                      See Applicants ({{ job.application_set.count }})
-                  </a>
-              </p>
-          </div>
-      {% empty %}
-          <p>You have not posted any job yet.</p>
-      {% endfor %}
+    </div>
+</section>
 
-  </div>
 {% endblock %}

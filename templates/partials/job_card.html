@@ -1,0 +1,17 @@
+{% comment %} Reusable service card. Use: include "partials/job_card.html" with job=job {% endcomment %}
+<article class="card card-hover job-card">
+    <div class="job-card-top">
+        <span class="avatar" aria-hidden="true">{{ job.title|slice:":1"|upper }}</span>
+        <div>
+            <h3><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
+            {% if job.c_name %}<span class="text-muted text-small">{{ job.c_name }}</span>{% endif %}
+        </div>
+    </div>
+    <div class="job-meta">
+        <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
+    </div>
+    <div class="job-card-foot">
+        <span class="price"><small>From </small>{{ job.salary }}</span>
+        <a class="btn btn-sm btn-outline" href="{% url 'job-details' job.pk %}">View</a>
+    </div>
+</article>

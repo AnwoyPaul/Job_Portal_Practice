@@ -1,28 +1,11 @@
-
-<nav class="service-navigation">
-
-    <a href="{% url 'job-list' %}" class="service-link active">
-        All Services
-    </a>
-
-    <a href="#" class="service-link">
-        Home Services
-    </a>
-
-    <a href="#" class="service-link">
-        Electrical Services
-    </a>
-
-    <a href="#" class="service-link">
-        Plumbing Services
-    </a>
-
-    <a href="#" class="service-link">
-        Appliance Repair
-    </a>
-
-    <a href="#" class="service-link">
-        Beauty & Shifting
-    </a>
-
+<!-- Category strip under the header. Links keep the same category values the old header search used. -->
+<nav class="category-strip" aria-label="Service categories">
+    <div class="container">
+        <a href="{% url 'job-list' %}" class="category-link{% if request.resolver_match.url_name == 'job-list' and not request.GET.category %} is-active{% endif %}">All Services</a>
+        <a href="{% url 'job-list' %}?category=home" class="category-link{% if request.GET.category == 'home' %} is-active{% endif %}">Home Services</a>
+        <a href="{% url 'job-list' %}?category=electrical" class="category-link{% if request.GET.category == 'electrical' %} is-active{% endif %}">Electrical</a>
+        <a href="{% url 'job-list' %}?category=plumbing" class="category-link{% if request.GET.category == 'plumbing' %} is-active{% endif %}">Plumbing</a>
+        <a href="{% url 'job-list' %}?category=appliance" class="category-link{% if request.GET.category == 'appliance' %} is-active{% endif %}">Appliance Repair</a>
+        <a href="{% url 'job-list' %}?category=beauty" class="category-link{% if request.GET.category == 'beauty' %} is-active{% endif %}">Beauty &amp; Shifting</a>
+    </div>
 </nav>

@@ -1,112 +1,154 @@
-
 {% extends "base.html" %}
 
-{% block title %}
-    Home | ShebaGo
-{% endblock %}
+{% block title %}Home | ShebaGo{% endblock %}
 
 {% block content %}
 
-<div class="container mt-5">
-
-    <h1>Welcome to ShebaGo</h1>
-
     {% if user.is_authenticated %}
 
-        <h3>
-            Hello, {{ user.username }}!
-        </h3>
+        <!-- ===== SIGNED-IN DASHBOARD ===== -->
+        <section class="dash-welcome">
+            <div class="container">
+                <span class="badge badge-primary">{{ user.get_role_display }}</span>
+                <h1 class="mt-2">Hello, {{ user.username }}!</h1>
+                <p class="text-muted">What would you like to do today?</p>
+            </div>
+        </section>
 
-        <p>
-            Your Role: {{ user.get_role_display }}
-        </p>
+        <section class="section-tight">
+            <div class="container grid grid-3">
 
-        {% if user.role == 'customer' %}
+                {% if user.role == 'customer' or user.role == 'worker' %}
+                <div class="card dash-card">
+                    <span class="tile-icon"><svg class="icon"><use href="#i-user"></use></svg></span>
+                    <h3>My profile</h3>
+                    {% if profile %}
+                        <p class="text-muted mb-0"><svg class="icon"><use href="#i-phone"></use></svg> {{ profile.phone }}</p>
+                        <p class="text-muted mb-0"><svg class="icon"><use href="#i-pin"></use></svg> {{ profile.area_text }}</p>
+                        <a class="btn btn-sm btn-outline mt-2" href="{% url 'profileV' %}">View my profile</a>
+                    {% else %}
+                        <p class="text-muted">You haven't completed your profile.</p>
+                        <a class="btn btn-sm mt-2" href="{% url 'profileS' %}">Set up profile</a>
+                    {% endif %}
+                </div>
+                {% endif %}
 
-            <h4>Customer Dashboard</h4>
+                <div class="card dash-card">
+                    <span class="tile-icon"><svg class="icon"><use href="#i-search"></use></svg></span>
+                    <h3>Find services</h3>
+                    <p class="text-muted">Browse everything workers are offering near you.</p>
+                    <a class="btn btn-sm btn-outline mt-2" href="{% url 'job-list' %}">View services</a>
+                </div>
 
-            {% if profile %}
+                {% if user.role == 'customer' %}
+                <div class="card dash-card">
+                    <span class="tile-icon"><svg class="icon"><use href="#i-check"></use></svg></span>
+                    <h3>My bookings</h3>
+                    <p class="text-muted">See the services you have booked and their status.</p>
+                    <a class="btn btn-sm btn-outline mt-2" href="{% url 'my-applications' %}">View applications</a>
+                </div>
+                {% elif user.role == 'worker' %}
+                <div class="card dash-card">
+                    <span class="tile-icon"><svg class="icon"><use href="#i-list"></use></svg></span>
+                    <h3>My posted jobs</h3>
+                    <p class="text-muted">Manage your services and see who booked them.</p>
+                    <a class="btn btn-sm btn-outline mt-2" href="{% url 'myjobs' %}">View posted jobs</a>
+                </div>
+                {% endif %}
 
-                <p>Phone: {{ profile.phone }}</p>
-
-                <p>Area: {{ profile.area_text }}</p>
-
-                <a href="{% url 'profileV' %}">
-                    View My Profile
-                </a>
-
-            {% else %}
-
-                <p>You haven't completed your profile.</p>
-
-                <a href="{% url 'profileS' %}">
-                    Set Up Profile
-                </a>
-
-            {% endif %}
-
-            <br>
-
-            <a href="{% url 'job-list' %}">
-                View Services
-            </a>
-            <br>
-            <a href="{% url 'my-applications'%}">
-                View Applications
-            </a>
-
-        {% elif user.role == 'worker' %}
-
-            <h4>Worker Dashboard</h4>
-
-            {% if profile %}
-
-                <p>Phone: {{ profile.phone }}</p>
-
-                <p>Area: {{ profile.area_text }}</p>
-
-                <a href="{% url 'profileV' %}">
-                    View My Profile
-                </a>
-
-            {% else %}
-
-                <p>You haven't completed your profile.</p>
-
-                <a href="{% url 'profileS' %}">
-                    Set Up Profile
-                </a>
-
-            {% endif %}
-
-            <br>
-
-            <a href="{% url 'job-list' %}">
-                View Services
-            </a>
-
-            <br>
-
-            <a href="{% url 'myjobs' %}">
-                View Posted Jobs
-            </a>
-
-        {% endif %}
+            </div>
+        </section>
 
     {% else %}
 
-        <p>Find the services you need with ShebaGo.</p>
+        <!-- ===== LANDING PAGE ===== -->
+        <section class="hero">
+            <div class="container">
+                <h1>Get any home job done, by someone you can trust</h1>
+                <p>Find the services you need with ShebaGo. Compare local workers, book in a minute, and pay when it is done.</p>
 
-        <a href="{% url 'login' %}">
-            Login
-        </a>
+                <form class="hero-search" method="GET" action="{% url 'job-list' %}" role="search">
+                    <svg class="icon"><use href="#i-search"></use></svg>
+                    <input type="search" name="q" placeholder="Try &quot;fan repair&quot; or &quot;plumber&quot;" aria-label="Search services">
+                    <button type="submit" class="btn">Search</button>
+                </form>
 
-        <a href="{% url 'signup' %}">
-            Create Account
-        </a>
+                <div class="hero-stats">
+                    <span><svg class="icon"><use href="#i-shield"></use></svg>Verified local workers</span>
+                    <span><svg class="icon"><use href="#i-tag"></use></svg>Clear prices</span>
+                    <span><svg class="icon"><use href="#i-pin"></use></svg>Workers near you</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <h2>Popular categories</h2>
+                        <p>Pick a category to see the services on offer.</p>
+                    </div>
+                    <a class="link-action" href="{% url 'job-list' %}">See all services &rarr;</a>
+                </div>
+
+                <div class="grid grid-4">
+                    <a class="category-tile" href="{% url 'job-list' %}?category=home">
+                        <span class="tile-icon"><svg class="icon"><use href="#i-home"></use></svg></span>
+                        <strong>Home Services</strong>
+                        <span class="tile-sub">Cleaning and everyday help</span>
+                    </a>
+                    <a class="category-tile" href="{% url 'job-list' %}?category=electrical">
+                        <span class="tile-icon"><svg class="icon"><use href="#i-bolt"></use></svg></span>
+                        <strong>Electrical</strong>
+                        <span class="tile-sub">Wiring, fans and lights</span>
+                    </a>
+                    <a class="category-tile" href="{% url 'job-list' %}?category=plumbing">
+                        <span class="tile-icon"><svg class="icon"><use href="#i-wrench"></use></svg></span>
+                        <strong>Plumbing</strong>
+                        <span class="tile-sub">Leaks, taps and pipes</span>
+                    </a>
+                    <a class="category-tile" href="{% url 'job-list' %}?category=appliance">
+                        <span class="tile-icon"><svg class="icon"><use href="#i-plug"></use></svg></span>
+                        <strong>Appliance Repair</strong>
+                        <span class="tile-sub">AC, fridge, washing machine</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" style="background:#fff;border-block:1px solid var(--color-border)">
+            <div class="container">
+                <div class="section-head"><h2>How it works</h2></div>
+                <div class="grid grid-3">
+                    <div class="step">
+                        <span class="step-num">1</span>
+                        <div><h3>Find a service</h3><p>Search or browse and compare prices and locations.</p></div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">2</span>
+                        <div><h3>Add it to your cart</h3><p>Save the services you like and add your address once.</p></div>
+                    </div>
+                    <div class="step">
+                        <span class="step-num">3</span>
+                        <div><h3>Book it</h3><p>Confirm the booking and track it under Taken Services.</p></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="cta-band">
+                    <h2>Ready to get started?</h2>
+                    <p>Create a free account as a customer or as a worker.</p>
+                    <div class="hero-actions">
+                        <a class="btn btn-lg" style="background:#fff;color:var(--color-ink);border-color:#fff" href="{% url 'signup' %}">Create account</a>
+                        <a class="btn btn-lg btn-outline" style="color:#fff;border-color:rgba(255,255,255,.6)" href="{% url 'login' %}">Login</a>
+                    </div>
+                </div>
+            </div>
+        </section>
 
     {% endif %}
-
-</div>
 
 {% endblock %}

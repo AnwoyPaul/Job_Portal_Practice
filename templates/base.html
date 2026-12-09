@@ -1,119 +1,155 @@
-
-{% load static %}
-
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f2742">
 
-    <title>{% block title %}ShabaGo{% endblock %}</title>
+    <title>{% block title %}ShebaGo{% endblock %}</title>
 
-     <link rel="stylesheet" href="{% static 'css/header.css' %}">
-    {% block extra_css %}{% endblock %}      <!-- ADD THIS LINE -->
+    <!-- design system: tokens -> base -> components -> pages -->
+    <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/components.css' %}">
+    <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+    {% block extra_css %}{% endblock %}
 </head>
 
 <body>
 
-    <!-- HEADER 1 -->
+    {% include "partials/icons.html" %}
 
-    <header class="main-header">
+    <!-- HEADER -->
+    <header class="site-header">
+        <div class="container nav-inner">
 
-        <!-- Logo -->
-        <div class="logo">
-             <a href="{% url 'job-list' %}">ShabaGo</a>
-        </div>
-
-
-        <!-- Search Bar -->
-        <form method="GET" class="search-form">
-
-            <select name="category">
-                <option value="">All Services</option>
-                <option value="home">Home Services</option>
-                <option value="electrical">Electrical Services</option>
-                <option value="plumbing">Plumbing Services</option>
-                <option value="appliance">Appliance Repair</option>
-                <option value="beauty">Beauty & Shifting</option>
-            </select>
-
-            <input
-                type="search"
-                name="q"
-                placeholder="Search for services..."
-            >
-
-            <button type="submit">Search</button>
-
-        </form>
-
-
-        <!-- Cart and Profile -->
-        <div class="header-actions">
-
-            <a href="{% url 'cart' %}" class="header-icon">
-                <span>🛒</span>
-                <small>Cart</small>
+            <a class="brand" href="{% url 'home' %}">
+                <span class="brand-mark"><svg class="icon"><use href="#i-wrench"></use></svg></span>
+                <span>Sheba<em>Go</em></span>
             </a>
 
+            <button type="button" class="nav-toggle" aria-label="Open menu" aria-expanded="false">
+                <svg class="icon"><use href="#i-menu"></use></svg>
+            </button>
 
-            <!-- Profile Dropdown -->
-            <details class="profile-dropdown">
+            <form method="GET" action="{% url 'job-list' %}" class="nav-search" role="search">
+                <svg class="icon"><use href="#i-search"></use></svg>
+                <input type="search" name="q" placeholder="What do you need done?" aria-label="Search services">
+            </form>
 
-                <summary class="header-icon">
-                    <span>👤</span>
-                    <small>Profile</small>
-                </summary>
+            <nav class="nav-links" aria-label="Main">
+                <a class="nav-link" href="{% url 'job-list' %}">Browse services</a>
 
-                <div class="profile-menu">
+                {% if user.is_authenticated %}
 
-                    <a href="{% url 'profileV' %}">My Profile</a>
+                    {% if user.role == 'worker' %}
+                        <a class="nav-link" href="{% url 'job-create' %}">
+                            <svg class="icon"><use href="#i-plus"></use></svg>Post a service
+                        </a>
+                    {% endif %}
 
-                    <a href="{% url 'cart' %}">My Cart</a>
-
-                    <a href="{% url 'my-applications' %}">
-                        View Taken Services
+                    <a class="nav-link" href="{% url 'cart' %}">
+                        <svg class="icon"><use href="#i-cart"></use></svg>Cart
                     </a>
 
-                    <form method="POST" action="{% url 'logout' %}">
+                    <!-- Profile dropdown -->
+                    <details class="profile-dropdown">
+                        <summary class="nav-link">
+                            <svg class="icon"><use href="#i-user"></use></svg>{{ user.username }}
+                        </summary>
 
-                      {% csrf_token %}
+                        <div class="profile-menu">
+                            <div class="menu-head">
+                                <strong>{{ user.username }}</strong>
+                                <small>{{ user.get_role_display }}</small>
+                            </div>
 
-                      <button type="submit" class="logout-btn">
-                            Logout
-                       </button>
+                            <a href="{% url 'profileV' %}"><svg class="icon"><use href="#i-user"></use></svg>My Profile</a>
+                            <a href="{% url 'cart' %}"><svg class="icon"><use href="#i-cart"></use></svg>My Cart</a>
+                            <a href="{% url 'my-applications' %}"><svg class="icon"><use href="#i-check"></use></svg>View Taken Services</a>
 
-                    </form>
+                            {% if user.role == 'worker' %}
+                                <div class="menu-sep"></div>
+                                <a href="{% url 'myjobs' %}"><svg class="icon"><use href="#i-list"></use></svg>My posted jobs</a>
+                                <a href="{% url 'my-profile' %}"><svg class="icon"><use href="#i-edit"></use></svg>Update worker info</a>
+                                <a href="{% url 'profile' %}"><svg class="icon"><use href="#i-user"></use></svg>Worker profile</a>
+                            {% endif %}
 
-                </div>
+                            {% if user.role == 'admin' %}
+                                <div class="menu-sep"></div>
+                                <a href="{% url 'users' %}"><svg class="icon"><use href="#i-users"></use></svg>See Users</a>
+                            {% endif %}
 
-            </details>
+                            <div class="menu-sep"></div>
+                            <form method="POST" action="{% url 'logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="logout-btn">
+                                    <svg class="icon"><use href="#i-logout"></use></svg>Logout
+                                </button>
+                            </form>
+                        </div>
+                    </details>
+
+                {% else %}
+                    <a class="nav-link" href="{% url 'login' %}">Log in</a>
+                    <a class="btn btn-sm" href="{% url 'signup' %}">Sign up</a>
+                {% endif %}
+            </nav>
 
         </div>
-
     </header>
+    
 
-
-    <!-- HEADER 2 -->
+    <!-- CATEGORY STRIP -->
     {% include "partials/navigation.html" %}
 
 
     <!-- PAGE CONTENT -->
     <main>
-        {% for message in messages %}
-        <div class="message {{ message.tags }}">{{ message }}</div>
-        {% endfor %}
+        {% if messages %}
+        <div class="container messages">
+            {% for message in messages %}
+            <div class="message {{ message.tags }}" role="status">
+                <span>{{ message }}</span>
+                <button type="button" class="message-close" aria-label="Dismiss">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
 
         {% block content %}
         {% endblock %}
-
     </main>
 
 
-    <footer>
-        <p>ShabaGo | All Rights Reserved</p>
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div>
+                <a class="brand" href="{% url 'home' %}">
+                    <span class="brand-mark"><svg class="icon"><use href="#i-wrench"></use></svg></span>
+                    <span>Sheba<em>Go</em></span>
+                </a>
+                <p class="mt-2 text-small" style="max-width:280px">Find trusted local workers for the jobs around your home.</p>
+            </div>
+            <div>
+                <h4>Explore</h4>
+                <a href="{% url 'job-list' %}">Browse services</a>
+                {% if user.is_authenticated %}
+                <a href="{% url 'cart' %}">My cart</a>
+                <a href="{% url 'my-applications' %}">Taken services</a>
+                {% else %}
+                <a href="{% url 'signup' %}">Create account</a>
+                <a href="{% url 'login' %}">Log in</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container">ShebaGo | All Rights Reserved</div>
+        </div>
     </footer>
+
+    <script src="{% static 'js/main.js' %}"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -3,30 +3,48 @@
 {% block title %}My Cart | ShebaGo{% endblock %}
 
 {% block content %}
-<div class="page-box">
 
-    <h1>My Cart</h1>
+{% include "partials/page_header.html" with title="My Cart" subtitle="Services you have picked. Book them when you are ready." %}
 
-    {% for item in cart_items %}
-        <div class="job-card">
-            <h3>
-                <a href="{% url 'job-details' item.job.pk %}">{{ item.job.title }}</a>
-            </h3>
-            <p>{{ item.job.location }} | Price: {{ item.job.salary }}</p>
-            <a class="btn" href="{% url 'booking' item.pk %}">Book now</a>
+<section class="section-tight">
+    <div class="container">
+
+        {% if cart_items %}
+        <div class="checkout-layout">
+
+            <div>
+                {% for item in cart_items %}
+                    <div class="card cart-item">
+                        <div>
+                            <h3><a href="{% url 'job-details' item.job.pk %}">{{ item.job.title }}</a></h3>
+                            <div class="job-meta">
+                                <span><svg class="icon"><use href="#i-pin"></use></svg>{{ item.job.location }}</span>
+                                <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ item.job.salary }}</span>
+                            </div>
+                        </div>
+                        <a class="btn" href="{% url 'booking' item.pk %}">Book now</a>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <aside class="card sticky-panel">
+                <h3>Cart summary</h3>
+                <div class="summary-row total"><span>Cart total</span><span>{{ total_price }}</span></div>
+                <a class="btn btn-outline" href="{% url 'job-list' %}">Find more services</a>
+                <a class="link-action text-center" href="{% url 'my-applications' %}">My taken services</a>
+            </aside>
+
         </div>
-    {% empty %}
-        <p>Your cart is empty.</p>
-    {% endfor %}
+        {% else %}
+            <div class="card empty-state">
+                <svg class="icon"><use href="#i-cart"></use></svg>
+                <h3>Your cart is empty</h3>
+                <p>Browse services and add the ones you like.</p>
+                <a class="btn" href="{% url 'job-list' %}">Find more services</a>
+                <p class="mt-4 mb-0"><a class="link-action" href="{% url 'my-applications' %}">My taken services</a></p>
+            </div>
+        {% endif %}
 
-    {% if cart_items %}
-        <h3>Cart total: {{ total_price }}</h3>
-    {% endif %}
-
-    <p>
-        <a href="{% url 'job-list' %}">Find more services</a> |
-        <a href="{% url 'my-applications' %}">My taken services</a>
-    </p>
-
-</div>
+    </div>
+</section>
 {% endblock %}

@@ -3,40 +3,68 @@
 {% block title %}Booking | ShebaGo{% endblock %}
 
 {% block content %}
-<div class="page-box">
 
-    <h1>Booking</h1>
+{% include "partials/page_header.html" with title="Booking" subtitle="Check your address and the price, then confirm." %}
 
-    <h3>Shipping &amp; Service Address</h3>
-    {% if address %}
-        <p><strong>{{ address.full_name }}</strong> &nbsp; {{ address.phone }}</p>
-        <p>{{ address.building }}, {{ address.colony }}, {{ address.area }},
-           {{ address.city }}, {{ address.region }}</p>
-        <p>{{ address.address }}</p>
-        <a href="{% url 'address-edit' application.pk %}">Edit address</a>
-    {% else %}
-        <p>You have not added an address yet.</p>
-        <a class="btn" href="{% url 'address-edit' application.pk %}">Add address</a>
-    {% endif %}
+<section class="section-tight">
+    <div class="container">
+        <div class="checkout-layout">
 
-    <h3>Service</h3>
-    <p>
-        <a href="{% url 'job-details' job.pk %}">{{ job.title }}</a>
-        | {{ job.location }} | Price: {{ job.salary }}
-    </p>
+            <div class="stack">
 
-    <h3>Order Summary</h3>
-    <p>Items total (1 item): {{ job.salary }}</p>
-    <p><strong>Total: {{ job.salary }}</strong></p>
+                <div class="card">
+                    <div class="flex-between">
+                        <h2 class="mb-0">Shipping &amp; Service Address</h2>
+                        {% if address %}
+                            <a class="link-action" href="{% url 'address-edit' application.pk %}">Edit address</a>
+                        {% endif %}
+                    </div>
 
-    <form method="POST">
-        {% csrf_token %}
-        <button type="submit" name="action" value="book" class="btn">Book now</button>
-        <button type="submit" name="action" value="pay" class="btn">Proceed to pay</button>
-    </form>
+                    <div class="mt-4">
+                    {% if address %}
+                        <div class="address-box">
+                            <p><strong>{{ address.full_name }}</strong> &nbsp; {{ address.phone }}</p>
+                            <p>{{ address.building }}, {{ address.colony }}, {{ address.area }},
+                               {{ address.city }}, {{ address.region }}</p>
+                            <p class="mb-0">{{ address.address }}</p>
+                        </div>
+                    {% else %}
+                        <div class="address-box">
+                            <p>You have not added an address yet.</p>
+                            <a class="btn btn-sm" href="{% url 'address-edit' application.pk %}">Add address</a>
+                        </div>
+                    {% endif %}
+                    </div>
+                </div>
 
-    <a href="{% url 'cart' %}">Back to cart</a>
-    
+                <div class="card">
+                    <h2>Service</h2>
+                    <h3 class="mb-0"><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
+                    <div class="job-meta mt-2">
+                        <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
+                        <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ job.salary }}</span>
+                    </div>
+                </div>
 
-</div>
+            </div>
+
+            <aside class="card sticky-panel">
+                <h3>Order Summary</h3>
+                <div>
+                    <div class="summary-row"><span>Items total (1 item)</span><span>{{ job.salary }}</span></div>
+                    <div class="summary-row total"><span>Total</span><span>{{ job.salary }}</span></div>
+                </div>
+
+                <form method="POST" class="btn-stack">
+                    {% csrf_token %}
+                    <button type="submit" name="action" value="book" class="btn btn-lg">Book now</button>
+                    <button type="submit" name="action" value="pay" class="btn btn-lg btn-outline">Proceed to pay</button>
+                </form>
+
+                <a class="link-action text-center" href="{% url 'cart' %}">&larr; Back to cart</a>
+            </aside>
+
+        </div>
+    </div>
+</section>
 {% endblock %}

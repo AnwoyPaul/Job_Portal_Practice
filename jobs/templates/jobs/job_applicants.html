@@ -4,44 +4,53 @@
 {% block title %}Applicants | ShebaGo{% endblock %}
 
 {% block content %}
-<div class="page-box">
 
-    <h1>Applicants for "{{ job.title }}"</h1>
+{% include "partials/page_header.html" with title="Applicants" subtitle=job.title %}
 
-    <table class="data-table">
-        <tr>
-            <th>Name</th>
-            <th>Phone</th>
-            <th>Address</th>
-            <th>Map</th>
-            <th>Applied on</th>
-        </tr>
-        {% for application in applications %}
-        <tr>
-            <td>{{ application.applicant.address.full_name|default:application.applicant.username }}</td>
-            <td>{{ application.applicant.address.phone }}</td>
-            <td>
-                {{ application.applicant.address.building }}, {{ application.applicant.address.colony }},
-                {{ application.applicant.address.area }}, {{ application.applicant.address.city }},
-                {{ application.applicant.address.region }}<br>
-                {{ application.applicant.address.address }}
-            </td>
-            <td>
-                {% if application.applicant.address.d_lat %}
-                <a target="_blank" rel="noopener"
-                   href="https://www.openstreetmap.org/?mlat={{ application.applicant.address.d_lat|unlocalize }}&mlon={{ application.applicant.address.d_lng|unlocalize }}#map=17/{{ application.applicant.address.d_lat|unlocalize }}/{{ application.applicant.address.d_lng|unlocalize }}">
-                    Open map
-                </a>
-                {% endif %}
-            </td>
-            <td>{{ application.date_applied }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="5">Nobody has applied yet.</td></tr>
-        {% endfor %}
-    </table>
+<section class="section-tight">
+    <div class="container">
 
-    <a href="{% url 'myjobs' %}">Back to my jobs</a>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Phone</th>
+                        <th>Address</th>
+                        <th>Map</th>
+                        <th>Applied on</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for application in applications %}
+                <tr>
+                    <td><strong>{{ application.applicant.address.full_name|default:application.applicant.username }}</strong></td>
+                    <td>{{ application.applicant.address.phone }}</td>
+                    <td>
+                        {{ application.applicant.address.building }}, {{ application.applicant.address.colony }},
+                        {{ application.applicant.address.area }}, {{ application.applicant.address.city }},
+                        {{ application.applicant.address.region }}<br>
+                        {{ application.applicant.address.address }}
+                    </td>
+                    <td>
+                        {% if application.applicant.address.d_lat %}
+                        <a target="_blank" rel="noopener"
+                           href="https://www.openstreetmap.org/?mlat={{ application.applicant.address.d_lat|unlocalize }}&mlon={{ application.applicant.address.d_lng|unlocalize }}#map=17/{{ application.applicant.address.d_lat|unlocalize }}/{{ application.applicant.address.d_lng|unlocalize }}">
+                            Open map
+                        </a>
+                        {% endif %}
+                    </td>
+                    <td>{{ application.date_applied }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="text-center text-muted">Nobody has applied yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
 
-</div>
+        <p class="mt-4"><a class="link-action" href="{% url 'myjobs' %}">&larr; Back to my jobs</a></p>
+
+    </div>
+</section>
 {% endblock %}

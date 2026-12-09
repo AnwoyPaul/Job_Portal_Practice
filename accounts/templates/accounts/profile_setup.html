@@ -1,76 +1,80 @@
 {% extends "base.html" %}
 {% load static %}
 
-    {% block title %}My Profile | ShebaGo{% endblock %}
+{% block title %}My Profile | ShebaGo{% endblock %}
 
 {% block content %}
+<section class="section">
+    <div class="container container-form">
 
-  <div class="profile-page">
-      <div class="profile-card">
+        <div class="card profile-card">
 
-          <h1>My Profile</h1>
-        <p class="profile-subtitle">Update your personal information.</p>
+            <h1>My Profile</h1>
+            <p class="profile-subtitle">Update your personal information.</p>
 
-          <form method="POST" enctype="multipart/form-data" class="profile-form">
-              {% csrf_token %}
-              {{ form.non_field_errors }}
+            <form method="POST" enctype="multipart/form-data" class="profile-form">
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
 
-              <!-- Phone -->
-              <div class="form-group">
-                  <label for="{{ form.phone.id_for_label }}">Phone Number</label>
-                  {{ form.phone }}
-                  {{ form.phone.errors }}
-              </div>
+                <!-- Phone -->
+                <div class="form-group">
+                    <label for="{{ form.phone.id_for_label }}">Phone Number</label>
+                    {{ form.phone }}
+                    {{ form.phone.errors }}
+                </div>
 
-              <!-- Profile Picture -->
-              <div class="form-group">
-                  <label for="{{ form.avatar.id_for_label }}">Profile Picture</label>
-                  {{ form.avatar }}
-                  {{ form.avatar.errors }}
-                  <small>JPG or PNG. Maximum size 5 MB.</small>
-              </div>
+                <!-- Profile Picture -->
+                <div class="form-group">
+                    <label for="{{ form.avatar.id_for_label }}">Profile Picture</label>
+                    {{ form.avatar }}
+                    {{ form.avatar.errors }}
+                    <small>JPG or PNG. Maximum size 5 MB.</small>
+                </div>
 
-              <!-- Area -->
-              <div class="form-group">
-                  <label for="{{ form.area_text.id_for_label }}">Your Area</label>
-                  {{ form.area_text }}
-                  {{ form.area_text.errors }}
-              </div>
+                <!-- Area -->
+                <div class="form-group">
+                    <label for="{{ form.area_text.id_for_label }}">Your Area</label>
+                    {{ form.area_text }}
+                    {{ form.area_text.errors }}
+                </div>
 
-              <!-- Location (map picker) -->
-              <div class="location-section">
-                  <h3>{{ location_title }}</h3>
-                  <p>{{ location_help }}</p>
+                <!-- Location (map picker) -->
+                <div class="location-section">
+                    <h3>{{ location_title }}</h3>
+                    <p>{{ location_help }}</p>
 
-                  {{ form.lat.errors }}
-                  <div class="search-row">
+                    {{ form.lat.errors }}
+                    <div class="search-row">
                         <input type="search" id="place-search"
-                        placeholder="Search your area, e.g. Mirpur 10">
+                               placeholder="Search your area, e.g. Mirpur 10">
                         <button type="button" id="place-search-btn" class="location-btn">Search</button>
                     </div>
 
-                  <div id="map" class="map-box"></div>
+                    <div id="map" class="map-box"></div>
 
-                  <button type="button" id="get-location" class="location-btn">
-                      Move the pin to my current location
-                  </button>
+                    <button type="button" id="get-location" class="location-btn">
+                        <svg class="icon"><use href="#i-pin"></use></svg>Move the pin to my current location
+                    </button>
 
-                  <p id="location-status">
-                      {% if form.lat.value %}Saved location shown. Drag the pin to change it.
-                      {% else %}No location chosen yet. Tap the map to place the pin.{% endif %}
-                  </p>
-              </div>
+                    <p id="location-status">
+                        {% if form.lat.value %}Saved location shown. Drag the pin to change it.
+                        {% else %}No location chosen yet. Tap the map to place the pin.{% endif %}
+                    </p>
+                </div>
 
-              <!-- Hidden coordinates (filled by the map) -->
-              {{ form.lat }}
-              {{ form.lng }}
+                <!-- Hidden coordinates (filled by the map) -->
+                {{ form.lat }}
+                {{ form.lng }}
 
-              <button type="submit" class="submit-btn">Save Profile</button>
-          </form>
+                <div class="form-actions">
+                    <button type="submit" class="submit-btn">Save Profile</button>
+                </div>
+            </form>
 
-      </div>
-  </div>
+        </div>
 
+    </div>
+</section>
 {% endblock %}
 
 

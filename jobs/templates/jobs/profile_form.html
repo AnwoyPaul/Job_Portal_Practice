@@ -1,33 +1,26 @@
 {% extends "base.html" %}
 
-{% block title %}
-    My Profile | Job Portal
-{% endblock %}
+{% block title %}Update Profile | ShebaGo{% endblock %}
 
 {% block content %}
+<section class="section">
+    <div class="container container-form">
 
-<div class="form-container">
+        <div class="card form-container">
+            <h1>Update Your Profile</h1>
+            <p class="form-subtitle">Update your personal information.</p>
 
-    <h1>Update Your Profile</h1>
+            <form method="POST" enctype="multipart/form-data" class="data-form">
+                {% csrf_token %}
 
-    <p class="form-subtitle">
-        Update your personal information.
-    </p>
+                {% include "partials/form_body.html" %}
 
-    <form method="POST"
-          enctype="multipart/form-data"
-          class="data-form">
+                <div class="form-actions">
+                    <button type="submit" class="submit-btn">Save Information</button>
+                </div>
+            </form>
+        </div>
 
-        {% csrf_token %}
-
-        {{ form.as_p }}
-
-        <button type="submit" class="submit-btn">
-            Save Information
-        </button>
-
-    </form>
-
-</div>
-
+    </div>
+</section>
 {% endblock %}

@@ -1,55 +1,53 @@
 {% extends "base.html" %}
 {% load l10n %}
-{% block title %}
-    My Profile | ShebaGo
-{% endblock %}
+{% block title %}My Profile | ShebaGo{% endblock %}
 
 {% block content %}
+<section class="section">
+    <div class="container container-narrow">
 
-  <h1>{{ profileview.user.username }}'s Profile</h1>
-  {% if profileview.avatar %}
+        <div class="card profile-card">
 
-      <img src="{{ profileview.avatar.url }}"
-          width="150"
-          alt="Profile Picture">
+            <div class="profile-hero">
+                {% if profileview.avatar %}
+                    <img class="profile-avatar" src="{{ profileview.avatar.url }}" alt="Profile Picture">
+                {% else %}
+                    <span class="profile-avatar" aria-label="No profile picture uploaded">{{ profileview.user.username|slice:":1"|upper }}</span>
+                {% endif %}
+                <div>
+                    <h1 class="mb-0">{{ profileview.user.username }}'s Profile</h1>
+                    <p class="profile-subtitle mb-0">{{ profileview.user.get_role_display }}</p>
+                </div>
+            </div>
 
-   {% else %}  
+            <hr>
 
-      <p>No profile picture uploaded.</p>
+            <dl class="kv">
+                <div><dt>First Name</dt><dd>{{ profileview.user.first_name|default:"-" }}</dd></div>
+                <div><dt>Last Name</dt><dd>{{ profileview.user.last_name|default:"-" }}</dd></div>
+                <div><dt>Phone</dt><dd>{{ profileview.phone|default:"-" }}</dd></div>
+                <div><dt>Area</dt><dd>{{ profileview.area_text|default:"-" }}</dd></div>
+            </dl>
 
-  {% endif %}
-  <p>First Name: {{ profileview.user.first_name }}</p>
+            <h2 class="mt-5">Location</h2>
+            {% if profileview.lat and profileview.lng %}
+                <div id="map" class="map-box small"
+                     data-lat="{{ profileview.lat|unlocalize }}"
+                     data-lng="{{ profileview.lng|unlocalize }}"></div>
+            {% else %}
+                <p class="text-muted">No location saved yet.</p>
+            {% endif %}
 
-  <p>Last Name: {{ profileview.user.last_name }}</p>
+            <div class="form-actions mt-5">
+                <a class="btn" href="{% url 'profileS' %}"><svg class="icon"><use href="#i-edit"></use></svg>Update profile</a>
+                <a class="btn btn-outline" href="{% url 'job-list' %}">View Jobs</a>
+                <a class="btn btn-outline" href="{% url 'my-applications' %}">View Applications</a>
+            </div>
 
-  <p>Phone: {{ profileview.phone }}</p>
+        </div>
 
-  <p>Area: {{ profileview.area_text }}</p>
-
-  {% if profileview.lat and profileview.lng %}   
-    <div id="map" class="map-box small"
-         data-lat="{{ profileview.lat|unlocalize }}"
-         data-lng="{{ profileview.lng|unlocalize }}"></div>
-  {% else %}
-    <p>No location saved yet.</p>
-  {% endif %}     
-
-  <button>
-     <a href="{% url 'profileS' %}">
-      Update profile
-     </a>
-  </button>
-    <button>
-     <a href="{% url 'job-list' %}">
-      View Jobs
-     </a>
-  </button>
-  <button>
-    <a href="{% url 'my-applications'%}">
-        View Applications
-    </a>
-  </button>
-
+    </div>
+</section>
 {% endblock %}
 
 {% block extra_css %}

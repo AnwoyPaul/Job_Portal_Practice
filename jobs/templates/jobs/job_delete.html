@@ -3,16 +3,22 @@
 {% block title %}Delete Job | ShebaGo{% endblock %}
 
 {% block content %}
-<div class="form-container">
+<section class="section">
+    <div class="container container-form">
 
-    <h1>Delete this job?</h1>
-    <p>"{{ object.title }}" will be removed.</p>
+        <div class="card form-container text-center">
+            <h1>Delete this job?</h1>
+            <p>"{{ object.title }}" will be removed.</p>
 
-    <form method="POST" class="data-form">
-        {% csrf_token %}
-        <button type="submit" class="submit-btn">Yes, delete</button>
-        <a href="{% url 'myjobs' %}">Cancel</a>
-    </form>
+            <form method="POST" class="data-form">
+                {% csrf_token %}
+                <div class="form-actions" style="justify-content:center">
+                    <button type="submit" class="btn btn-danger">Yes, delete</button>
+                    <a class="btn btn-outline" href="{% url 'myjobs' %}">Cancel</a>
+                </div>
+            </form>
+        </div>
 
-</div>
+    </div>
+</section>
 {% endblock %}

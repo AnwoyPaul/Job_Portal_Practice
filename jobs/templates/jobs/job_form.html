@@ -1,38 +1,27 @@
-
 {% extends "base.html" %}
 
-{% block title %}
-    Job Form | Job Portal
-{% endblock %}
+{% block title %}{% if object %}Update service{% else %}Post a service{% endif %} | ShebaGo{% endblock %}
 
 {% block content %}
+<section class="section">
+    <div class="container container-form">
 
-<div class="form-container">
+        <div class="card form-container">
+            <h1>{% if object %}Update Job{% else %}Post a New Job{% endif %}</h1>
+            <p class="form-subtitle">{% if object %}Change the details of your service.{% else %}Describe the service you offer and set a price.{% endif %}</p>
 
-    <h1>
-        {% if object %}
-            Update Job
-        {% else %}
-            Post a New Job
-        {% endif %}
-    </h1>
+            <form method="POST" class="data-form">
+                {% csrf_token %}
 
-    <form method="POST" class="data-form">
+                {% include "partials/form_body.html" %}
 
-        {% csrf_token %}
+                <div class="form-actions">
+                    <button type="submit" class="submit-btn">{% if object %}Update Job{% else %}Post Job{% endif %}</button>
+                    <a class="btn btn-ghost" href="{% url 'job-list' %}">Cancel</a>
+                </div>
+            </form>
+        </div>
 
-        {{ form.as_p }}
-
-        <button type="submit" class="submit-btn">
-            {% if object %}
-                Update Job
-            {% else %}
-                Post Job
-            {% endif %}
-        </button>
-
-    </form>
-
-</div>
-
+    </div>
+</section>
 {% endblock %}

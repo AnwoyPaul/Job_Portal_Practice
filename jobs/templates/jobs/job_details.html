@@ -3,47 +3,76 @@
 {% block title %}{{ job.title }} | ShebaGo{% endblock %}
 
 {% block content %}
-<div class="page-box">
+<section class="section-tight">
+    <div class="container">
 
-    <h1>{{ job.title }}</h1>
+        <div class="breadcrumb">
+            <a href="{% url 'job-list' %}">Services</a> / {{ job.title }}
+        </div>
 
-    <p>Company: {{ job.c_name }}</p>
-    <p>Location: {{ job.location }}</p>
-    <p>Salary: {{ job.salary }}</p>
+        <div class="detail-layout">
 
-    <h3>Job Description</h3>
-    <p>{{ job.description|linebreaks }}</p>
+            <!-- ===== main column ===== -->
+            <article class="card detail-main">
+                <h1>{{ job.title }}</h1>
 
-    {% if user.is_authenticated %}
+                <div class="job-meta">
+                    {% if job.c_name %}<span><svg class="icon"><use href="#i-user"></use></svg>{{ job.c_name }}</span>{% endif %}
+                    <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
+                </div>
 
-        {% if job.posted_by == user %}
-            <a href="{% url 'job-update' job.pk %}">Update Services</a>
-            <a href="{% url 'job-applicants' job.pk %}">See Applicants</a>
+                <div class="detail-section">
+                    <h2>Job Description</h2>
+                    <div class="detail-description">{{ job.description|linebreaks }}</div>
+                </div>
+            </article>
 
-        {% elif user.role == 'worker' or user.role == 'customer' %}
-            {% if my_application and my_application.status == 'booked' %}
-                <p><strong>You have booked this service.</strong>
-                   <a href="{% url 'my-applications' %}">See my taken services</a></p>
-            {% elif my_application %}
-                <p><strong>This service is in your cart.</strong></p>
-                <a class="btn" href="{% url 'booking' my_application.pk %}">Book now</a>
-                <a href="{% url 'cart' %}">Go to cart</a>
-            {% else %}
-                <form method="POST" action="{% url 'job-apply' job.pk %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn">Add to cart</button>
-                </form>
-            {% endif %}
+            <!-- ===== booking panel ===== -->
+            <aside class="card sticky-panel">
+                <div>
+                    <span class="text-muted text-small">Price</span>
+                    <div class="price">{{ job.salary }}</div>
+                </div>
 
-        {% else %}
-            <p>Only customers and workers can book.</p>
-        {% endif %}
+                {% if user.is_authenticated %}
 
-    {% else %}
-        <p><a href="{% url 'login' %}">Log in</a> to Book Services.</p>
-    {% endif %}
+                    {% if job.posted_by == user %}
+                        <p class="panel-note">This is your service.</p>
+                        <div class="btn-stack">
+                            <a class="btn" href="{% url 'job-update' job.pk %}"><svg class="icon"><use href="#i-edit"></use></svg>Update Services</a>
+                            <a class="btn btn-outline" href="{% url 'job-applicants' job.pk %}"><svg class="icon"><use href="#i-users"></use></svg>See Applicants</a>
+                        </div>
 
-    <p><a href="{% url 'job-list' %}">Back to Available Work</a></p>
+                    {% elif user.role == 'worker' or user.role == 'customer' %}
+                        {% if my_application and my_application.status == 'booked' %}
+                            <div class="status-box"><strong>You have booked this service.</strong></div>
+                            <a class="btn btn-outline" href="{% url 'my-applications' %}">See my taken services</a>
+                        {% elif my_application %}
+                            <div class="status-box"><strong>This service is in your cart.</strong></div>
+                            <div class="btn-stack">
+                                <a class="btn" href="{% url 'booking' my_application.pk %}">Book now</a>
+                                <a class="btn btn-outline" href="{% url 'cart' %}">Go to cart</a>
+                            </div>
+                        {% else %}
+                            <form method="POST" action="{% url 'job-apply' job.pk %}" class="btn-stack">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-lg"><svg class="icon"><use href="#i-cart"></use></svg>Add to cart</button>
+                            </form>
+                        {% endif %}
 
-</div>
+                    {% else %}
+                        <p class="panel-note">Only customers and workers can book.</p>
+                    {% endif %}
+
+                {% else %}
+                    <p class="panel-note">Log in to book this service.</p>
+                    <a class="btn btn-lg" href="{% url 'login' %}">Log in</a>
+                {% endif %}
+
+                <a class="link-action text-center" href="{% url 'job-list' %}">&larr; Back to Available Work</a>
+            </aside>
+
+        </div>
+    </div>
+</section>
 {% endblock %}

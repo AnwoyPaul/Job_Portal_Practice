@@ -1,50 +1,43 @@
 {% extends "base.html" %}
 
-{% block title %}
-    My Profile | Job Portal
-{% endblock %}
+{% block title %}My Profile | ShebaGo{% endblock %}
 
 {% block content %}
+<section class="section">
+    <div class="container container-narrow">
 
-<div class="profile-page">
+        <div class="card profile-card">
 
-    <div class="profile-card">
+            <div class="profile-hero">
+                {% if profiledetails.profile_picture %}
+                    <img class="profile-avatar" src="{{ profiledetails.profile_picture.url }}" alt="Profile Picture">
+                {% else %}
+                    <span class="profile-avatar" aria-label="No profile picture uploaded">{{ profiledetails.users.username|slice:":1"|upper }}</span>
+                {% endif %}
+                <div>
+                    <h1 class="mb-0">{{ profiledetails.users.username }}'s Profile</h1>
+                    <p class="profile-subtitle mb-0">Worker information</p>
+                </div>
+            </div>
 
-        <h1>{{ profiledetails.users.username }}'s Profile</h1>
+            <hr>
 
-        <p>First Name: {{ profiledetails.firstn }}</p>
+            <dl class="kv">
+                <div><dt>First Name</dt><dd>{{ profiledetails.firstn|default:"-" }}</dd></div>
+                <div><dt>Last Name</dt><dd>{{ profiledetails.lastn|default:"-" }}</dd></div>
+                <div><dt>Age</dt><dd>{{ profiledetails.age|default:"-" }}</dd></div>
+                <div><dt>Address</dt><dd>{{ profiledetails.add|default:"-" }}</dd></div>
+                <div><dt>NID document</dt>
+                    <dd>{% if profiledetails.nid_document %}<span class="badge badge-success">Uploaded</span>{% else %}<span class="badge">Not uploaded</span>{% endif %}</dd>
+                </div>
+            </dl>
 
-        <p>Last Name: {{ profiledetails.lastn }}</p>
+            <div class="form-actions mt-5">
+                <a class="btn" href="{% url 'my-profile' %}"><svg class="icon"><use href="#i-edit"></use></svg>Update Profile</a>
+            </div>
 
-        <p>Age: {{ profiledetails.age }}</p>
-
-        <p>Address: {{ profiledetails.add }}</p>
-
-        {% if profiledetails.profile_picture %}
-
-            <img src="{{ profiledetails.profile_picture.url }}"
-                 width="150"
-                 alt="Profile Picture">
-
-        {% else %}
-
-            <p>No profile picture uploaded.</p>
-
-        {% endif %}
-
-        {% if profiledetails.nid_document %}
-            <p>NID document: Uploaded</p>
-        {% else %}
-            <p>NID document: Not uploaded</p>
-        {% endif %}
-
-        <a href="{% url 'my-profile' %}">
-            Update Profile
-        </a>
-        
+        </div>
 
     </div>
-
-</div>
-
+</section>
 {% endblock %}

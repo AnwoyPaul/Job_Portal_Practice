@@ -1,41 +1,31 @@
-
 {% extends "base.html" %}
 
-{% block title %}
-    Registration | Job Portal
-{% endblock %}
+{% block title %}Registration | ShebaGo{% endblock %}
 
 {% block content %}
+<section class="auth-wrap">
+    <div class="container">
 
-    <div class="form-container">
+        <div class="card auth-card form-container">
+            <h1>Create an Account</h1>
+            <p class="form-subtitle">Please provide the following information to register.</p>
 
-        <h1>Create an Account</h1>
+            <form method="POST" action="{% url 'signup' %}" class="data-form">
+                {% csrf_token %}
 
-        <p class="form-subtitle">
-            Please provide the following information to register.
-        </p>
+                {% include "partials/form_body.html" %}
 
-        <form method="POST"
-            action="{% url 'signup' %}"
-            class="data-form">
+                <button type="submit" class="submit-btn">Create Account</button>
+            </form>
 
-            {% csrf_token %}
-
-            {{ form.as_p }}
-
-            <button type="submit" class="submit-btn">
-                Create Account
-            </button>
-
-        </form>
-
-        <p class="form-footer">
-            Already have an account?
-            <a href="{% url 'login' %}">Login here</a>
-        </p>
+            <p class="form-footer">
+                Already have an account?
+                <a href="{% url 'login' %}">Login here</a>
+            </p>
+        </div>
 
     </div>
-
+</section>
 
     <script>
 
@@ -47,7 +37,7 @@
             const passwordInput = document.getElementById('id_password1');
 
             // Django's password requirement list
-            const passwordRules = document.querySelector('.data-form ul');
+            const passwordRules = document.querySelector('.data-form .field-help ul');
 
             if (passwordInput && passwordRules) {
 

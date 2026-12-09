@@ -3,85 +3,69 @@
 {% block title %}Address | ShebaGo{% endblock %}
 
 {% block content %}
-<div class="form-container">
+<section class="section">
+    <div class="container container-form">
 
-    <h1>Your service address</h1>
-    <p>Fill in your address. The map pin is optional, but it helps the worker find you.</p>
+        <div class="card form-container">
+            <h1>Your service address</h1>
+            <p class="form-subtitle">Fill in your address. The map pin is optional, but it helps the worker find you.</p>
 
-    <form method="POST" class="data-form">
-        {% csrf_token %}
+            <form method="POST" class="data-form">
+                {% csrf_token %}
 
-        {{ form.non_field_errors }}
+                {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
 
-        <div class="form-group">
-            <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
-            {{ form.full_name }} {{ form.full_name.errors }}
+                <div class="form-row">
+                    {% include "partials/form_field.html" with field=form.full_name %}
+                    {% include "partials/form_field.html" with field=form.phone %}
+                </div>
+
+                <div class="form-row">
+                    {% include "partials/form_field.html" with field=form.building %}
+                    {% include "partials/form_field.html" with field=form.colony %}
+                </div>
+
+                <div class="form-row">
+                    {% include "partials/form_field.html" with field=form.region %}
+                    {% include "partials/form_field.html" with field=form.city %}
+                </div>
+
+                {% include "partials/form_field.html" with field=form.area %}
+                {% include "partials/form_field.html" with field=form.address %}
+
+                <!-- Map picker -->
+                <div class="location-section">
+                    <h3>Service location (optional)</h3>
+                    {{ form.d_lat.errors }}
+                    {{ form.d_lng.errors }}
+
+                    <div id="map" class="map-box"></div>
+
+                    <button type="button" id="get-location" class="location-btn">
+                        <svg class="icon"><use href="#i-pin"></use></svg>Move the pin to my current location
+                    </button>
+
+                    <p id="location-status">
+                        {% if form.d_lat.value %}Location shown. Drag the pin to change it.
+                        {% else %}No pin yet. You can skip this, or tap the map to place the pin.{% endif %}
+                    </p>
+                </div>
+
+                {{ form.d_lat }}
+                {{ form.d_lng }}
+
+                <!-- address page has only Save and Cancel; booking buttons live on the booking page -->
+                <div class="form-actions">
+                    <button type="submit" class="submit-btn">Save address</button>
+                    <a class="btn btn-ghost" href="{% url 'booking' application.pk %}">Cancel</a>
+                </div>
+            </form>
         </div>
 
-        <div class="form-group">
-            <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
-            {{ form.phone }} {{ form.phone.errors }}
-        </div>
-
-        <div class="form-group">
-            <label for="{{ form.building.id_for_label }}">{{ form.building.label }}</label>
-            {{ form.building }} {{ form.building.errors }}
-        </div>
-
-        <div class="form-group">
-            <label for="{{ form.colony.id_for_label }}">{{ form.colony.label }}</label>
-            {{ form.colony }} {{ form.colony.errors }}
-        </div>
-
-        <div class="form-group">
-            <label for="{{ form.region.id_for_label }}">{{ form.region.label }}</label>
-            {{ form.region }} {{ form.region.errors }}
-        </div>
-
-        <div class="form-group">
-            <label for="{{ form.city.id_for_label }}">{{ form.city.label }}</label>
-            {{ form.city }} {{ form.city.errors }}
-        </div>
-
-        <div class="form-group">
-            <label for="{{ form.area.id_for_label }}">{{ form.area.label }}</label>
-            {{ form.area }} {{ form.area.errors }}
-        </div>
-
-        <div class="form-group">
-            <label for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
-            {{ form.address }} {{ form.address.errors }}
-        </div>
-
-        <!-- Map picker -->
-        <div class="location-section">
-            <h3>Service location (optional)</h3>
-            {{ form.d_lat.errors }}
-            {{ form.d_lng.errors }}
-
-            <div id="map" class="map-box"></div>
-
-            <button type="button" id="get-location" class="location-btn">
-                Move the pin to my current location
-            </button>
-
-            <p id="location-status">
-                {% if form.d_lat.value %}Location shown. Drag the pin to change it.
-                {% else %}No pin yet. You can skip this, or tap the map to place the pin.{% endif %}
-            </p>
-        </div>
-
-        {{ form.d_lat }}
-        {{ form.d_lng }}
-
-        <button type="submit" class="submit-btn">Save booking</button>
-        <!-- payment comes later -->
-        <button type="submit" class="submit-btn">Save address</button>
-        <a href="{% url 'booking' application.pk %}">Cancel</a>
-    </form>
-
-</div>
+    </div>
+</section>
 {% endblock %}
+
 
 
 {% block extra_css %}

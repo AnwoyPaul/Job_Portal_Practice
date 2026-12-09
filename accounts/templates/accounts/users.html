@@ -1,19 +1,31 @@
 {% extends "base.html" %}
 
-{% block title %}
-    User List | Job Portal
+{% block title %}User List | ShebaGo{% endblock %}
+
+{% block content %}
+
+{% include "partials/page_header.html" with title="Users" subtitle="All registered accounts." %}
+
+<section class="section-tight">
+    <div class="container">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr><th>Username</th><th>Email</th><th>Role</th></tr>
+                </thead>
+                <tbody>
+                {% for us in users %}
+                    <tr>
+                        <td><strong>{{ us.username }}</strong></td>
+                        <td>{{ us.email }}</td>
+                        <td><span class="badge badge-primary">{{ us.get_role_display }}</span></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3" class="text-center text-muted">No users available.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
 {% endblock %}
-{%block content%}
-
-    {% for us in users %}
-
-
-        <p>Username: {{ us.username }}</p>
-        <p>Email: {{ us.email }}</p>
-        <p>Role: {{ us.get_role_display }}</p>
-    {% empty %}
-        <p>No users available.</p>
-    {% endfor %}
-
-{%endblock%}
-

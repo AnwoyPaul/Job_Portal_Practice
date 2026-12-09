@@ -1,0 +1,64 @@
+/* =========================================================
+   tokens.css  -  the ONLY place where colours, sizes and
+   fonts are defined. Change a value here and the whole
+   site changes.
+========================================================= */
+:root {
+    /* brand */
+    --color-primary:        #0e9f7e;
+    --color-primary-dark:   #0b7d63;
+    --color-primary-soft:   #e3f6f0;
+    --color-ink:            #0f2742;   /* headings, dark surfaces */
+    --color-ink-soft:       #1c3d63;
+    --color-accent:         #ffb020;
+
+    /* neutral */
+    --color-text:           #26364a;
+    --color-muted:          #66768a;
+    --color-border:         #dde3ea;
+    --color-surface:        #ffffff;
+    --color-bg:             #f4f7fa;
+
+    /* status */
+    --color-success:        #12805c;
+    --color-success-bg:     #e3f6ee;
+    --color-danger:         #c0392b;
+    --color-danger-bg:      #fdeceb;
+    --color-warning:        #9a6700;
+    --color-warning-bg:     #fff4d6;
+    --color-info:           #1b66c9;
+    --color-info-bg:        #e8f1fd;
+
+    /* type */
+    --font-body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-md: 1rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.625rem;
+    --text-2xl: 2.25rem;
+    --text-hero: clamp(2rem, 5vw, 3.25rem);
+
+    /* spacing scale */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+    --space-8: 4.5rem;
+
+    /* shape */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-pill: 999px;
+    --shadow-sm: 0 1px 2px rgba(15, 39, 66, .08);
+    --shadow-md: 0 6px 20px rgba(15, 39, 66, .10);
+    --shadow-lg: 0 14px 40px rgba(15, 39, 66, .16);
+
+    /* layout */
+    --container: 1180px;
+    --header-height: 68px;
+}

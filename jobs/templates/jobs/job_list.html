@@ -1,79 +1,38 @@
 {% extends "base.html" %}
 
-{% block title %}
-    Job List | Job Portal
-{% endblock %}
+{% block title %}Browse services | ShebaGo{% endblock %}
 
 {% block content %}
 
-    {% if user.is_authenticated %}
+{% include "partials/page_header.html" with title="Available services" subtitle="Compare local workers and book the one you like." %}
 
-        <p>Welcome, {{ user.username }}</p>
+<section class="section-tight">
+    <div class="container">
 
-        <p>Role: {{ user.get_role_display }}</p>
+        <div class="list-toolbar">
+            <span class="result-count">{{ all_jobs|length }} service{{ all_jobs|length|pluralize }} found</span>
+            {% if user.role == 'worker' %}
+                <a class="btn btn-sm" href="{% url 'job-create' %}">
+                    <svg class="icon"><use href="#i-plus"></use></svg>Post a service
+                </a>
+            {% endif %}
+        </div>
 
-        <form method="POST" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button type="submit">Logout</button>
-        </form>
-
-        {% if user.role == 'admin' %}
-
-            <a href="{% url 'users' %}">
-                See Users
-            </a>
-
+        {% if all_jobs %}
+            <div class="grid grid-auto">
+                {% for job in all_jobs %}
+                    {% include "partials/job_card.html" with job=job %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="card empty-state">
+                <svg class="icon"><use href="#i-box"></use></svg>
+                <h3>No services available yet</h3>
+                <p>Check back soon, or post one if you are a worker.</p>
+            </div>
         {% endif %}
 
-        {% if user.role == 'worker' %}
-
-            <a href="{% url 'my-profile' %}">
-                Update Worker Info
-            </a>
-
-
-            <a href="{% url 'profile' %}">
-                View My Profile
-            </a>
-            <a href="{% url 'job-create' %}">
-                    Post a Job
-            </a>
-            <a href="{% url 'myjobs' %}">
-                    My posted Jobs
-            </a>
-
-
-        {% endif %}
-
-    {% else %}
-
-        <a href="{% url 'signup' %}">Sign up</a>
-
-        <a href="{% url 'login' %}">Login</a>
-
-    {% endif %}
-
-
-    <h1>Available Work</h1>
-
-    {% for job in all_jobs %}
-
-        <h2>
-            <a href="{% url 'job-details' job.pk %}">
-                {{ job.title }}
-            </a>
-        </h2>
-
-        <p>Company: {{ job.c_name }}</p>
-
-        <p>Location: {{ job.location }}</p>
-
-        <p>Salary: {{ job.salary }}</p>
-
-    {% empty %}
-
-        <p>No jobs available.</p>
-
-    {% endfor %}
+    </div>
+</section>
 
 {% endblock %}

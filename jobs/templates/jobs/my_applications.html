@@ -3,34 +3,57 @@
 {% block title %}Taken Services | ShebaGo{% endblock %}
 
 {% block content %}
-<div class="page-box">
 
-    <h1>My Taken Services</h1>
+{% include "partials/page_header.html" with title="My Taken Services" subtitle="Everything you have booked so far." %}
 
-    {% for application in my_applications %}
-        <div class="job-card">
-            <h3>
-                <a href="{% url 'job-details' application.job.pk %}">
-                    {{ application.job.title }}
-                </a>
-            </h3>
-            <p>{{ application.job.location }} | Price: {{ application.job.salary }}</p>
-            <p>Booked on {{ application.date_applied }} | Status: {{ application.get_status_display }}</p>
+<section class="section-tight">
+    <div class="container">
+
+        <div class="checkout-layout">
+
+            <div>
+                {% for application in my_applications %}
+                    <div class="card cart-item">
+                        <div>
+                            <h3>
+                                <a href="{% url 'job-details' application.job.pk %}">{{ application.job.title }}</a>
+                            </h3>
+                            <div class="job-meta">
+                                <span><svg class="icon"><use href="#i-pin"></use></svg>{{ application.job.location }}</span>
+                                <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ application.job.salary }}</span>
+                                <span><svg class="icon"><use href="#i-calendar"></use></svg>Booked on {{ application.date_applied }}</span>
+                            </div>
+                        </div>
+                        <span class="badge badge-success">Status: {{ application.get_status_display }}</span>
+                    </div>
+                {% empty %}
+                    <div class="card empty-state">
+                        <svg class="icon"><use href="#i-check"></use></svg>
+                        <h3>You have not booked any service yet</h3>
+                        <a class="btn" href="{% url 'job-list' %}">Find more services</a>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <aside class="stack">
+                {% if user.address %}
+                <div class="card">
+                    <h3>My service address</h3>
+                    <div class="address-box">
+                        <p><strong>{{ user.address.full_name }}</strong>, {{ user.address.phone }}</p>
+                        <p class="mb-0">{{ user.address.building }}, {{ user.address.area }}, {{ user.address.city }}</p>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="card btn-stack">
+                    <a class="btn btn-outline" href="{% url 'cart' %}">My cart</a>
+                    <a class="btn btn-outline" href="{% url 'job-list' %}">Find more services</a>
+                </div>
+            </aside>
+
         </div>
-    {% empty %}
-        <p>You have not booked any service yet.</p>
-    {% endfor %}
 
-    {% if user.address %}
-        <h3>My service address</h3>
-        <p>{{ user.address.full_name }}, {{ user.address.phone }}<br>
-           {{ user.address.building }}, {{ user.address.area }}, {{ user.address.city }}</p>
-    {% endif %}
-
-    <p>
-        <a href="{% url 'cart' %}">My cart</a> |
-        <a href="{% url 'job-list' %}">Find more services</a>
-    </p>
-
-</div>
+    </div>
+</section>
 {% endblock %}
