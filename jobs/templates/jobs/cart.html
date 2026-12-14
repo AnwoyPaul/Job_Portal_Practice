@@ -22,7 +22,15 @@
                                 <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ item.job.salary }}</span>
                             </div>
                         </div>
-                        <a class="btn" href="{% url 'booking' item.pk %}">Book now</a>
+                        <div class="row">
+                            <a class="btn" href="{% url 'booking' item.pk %}">Book now</a>
+                            <form method="POST" action="{% url 'cart-remove' item.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline" style="color:var(--color-danger);border-color:var(--color-danger)">
+                                    <svg class="icon"><use href="#i-trash"></use></svg>Remove
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 {% endfor %}
             </div>

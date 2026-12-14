@@ -27,8 +27,13 @@
         {% else %}
             <div class="card empty-state">
                 <svg class="icon"><use href="#i-box"></use></svg>
-                <h3>No services available yet</h3>
-                <p>Check back soon, or post one if you are a worker.</p>
+                    {% if request.GET.q or request.GET.category %}
+                        <h3>No services match your search</h3>
+                        <p>Try another word, or <a href="{% url 'job-list' %}">see all services</a>.</p>
+                    {% else %}
+                        <h3>No services available yet</h3>
+                        <p>Check back soon, or post one if you are a worker.</p>
+                    {% endif %}
             </div>
         {% endif %}
 

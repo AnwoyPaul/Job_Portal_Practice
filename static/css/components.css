@@ -45,7 +45,13 @@
 }
 .btn.btn-ghost:hover { background: rgba(15, 39, 66, .07); border-color: transparent; color: var(--color-ink); }
 
-.btn.btn-danger { background: var(--color-danger); border-color: var(--color-danger); }
+.btn.btn-ghost-danger { color: var(--color-danger); }
+.btn.btn-ghost-danger:hover { color: var(--color-danger); background: var(--color-danger-bg); }
+
+.btn.btn-light { background: #fff; border-color: #fff; color: var(--color-ink); }
+.btn.btn-light:hover { background: #eef3f8; border-color: #eef3f8; color: var(--color-ink); }
+.btn.btn-outline-light { background: transparent; border-color: rgba(255,255,255,.6); color: #fff; }
+.btn.btn-outline-light:hover { background: rgba(255,255,255,.12); border-color: #fff; color: #fff; }
 .btn.btn-danger:hover { background: #a02d22; border-color: #a02d22; }
 
 .btn.btn-sm { padding: 0.45rem 0.95rem; font-size: var(--text-sm); }

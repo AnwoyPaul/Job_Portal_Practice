@@ -49,9 +49,11 @@
                         </a>
                     {% endif %}
 
+                    {% if user.role == 'customer' or user.role == 'worker' %}
                     <a class="nav-link" href="{% url 'cart' %}">
                         <svg class="icon"><use href="#i-cart"></use></svg>Cart
                     </a>
+                    {% endif %}
 
                     <!-- Profile dropdown -->
                     <details class="profile-dropdown">
@@ -66,8 +68,10 @@
                             </div>
 
                             <a href="{% url 'profileV' %}"><svg class="icon"><use href="#i-user"></use></svg>My Profile</a>
+                                                        {% if user.role == 'customer' or user.role == 'worker' %}
                             <a href="{% url 'cart' %}"><svg class="icon"><use href="#i-cart"></use></svg>My Cart</a>
                             <a href="{% url 'my-applications' %}"><svg class="icon"><use href="#i-check"></use></svg>View Taken Services</a>
+                            {% endif %}
 
                             {% if user.role == 'worker' %}
                                 <div class="menu-sep"></div>
@@ -136,11 +140,13 @@
                 <h4>Explore</h4>
                 <a href="{% url 'job-list' %}">Browse services</a>
                 {% if user.is_authenticated %}
-                <a href="{% url 'cart' %}">My cart</a>
-                <a href="{% url 'my-applications' %}">Taken services</a>
+                    {% if user.role == 'customer' or user.role == 'worker' %}
+                    <a href="{% url 'cart' %}">My cart</a>
+                    <a href="{% url 'my-applications' %}">Taken services</a>
+                    {% endif %}
                 {% else %}
-                <a href="{% url 'signup' %}">Create account</a>
-                <a href="{% url 'login' %}">Log in</a>
+                    <a href="{% url 'signup' %}">Create account</a>
+                    <a href="{% url 'login' %}">Log in</a>
                 {% endif %}
             </div>
         </div>
