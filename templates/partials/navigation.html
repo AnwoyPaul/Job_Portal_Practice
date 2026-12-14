@@ -7,5 +7,11 @@
         <a href="{% url 'job-list' %}?category=plumbing" class="category-link{% if request.GET.category == 'plumbing' %} is-active{% endif %}">Plumbing</a>
         <a href="{% url 'job-list' %}?category=appliance" class="category-link{% if request.GET.category == 'appliance' %} is-active{% endif %}">Appliance Repair</a>
         <a href="{% url 'job-list' %}?category=beauty" class="category-link{% if request.GET.category == 'beauty' %} is-active{% endif %}">Beauty &amp; Shifting</a>
+        <a href="{% url 'job-list' %}" class="category-link ...">All Services</a>
+        {% for c in nav_categories %}
+        <a href="{% url 'job-list' %}?category={{ c.slug }}"
+        class="category-link{% if request.GET.category == c.slug %} is-active{% endif %}">{{ c.name }}</a>
+        {% endfor %}
     </div>
+
 </nav>
