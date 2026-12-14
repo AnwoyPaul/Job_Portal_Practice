@@ -8,9 +8,27 @@ private_uploads = FileSystemStorage(
     location=settings.BASE_DIR / 'private_uploads',
 )
 
+class Category(models.Model):
+    name = models.CharField(max_length=80, unique=True)
+    slug = models.SlugField(max_length=90, unique=True)   # used in the URL: ?category=plumbing
+    is_active = models.BooleanField(default=True)         # untick to hide it without deleting
+
+    class Meta:
+        ordering = ['name']
+        verbose_name_plural = 'categories'
+
+    def __str__(self):
+        return self.name
 
 class Job(models.Model):
     title = models.CharField(max_length=200)
+    category = models.ForeignKey(          # <-- NEW (put right after title)
+        Category,
+        on_delete=models.PROTECT,      # a category that has jobs cannot be deleted
+        related_name='jobs',
+        null=True,                     # old jobs have no category yet
+        blank=True,
+    )
     c_name = models.CharField(max_length=200,default='Self')
     description = models.TextField()
     location = models.CharField(max_length=100)

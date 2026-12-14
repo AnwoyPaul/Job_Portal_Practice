@@ -1,18 +1,15 @@
 from django.contrib import admin
-
-from .models import Application, DeliveryAddress, Job, Userinfo
+from django.db.models import Count
+from .models import Application,Category, DeliveryAddress, Job, Userinfo
 
 
 class JobAdmin(admin.ModelAdmin):
 
-    list_display = [
-        'title', 'c_name', 'location',
-        'salary', 'posted_by', 'date_posted'
-    ]
-
+    list_display = ['title', 'category', 'c_name', 'location', 'salary', 'posted_by', 'date_posted']
     search_fields = ['title', 'c_name']
 
-    list_filter = ['location']
+    list_filter = ['category', 'location']
+
 
 
 class ApplicationAdmin(admin.ModelAdmin):
@@ -30,6 +27,20 @@ class DeliveryAddressAdmin(admin.ModelAdmin):
 
         list_display = ['user', 'full_name', 'phone', 'city', 'area']
 
+class CategoryAdmin(admin.ModelAdmin):
+      list_display=['name','slug','is_active','job_count']
+      list_editable=['is_active']
+      search_fields=['name']
+      prepopulated_fields={'slug':('name',)}
+
+      def get_queryset(self, request):
+            return super().get_queryset(request).annotate(total=Count('jobs'))
+      @admin.display(description='jobs',ordering='total')
+      def job_count(self,obj):
+            return obj.total
+      
+      
+admin.site.register(Category,CategoryAdmin)
 admin.site.register(DeliveryAddress, DeliveryAddressAdmin)
 
 admin.site.register(Job, JobAdmin)

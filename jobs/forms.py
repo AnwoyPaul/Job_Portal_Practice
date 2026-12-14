@@ -2,7 +2,7 @@ from pathlib import Path
 
 from django import forms
 
-from .models import DeliveryAddress, Job, Userinfo
+from .models import DeliveryAddress, Job, Userinfo,Category
 
 
 
@@ -14,23 +14,22 @@ class JobForm(forms.ModelForm):
 
     class Meta:
         model = Job
-
-        fields = [
-            'title',
-            'c_name',
-            'location',
-            'salary',
-            'description',
-        ]
-
+        fields = ['title', 'category', 'c_name', 'location', 'salary', 'description']
         labels = {
             'title': 'Service Title',
+            'category': 'Category',
             'c_name': 'Company Name(if have)',
             'location': 'Service Location',
             'salary': 'Price',
             'description': 'Job Description',
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # the model allows empty (old jobs), but a NEW post must choose one
+        self.fields['category'].required = True
+        self.fields['category'].queryset = Category.objects.filter(is_active=True)
+        self.fields['category'].empty_label = 'Select a category'
 
 
 

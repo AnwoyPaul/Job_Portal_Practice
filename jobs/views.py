@@ -28,9 +28,9 @@ class JobListView(ListView):
     context_object_name = 'all_jobs'
 
     def get_queryset(self):
-        jobs = Job.objects.all()
+        jobs = Job.objects.select_related('category')      # CHANGED
 
-        # ?q=fan  -> the word may be in the title, description, location or name
+        # ?q=fan  -> unchanged
         q = self.request.GET.get('q', '').strip()
         if q:
             jobs = jobs.filter(
@@ -40,13 +40,10 @@ class JobListView(ListView):
                 Q(c_name__icontains=q)
             )
 
-        # ?category=plumbing -> any word of that category in title or description
+        # ?category=plumbing -> CHANGED (old if/for loop removed)
         category = self.request.GET.get('category', '')
-        if category in CATEGORY_WORDS:
-            words = Q()
-            for word in CATEGORY_WORDS[category]:
-                words |= Q(title__icontains=word) | Q(description__icontains=word)
-            jobs = jobs.filter(words)
+        if category:
+            jobs = jobs.filter(category__slug=category)
 
         return jobs
 

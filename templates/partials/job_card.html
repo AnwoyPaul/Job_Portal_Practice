@@ -8,6 +8,8 @@
         </div>
     </div>
     <div class="job-meta">
+        {% if job.category %}<span class="badge badge-primary">{{ job.category.name }}</span>{% endif %}
+
         <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
     </div>
     <div class="job-card-foot">
