@@ -6,15 +6,49 @@ from django.contrib import messages
 from django.views.generic import DetailView, ListView, UpdateView, CreateView, DeleteView
 from .forms import DeliveryAddressForm, JobForm, UserInfoForm
 from .models import Application, DeliveryAddress, Job, Userinfo
-from django.db.models import Sum
+from django.db.models import Q, Sum
+
 
 # Show available jobs
+# Words that belong to each category link (used until Job gets a real category field)
+CATEGORY_WORDS = {
+    'home': ['clean', 'home', 'house', 'sweep'],
+    'electrical': ['electric', 'wiring', 'fan', 'light', 'switch'],
+    'plumbing': ['plumb', 'pipe', 'tap', 'leak', 'water'],
+    'appliance': ['appliance', 'fridge', 'washing', 'ac ', 'repair'],
+    'beauty': ['beauty', 'salon', 'shift', 'moving'],
+}
+
+
+# Show available jobs (search box and category links filter this list)
 class JobListView(ListView):
 
     model = Job
     template_name = 'jobs/job_list.html'
     context_object_name = 'all_jobs'
 
+    def get_queryset(self):
+        jobs = Job.objects.all()
+
+        # ?q=fan  -> the word may be in the title, description, location or name
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            jobs = jobs.filter(
+                Q(title__icontains=q) |
+                Q(description__icontains=q) |
+                Q(location__icontains=q) |
+                Q(c_name__icontains=q)
+            )
+
+        # ?category=plumbing -> any word of that category in title or description
+        category = self.request.GET.get('category', '')
+        if category in CATEGORY_WORDS:
+            words = Q()
+            for word in CATEGORY_WORDS[category]:
+                words |= Q(title__icontains=word) | Q(description__icontains=word)
+            jobs = jobs.filter(words)
+
+        return jobs
 
 # Show individual job details
 class JobDetailsView(DetailView):
@@ -271,7 +305,19 @@ def apply_for_job(request, pk):
         return redirect('cart')
 
     return redirect('job-details', pk=pk)
+# Remove one service from my cart (only items still in the cart)
+@login_required
+def remove_from_cart(request, pk):
 
+    item = get_object_or_404(
+        Application, pk=pk, applicant=request.user, status='cart'
+    )
+
+    if request.method == 'POST':
+        item.delete()
+        messages.success(request, 'Removed from your cart.')
+
+    return redirect('cart')
 
 class CartView(LoginRequiredMixin, ListView):
 

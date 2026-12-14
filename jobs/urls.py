@@ -15,6 +15,7 @@ from .views import (
     address_edit,
     JobApplicantsView,
     booking,
+    remove_from_cart,
 )
 
 urlpatterns = [
@@ -33,4 +34,5 @@ urlpatterns = [
     path('applied/', MyApplicationsView.as_view(), name='my-applications'),
     path('booking/<int:pk>/', booking, name='booking'),
     path('booking/<int:pk>/address/', address_edit, name='address-edit'),
+    path('cart/<int:pk>/remove/', remove_from_cart, name='cart-remove'),
 ]
