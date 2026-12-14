@@ -3,12 +3,31 @@ from django.db.models import Count
 from .models import Application,Category, DeliveryAddress, Job, Userinfo
 
 
+
 class JobAdmin(admin.ModelAdmin):
 
-    list_display = ['title', 'category', 'c_name', 'location', 'salary', 'posted_by', 'date_posted']
+    list_display = [
+        'title',
+        'category_list',
+        'c_name',
+        'location',
+        'salary',
+        'posted_by',
+        'date_posted',
+    ]
+
     search_fields = ['title', 'c_name']
 
-    list_filter = ['category', 'location']
+    list_filter = ['categories', 'location']
+
+    filter_horizontal = ['categories']
+
+    @admin.display(description='Categories')
+    def category_list(self, obj):
+        return ', '.join(
+            category.name
+            for category in obj.categories.all()
+        )
 
 
 

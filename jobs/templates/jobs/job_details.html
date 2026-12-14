@@ -9,6 +9,15 @@
         <div class="breadcrumb">
             <a href="{% url 'job-list' %}">Services</a> / {{ job.title }}
         </div>
+        <div class="job-meta">
+
+            {% for category in job.categories.all %}
+                <span class="badge badge-primary">
+                    {{ category.name }}
+                </span>
+            {% endfor %}
+
+        </div>
 
         <div class="detail-layout">
 
