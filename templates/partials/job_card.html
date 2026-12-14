@@ -7,11 +7,26 @@
             {% if job.c_name %}<span class="text-muted text-small">{{ job.c_name }}</span>{% endif %}
         </div>
     </div>
-    <div class="job-meta">
-        {% if job.category %}<span class="badge badge-primary">{{ job.category.name }}</span>{% endif %}
+    
+<div class="job-meta">
 
-        <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
-    </div>
+    {% for category in job.categories.all %}
+        <span class="badge badge-primary">
+            {{ category.name }}
+        </span>
+    {% empty %}
+        <span class="text-muted">Uncategorized</span>
+    {% endfor %}
+
+    <span>
+        <svg class="icon">
+            <use href="#i-pin"></use>
+        </svg>
+        {{ job.location }}
+    </span>
+
+</div>
+
     <div class="job-card-foot">
         <span class="price"><small>From </small>{{ job.salary }}</span>
         <a class="btn btn-sm btn-outline" href="{% url 'job-details' job.pk %}">View</a>

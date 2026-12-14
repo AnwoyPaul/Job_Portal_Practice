@@ -21,6 +21,7 @@ CATEGORY_WORDS = {
 
 
 # Show available jobs (search box and category links filter this list)
+
 class JobListView(ListView):
 
     model = Job
@@ -28,10 +29,12 @@ class JobListView(ListView):
     context_object_name = 'all_jobs'
 
     def get_queryset(self):
-        jobs = Job.objects.select_related('category')      # CHANGED
 
-        # ?q=fan  -> unchanged
+        jobs = Job.objects.prefetch_related('categories')
+
+        # Search
         q = self.request.GET.get('q', '').strip()
+
         if q:
             jobs = jobs.filter(
                 Q(title__icontains=q) |
@@ -40,12 +43,17 @@ class JobListView(ListView):
                 Q(c_name__icontains=q)
             )
 
-        # ?category=plumbing -> CHANGED (old if/for loop removed)
+        # Category filtering
         category = self.request.GET.get('category', '')
+
         if category:
-            jobs = jobs.filter(category__slug=category)
+            jobs = jobs.filter(
+                categories__slug=category
+            ).distinct()
 
         return jobs
+    
+
 
 # Show individual job details
 class JobDetailsView(DetailView):

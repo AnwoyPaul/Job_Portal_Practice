@@ -10,27 +10,46 @@ from .models import Userinfo, Job
 
 BD_LAT_MIN, BD_LAT_MAX = 20.5, 26.7
 BD_LNG_MIN, BD_LNG_MAX = 88.0, 92.8
+
 class JobForm(forms.ModelForm):
 
     class Meta:
         model = Job
-        fields = ['title', 'category', 'c_name', 'location', 'salary', 'description']
+        fields = [
+            'title',
+            'categories',
+            'c_name',
+            'location',
+            'salary',
+            'description',
+        ]
+
         labels = {
             'title': 'Service Title',
-            'category': 'Category',
-            'c_name': 'Company Name(if have)',
+            'categories': 'Select Categories',
+            'c_name': 'Company Name (if any)',
             'location': 'Service Location',
             'salary': 'Price',
             'description': 'Job Description',
         }
 
+        widgets = {
+            'categories': forms.SelectMultiple(
+                attrs={
+                    'class': 'form-control',
+                    'size': '5',
+                }
+            ),
+        }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # the model allows empty (old jobs), but a NEW post must choose one
-        self.fields['category'].required = True
-        self.fields['category'].queryset = Category.objects.filter(is_active=True)
-        self.fields['category'].empty_label = 'Select a category'
 
+        self.fields['categories'].queryset = (
+            Category.objects.filter(is_active=True)
+        )
+
+        self.fields['categories'].required = True
 
 
 

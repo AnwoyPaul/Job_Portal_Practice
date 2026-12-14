@@ -22,12 +22,10 @@ class Category(models.Model):
 
 class Job(models.Model):
     title = models.CharField(max_length=200)
-    category = models.ForeignKey(          # <-- NEW (put right after title)
-        Category,
-        on_delete=models.PROTECT,      # a category that has jobs cannot be deleted
-        related_name='jobs',
-        null=True,                     # old jobs have no category yet
-        blank=True,
+    categories = models.ManyToManyField(
+    Category,
+    related_name='jobs',
+    blank=True,
     )
     c_name = models.CharField(max_length=200,default='Self')
     description = models.TextField()
