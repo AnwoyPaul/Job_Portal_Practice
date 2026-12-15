@@ -168,3 +168,18 @@
 .section-band { background: #fff; border-block: 1px solid var(--color-border); }
 .footer-note { max-width: 280px; }
 .form-actions-center { justify-content: center; }
+/* category tick boxes on the post-job form
+   Django puts the class "check-list" on the box AND on every checkbox, so the rules say div.check-list */
+div.check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+div.check-list > div { margin: 0; }
+div.check-list label {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid #c5ced9;
+    border-radius: var(--radius-sm);
+    background: #fff;
+    font-weight: 500;
+    cursor: pointer;
+}
+div.check-list input[type="checkbox"] { width: auto; margin: 0; flex: none; accent-color: var(--color-primary); }
+div.check-list label:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-soft); }

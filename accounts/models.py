@@ -9,6 +9,7 @@ class CustomUser(AbstractUser):
     ('worker', 'Worker'),
     ('reviewer', 'Reviewer'),
     ('admin', 'Admin'),
+    ('staff','Staff'),
   ]
   suspension_reason= models.TextField(blank=True)
 

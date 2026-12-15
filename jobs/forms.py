@@ -34,12 +34,8 @@ class JobForm(forms.ModelForm):
         }
 
         widgets = {
-            'categories': forms.SelectMultiple(
-                attrs={
-                    'class': 'form-control',
-                    'size': '5',
-                }
-            ),
+            # tick boxes: no Ctrl-click needed, works on phones
+            'categories': forms.CheckboxSelectMultiple(attrs={'class': 'check-list'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -50,7 +46,7 @@ class JobForm(forms.ModelForm):
         )
 
         self.fields['categories'].required = True
-
+        self.fields['categories'].help_text = 'Tick one or more categories.'
 
 
 

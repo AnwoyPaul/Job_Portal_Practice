@@ -40,8 +40,9 @@ class JobListView(ListView):
                 Q(title__icontains=q) |
                 Q(description__icontains=q) |
                 Q(location__icontains=q) |
-                Q(c_name__icontains=q)
-            )
+                Q(c_name__icontains=q) |
+                Q(categories__name__icontains=q)      # "home" finds jobs in the Home category
+            ).distinct()
 
         # Category filtering
         category = self.request.GET.get('category', '')
