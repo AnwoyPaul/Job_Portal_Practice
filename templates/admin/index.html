@@ -1,0 +1,37 @@
+{% extends "admin/index.html" %}
+
+{% comment %} Django hides the left menu on the front page; this block turns it on. {% endcomment %}
+{% block nav-sidebar %}{% include "admin/nav_sidebar.html" %}{% endblock %}
+
+{% block content %}
+{% if cards %}
+<div class="sg-cards">
+    {% for c in cards %}
+    <a class="sg-card sg-{{ c.tone }}" href="{{ c.url }}">
+        <span class="sg-card-num">{{ c.value }}</span>
+        <span class="sg-card-label">{{ c.label }}</span>
+    </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if latest_bookings %}
+<div class="module sg-latest">
+    <table>
+        <caption>Latest bookings</caption>
+        <thead><tr><th>Customer</th><th>Service</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for b in latest_bookings %}
+            <tr>
+                <td>{{ b.applicant }}</td>
+                <td>{{ b.job.title }}</td>
+                <td>{{ b.date_applied|date:"d M Y" }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{{ block.super }}
+{% endblock %}

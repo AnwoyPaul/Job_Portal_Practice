@@ -9,18 +9,7 @@ from .models import Application, DeliveryAddress, Job, Userinfo
 from django.db.models import Q, Sum
 
 
-# Show available jobs
-# Words that belong to each category link (used until Job gets a real category field)
-CATEGORY_WORDS = {
-    'home': ['clean', 'home', 'house', 'sweep'],
-    'electrical': ['electric', 'wiring', 'fan', 'light', 'switch'],
-    'plumbing': ['plumb', 'pipe', 'tap', 'leak', 'water'],
-    'appliance': ['appliance', 'fridge', 'washing', 'ac ', 'repair'],
-    'beauty': ['beauty', 'salon', 'shift', 'moving'],
-}
 
-
-# Show available jobs (search box and category links filter this list)
 
 class JobListView(ListView):
 
@@ -169,118 +158,10 @@ class JobUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 # the Application is saved only after the address form is valid.
 
 
-# Step 1: click Apply. This saves the Application, then opens the Booking page.
-# Step 1: Add to cart. The Application row IS the cart item.
-@login_required
-def apply_for_job(request, pk):
 
-    job = get_object_or_404(Job, pk=pk)
 
-    if job.posted_by == request.user:
-        messages.error(request, 'You cannot apply to your own job.')
-        return redirect('job-details', pk=pk)
 
-    if request.user.role not in ('customer', 'worker'):
-        messages.error(request, 'Only customers and workers can apply.')
-        return redirect('job-details', pk=pk)
 
-    if request.method == 'POST':
-        # get_or_create: a second click finds the old application instead of making a copy
-        application, created = Application.objects.get_or_create(
-            job=job, applicant=request.user
-        )
-        if created:
-            messages.success(request, 'Added to your cart.')
-        else:
-            messages.info(request, 'This service is already in your cart.')
-        return redirect('my-applications')
-
-    return redirect('job-details', pk=pk)
-
-class CartView(LoginRequiredMixin, ListView):
-
-    model = Application
-    template_name = 'jobs/cart.html'
-    context_object_name = 'cart_items'
-
-    def get_queryset(self):
-        return (
-            Application.objects
-            .filter(applicant=self.request.user, status='cart')
-            .select_related('job')
-            .order_by('-date_applied')
-        )
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        # "job__salary" follows the ForeignKey from Application to Job
-        total = self.get_queryset().aggregate(total=Sum('job__salary'))['total']
-        context['total_price'] = total or 0
-        return context
-# Step 3: the Booking page (checkout): saved address + price + confirm.
-@login_required
-def booking(request, pk):
-
-    # only the person who applied can open their own booking
-    app = get_object_or_404(Application, pk=pk, applicant=request.user)
-
-    if app.status == 'booked':
-        messages.info(request, 'This service is already booked.')
-        return redirect('my-applications')
-
-    # the user's saved address, or None if he has not added one yet
-    address = DeliveryAddress.objects.filter(user=request.user).first()
-
-    if request.method == 'POST':
-
-        # no address yet: send him to the address form first
-        if address is None:
-            messages.error(request, 'Please add your service address first.')
-            return redirect('address-edit', pk=app.pk)
-
-        # which button was pressed? ("book" or "pay")
-        action = request.POST.get('action')
-
-        if action == 'book':
-            app.status = 'booked'
-            app.save()
-            messages.success(request, 'Booking confirmed.')
-            return redirect('my-applications')
-
-        if action == 'pay':
-            # payment will be added here later
-            messages.info(request, 'Online payment is coming soon. Please use Book now.')
-
-    return render(request, 'jobs/booking.html', {
-        'application': app,
-        'job': app.job,
-        'address': address,
-    })
-
-@login_required
-def address_edit(request, pk):
-
-    app = get_object_or_404(Application, pk=pk, applicant=request.user)
-
-    # None the first time, the saved row after that
-    address = DeliveryAddress.objects.filter(user=request.user).first()
-
-    if request.method == 'POST':
-        form = DeliveryAddressForm(request.POST, instance=address)
-        if form.is_valid():
-            address = form.save(commit=False)   # build it, do not save yet
-            address.user = request.user         # connect it to the user
-            address.save()
-            messages.success(request, 'Address saved.')
-            return redirect('booking', pk=app.pk)
-    else:
-        form = DeliveryAddressForm(instance=address)
-
-    return render(request, 'jobs/address_form.html', {
-        'form': form,
-        'application': app,
-        'job': app.job,
-    })
 
 
 # The jobs I applied to

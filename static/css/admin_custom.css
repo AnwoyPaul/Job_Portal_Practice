@@ -1,0 +1,136 @@
+/* ShebaGo admin theme.
+   Django's admin reads colours from CSS variables, so most of the look
+   is changed by overriding the variables below. */
+
+html[data-theme="light"],
+html[data-theme="dark"],
+:root {
+    --primary: #0e9f7e;            /* ShebaGo green */
+    --secondary: #0f2742;          /* ShebaGo navy */
+    --accent: #ffb020;
+    --body-fg: #1f2d3d;
+    --body-bg: #ffffff;
+    --body-quiet-color: #5b6b7c;
+    --body-medium-color: #34465a;
+    --body-loud-color: #0f2742;
+
+    --header-color: #0f2742;
+    --header-branding-color: #0e9f7e;
+    --header-bg: #ffffff;
+    --header-link-color: #0f2742;
+
+    --breadcrumbs-fg: #5b6b7c;
+    --breadcrumbs-link-fg: #0b7a5f;
+    --breadcrumbs-bg: #f4f7fa;
+
+    --link-fg: #0b7a5f;
+    --link-hover-color: #0f2742;
+    --link-selected-fg: #0b7a5f;
+
+    --hairline-color: #e3e9ef;
+    --border-color: #d3dce6;
+    --darkened-bg: #f4f7fa;
+    --selected-bg: #e6f5f1;
+    --selected-row: #fff8e1;
+
+    --button-fg: #ffffff;
+    --button-bg: #0e9f7e;
+    --button-hover-bg: #0b7a5f;
+    --default-button-bg: #0f2742;
+    --default-button-hover-bg: #1c3a5e;
+    --object-tools-bg: #0f2742;
+    --object-tools-hover-bg: #0e9f7e;
+    color-scheme: light;
+}
+
+body { background: #f4f7fa; }
+#header {
+    border-bottom: 1px solid var(--hairline-color);
+    box-shadow: 0 1px 3px rgba(15, 39, 66, .06);
+}
+#site-name a:link, #site-name a:visited {
+    color: #0e9f7e;
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
+#user-tools a { border-bottom: 0; }
+.theme-toggle { display: none; }          /* light theme only */
+
+/* white cards on a light grey page */
+.module, #changelist .paginator, .results, #changelist-filter {
+    background: #fff;
+    border-radius: 10px;
+}
+.module { border: 1px solid var(--hairline-color); box-shadow: 0 1px 2px rgba(15, 39, 66, .04); }
+.module caption, .module h2, .inline-group h2 {
+    background: #fff;
+    color: #0f2742;
+    font-size: .95rem;
+    font-weight: 700;
+    border-bottom: 1px solid var(--hairline-color);
+}
+.button, input[type=submit], input[type=button], .submit-row input, a.button {
+    border-radius: 8px;
+}
+.object-tools a { border-radius: 999px; }
+
+/* ---------- left menu (dark navy) ---------- */
+#nav-sidebar { background: #0f2742; border-right: 0; }
+.toggle-nav-sidebar { background: #f4f7fa; border-right: 1px solid var(--hairline-color); }
+/* Django paints menu rows white; make them see-through so the navy shows */
+#nav-sidebar .module,
+#nav-sidebar .module table,
+#nav-sidebar .module tr,
+#nav-sidebar .module th,
+#nav-sidebar .module td {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+#nav-sidebar .module caption,
+#nav-sidebar .module caption a.section {
+    background: transparent;
+    color: #8ea6bf !important;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    border: 0;
+}
+#nav-sidebar .module th a, #nav-sidebar .module td a { color: #e8eef5; }
+#nav-sidebar .module th, #nav-sidebar .module td { padding-top: 7px; padding-bottom: 7px; }
+#nav-sidebar .module tr:hover { background: rgba(255, 255, 255, .06); }
+#nav-sidebar .current-model { background: rgba(14, 159, 126, .25); }
+#nav-sidebar .current-model a { color: #fff; font-weight: 700; }
+#nav-filter {
+    background: #17375a; color: #fff; border: 0; border-radius: 8px;
+}
+#nav-filter::placeholder { color: #8ea6bf; }
+
+/* ---------- dashboard cards ---------- */
+.sg-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    margin-bottom: 22px;
+}
+.sg-card {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid var(--hairline-color);
+    border-left: 5px solid var(--sg-tone, #0e9f7e);
+    border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(15, 39, 66, .04);
+    text-decoration: none;
+}
+.sg-card:link, .sg-card:visited { color: inherit; }
+.sg-card, .sg-card span { text-decoration: none !important; }   /* Django underlines links; cards should not */
+.sg-card:hover { box-shadow: 0 4px 12px rgba(15, 39, 66, .10); }
+.sg-card-num { font-size: 1.9rem; font-weight: 800; line-height: 1.1; color: #0f2742; }
+.sg-card-label { font-size: .85rem; color: #5b6b7c; }
+.sg-green { --sg-tone: #0e9f7e; }
+.sg-navy  { --sg-tone: #0f2742; }
+.sg-blue  { --sg-tone: #2f6fdd; }
+.sg-amber { --sg-tone: #ffb020; }
+.sg-latest { margin-bottom: 22px; }
+.sg-latest table { width: 100%; }
