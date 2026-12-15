@@ -22,12 +22,13 @@ class Category(models.Model):
 
 class Job(models.Model):
     title = models.CharField(max_length=200)
+        # one job can be in several categories (fan repair = Home + Mechanical)
     categories = models.ManyToManyField(
-    Category,
-    related_name='jobs',
-    blank=True,
+        Category,
+        related_name='jobs',
+        blank=True,
     )
-    c_name = models.CharField(max_length=200,default='Self')
+    c_name = models.CharField(max_length=200, blank=True, default='Self')
     description = models.TextField()
     location = models.CharField(max_length=100)
     salary = models.DecimalField(max_digits=10, decimal_places=2)

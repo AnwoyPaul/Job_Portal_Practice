@@ -38,6 +38,12 @@
                     <h3>Service location (optional)</h3>
                     {{ form.d_lat.errors }}
                     {{ form.d_lng.errors }}
+                    <div class="search-row">
+                        <input type="search" id="place-search"
+                               placeholder="Search your area, e.g. Mirpur 10">
+                        <button type="button" id="place-search-btn" class="location-btn">Search</button>
+                    </div>
+
 
                     <div id="map" class="map-box"></div>
 
@@ -141,6 +147,40 @@
             }
         );
     });
+       // search a place name (Nominatim, free, max 1 request per second)
+    var searchBox = document.getElementById('place-search');
+
+    function searchPlace() {
+        var text = searchBox.value.trim();
+        if (text === '') { return; }
+        status.textContent = 'Searching...';
+
+        var url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1'
+                + '&countrycodes=bd&q=' + encodeURIComponent(text);
+
+        fetch(url)
+            .then(function (response) { return response.json(); })
+            .then(function (results) {
+                if (results.length === 0) {
+                    status.textContent = 'Place not found. Try another name or tap the map.';
+                    return;
+                }
+                placePin(parseFloat(results[0].lat), parseFloat(results[0].lon), 16);
+                status.textContent = 'Found. Drag the pin to the exact spot.';
+            })
+            .catch(function () {
+                status.textContent = 'Search failed. Tap the map instead.';
+            });
+    }
+
+    document.getElementById('place-search-btn').addEventListener('click', searchPlace);
+    searchBox.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();      // Enter must not submit the form
+            searchPlace();
+        }
+    });
+    
 })();
 </script>
 {% endblock %}
