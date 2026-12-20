@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'booking',
     'marketplace',
     'workers',
+    'panel',
 ]
 
 MIDDLEWARE = [
