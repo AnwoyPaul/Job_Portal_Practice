@@ -93,4 +93,6 @@ class ProfileSetupView(LoginRequiredMixin, UpdateView):
 def dashboard_redirect(request):
     """After login every role goes to the home page for now.
     Later: worker -> worker dashboard (Day 2)."""
+    if request.user.is_staff:
+        return redirect('panel:user_list')
     return redirect('home')
