@@ -26,7 +26,11 @@ urlpatterns = [
 
     path('jobs/', include('jobs.urls')),
     
+    
+    path('panel/', include('panel.urls')),
+    
     path('', include('core.urls')),
+
 
 
 ]
