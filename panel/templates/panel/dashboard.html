@@ -1,0 +1,81 @@
+{% extends "panel/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<p class="text-secondary">
+    Signed in as <strong>{{ request.user.username }}</strong>
+    ({% if request.user.is_superuser %}Main admin{% else %}{{ request.user.get_role_display }}{% endif %}).
+    You see only the areas your role allows.
+</p>
+
+<!-- number cards: the view builds the list, so each role gets its own cards -->
+<div class="row">
+    {% for c in cards %}
+    <div class="col-lg-3 col-6">
+        <div class="small-box text-bg-{{ c.color }}">
+            <div class="inner">
+                <h3>{{ c.value }}</h3>
+                <p>{{ c.label }}</p>
+            </div>
+            <i class="small-box-icon bi bi-{{ c.icon }}"></i>
+            {% if c.url %}
+            <a href="{{ c.url }}" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+                Open <i class="bi bi-arrow-right-circle"></i>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12"><div class="alert alert-secondary">No areas are assigned to your account yet. Ask the main admin.</div></div>
+    {% endfor %}
+</div>
+
+<div class="row">
+    {% if perms.accounts.view_customuser %}
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-header"><h3 class="card-title">Newest users</h3></div>
+            <div class="card-body p-0">
+                <table class="table table-striped align-middle mb-0">
+                    <tbody>
+                    {% for p in newest_users %}
+                        <tr>
+                            <td style="width:56px">{% include "panel/partials/_avatar.html" with u=p size=36 %}</td>
+                            <td>
+                                <a href="{% url 'panel:user_detail' p.pk %}" class="fw-semibold text-decoration-none">{{ p.get_full_name|default:p.username }}</a>
+                                <div class="small text-secondary">@{{ p.username }}</div>
+                            </td>
+                            <td><span class="badge text-bg-secondary">{{ p.get_role_display }}</span></td>
+                            <td class="text-end text-secondary small">{{ p.date_joined|date:"d M Y" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td class="text-secondary p-3">No users yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if perms.core.view_auditlog %}
+    <div class="col-lg-5">
+        <div class="card mb-4">
+            <div class="card-header"><h3 class="card-title">Recent activity</h3></div>
+            <ul class="list-group list-group-flush">
+                {% for a in activity %}
+                <li class="list-group-item">
+                    <strong>{{ a.actor.username|default:"system" }}</strong> {{ a.action }}
+                    <span class="text-secondary">#{{ a.entity_id }}</span>
+                    <div class="small text-secondary">{{ a.created_at|date:"d M, H:i" }}{% if a.details %} &middot; {{ a.details }}{% endif %}</div>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-secondary">Nothing yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

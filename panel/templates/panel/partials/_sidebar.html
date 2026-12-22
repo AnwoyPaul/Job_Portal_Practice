@@ -1,0 +1,44 @@
+<aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+
+    <div class="sidebar-brand">
+        <a href="{% url 'panel:dashboard' %}" class="brand-link">
+            <span class="brand-text fw-bold">ShebaGo <span class="fw-light">Admin</span></span>
+        </a>
+    </div>
+
+    <div class="sidebar-wrapper">
+        <nav class="mt-2" aria-label="Main navigation">
+            <!-- every item is drawn only if the person has that permission (looks only; the view is the real lock) -->
+            <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" data-accordion="false" id="navigation">
+
+                <li class="nav-item">
+                    <a href="{% url 'panel:dashboard' %}" class="nav-link {% if url_name == 'dashboard' %}active{% endif %}">
+                        <i class="nav-icon bi bi-speedometer2"></i><p>Dashboard</p>
+                    </a>
+                </li>
+
+                {% if perms.accounts.view_customuser %}
+                <li class="nav-header">PEOPLE</li>
+                <li class="nav-item">
+                    <a href="{% url 'panel:user_list' %}" class="nav-link {% if url_name == 'user_list' or url_name == 'user_detail' %}active{% endif %}">
+                        <i class="nav-icon bi bi-people"></i><p>Users</p>
+                    </a>
+                </li>
+                {% endif %}
+
+                {# NEXT PAGES: copy the block above, change the permission, url name and icon. #}
+
+                {% if request.user.is_superuser %}
+                <li class="nav-header">ADMINISTRATION</li>
+                <li class="nav-item">
+                    <a href="/admin/auth/group/" class="nav-link"><i class="nav-icon bi bi-shield-lock"></i><p>Roles and permissions</p></a>
+                </li>
+                <li class="nav-item">
+                    <a href="/admin/" class="nav-link"><i class="nav-icon bi bi-database-gear"></i><p>Django admin</p></a>
+                </li>
+                {% endif %}
+
+            </ul>
+        </nav>
+    </div>
+</aside>

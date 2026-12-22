@@ -1,0 +1,25 @@
+/* ShebaGo colours on top of AdminLTE. Loaded after adminlte.css, so these win. */
+:root,
+[data-bs-theme="light"], [data-bs-theme="dark"] {
+    --bs-primary: #0e9f7e;
+    --bs-primary-rgb: 14, 159, 126;
+    --bs-link-color-rgb: 11, 122, 95;
+    --bs-link-hover-color-rgb: 14, 159, 126;
+}
+.btn-primary {
+    --bs-btn-bg: #0e9f7e;
+    --bs-btn-border-color: #0e9f7e;
+    --bs-btn-hover-bg: #0b7a5f;
+    --bs-btn-hover-border-color: #0b7a5f;
+    --bs-btn-active-bg: #0b7a5f;
+    --bs-btn-active-border-color: #0b7a5f;
+    --bs-btn-disabled-bg: #0e9f7e;
+    --bs-btn-disabled-border-color: #0e9f7e;
+}
+.text-bg-primary { background-color: #0e9f7e !important; }
+.page-item.active .page-link { background-color: #0e9f7e; border-color: #0e9f7e; }
+.sidebar-menu .nav-link.active { background-color: #0e9f7e !important; color: #fff !important; }
+.small-box .small-box-icon.bi { font-size: 70px; line-height: 1; }
+.sidebar-brand .brand-text { color: #fff; }
+.small-box.text-bg-primary, .small-box.text-bg-success, .small-box.text-bg-danger { color: #fff !important; }
+.small-box.text-bg-primary h3, .small-box.text-bg-success h3, .small-box.text-bg-danger h3 { color: #fff; }

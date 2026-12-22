@@ -1,0 +1,73 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ person.username }}{% endblock %}
+{% block page_title %}{{ person.get_full_name|default:person.username }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'panel:user_list' %}">Users</a></li>
+<li class="breadcrumb-item active" aria-current="page">{{ person.username }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+
+    <!-- left: picture, name, status buttons -->
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-body text-center">
+                {% include "panel/partials/_avatar.html" with u=person size=120 %}
+                <h4 class="mt-3 mb-0">{{ person.get_full_name|default:person.username }}</h4>
+                <p class="text-secondary mb-2">@{{ person.username }}</p>
+                <span class="badge text-bg-secondary">{{ person.get_role_display }}</span>
+                {% if person.is_active %}<span class="badge text-bg-success">Active</span>
+                {% else %}<span class="badge text-bg-danger">Suspended</span>{% endif %}
+                {% if person.suspension_reason %}<p class="small text-secondary mt-3 mb-0">Reason: {{ person.suspension_reason }}</p>{% endif %}
+            </div>
+
+            {% if perms.accounts.change_customuser and not person.is_superuser and person.pk != request.user.pk %}
+            <div class="card-footer">
+                <form method="post" action="{% url 'panel:user_status' person.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    {% if person.is_active %}
+                    <input type="text" name="reason" class="form-control form-control-sm mb-2" maxlength="300" placeholder="Reason (optional)">
+                    <button name="action" value="suspend" class="btn btn-danger w-100" data-confirm="Suspend {{ person.username }}?">Suspend this user</button>
+                    {% else %}
+                    <button name="action" value="activate" class="btn btn-success w-100">Activate this user</button>
+                    {% endif %}
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- right: details -->
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header"><h3 class="card-title">Account</h3></div>
+            <table class="table mb-0">
+                <tr><th style="width:35%">Email</th><td>{{ person.email|default:"-" }}</td></tr>
+                <tr><th>Phone</th><td>{{ person.profile.phone|default:"-" }}</td></tr>
+                <tr><th>Joined</th><td>{{ person.date_joined|date:"d M Y" }}</td></tr>
+                <tr><th>Last login</th><td>{{ person.last_login|date:"d M Y, H:i"|default:"never" }}</td></tr>
+                <tr><th>Services posted</th><td>{{ jobs_posted }}</td></tr>
+                <tr><th>Bookings</th><td>{{ bookings }}</td></tr>
+            </table>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><h3 class="card-title">Worker details and documents</h3></div>
+            {% if documents %}
+            <table class="table mb-0">
+                <tr><th style="width:35%">Name</th><td>{{ documents.firstn }} {{ documents.lastn }}</td></tr>
+                <tr><th>Age</th><td>{{ documents.age|default:"-" }}</td></tr>
+                <tr><th>Address</th><td>{{ documents.add }}</td></tr>
+                <tr><th>NID file</th><td>
+                    {% if documents.nid_document %}<a href="{{ documents.nid_document.url }}" target="_blank" rel="noopener">Open document</a>{% else %}-{% endif %}
+                </td></tr>
+            </table>
+            {% else %}
+            <div class="card-body text-secondary">No worker details uploaded.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
