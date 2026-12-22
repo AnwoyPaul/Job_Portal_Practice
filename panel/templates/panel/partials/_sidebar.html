@@ -8,33 +8,208 @@
 
     <div class="sidebar-wrapper">
         <nav class="mt-2" aria-label="Main navigation">
-            <!-- every item is drawn only if the person has that permission (looks only; the view is the real lock) -->
+            {% comment %} HOW TO TURN ON A FINISHED PAGE (3 small edits on its line):
+               1. href="#"                      -> href="url tag with your url name"
+               2. delete the word  disabled  and the  aria-disabled / tabindex  attributes
+               3. delete the "soon" badge
+               Items are shown only to people who hold the permission written in the if-perms line above each item. {% endcomment %}
             <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" data-accordion="false" id="navigation">
+
+                <li class="nav-header">MAIN</li>
 
                 <li class="nav-item">
                     <a href="{% url 'panel:dashboard' %}" class="nav-link {% if url_name == 'dashboard' %}active{% endif %}">
-                        <i class="nav-icon bi bi-speedometer2"></i><p>Dashboard</p>
+                      <i class="nav-icon bi bi-speedometer2"></i><p>Dashboard</p>
                     </a>
                 </li>
 
+                {% if perms.accounts.view_customuser or perms.jobs.view_userinfo %}<li class="nav-header">PEOPLE</li>{% endif %}
+
                 {% if perms.accounts.view_customuser %}
-                <li class="nav-header">PEOPLE</li>
+                <li class="nav-item {% if url_name == 'user_list' or url_name == 'user_detail' %}menu-open{% endif %}">
+                    <a href="#" class="nav-link">
+                        <i class="nav-icon bi bi-people"></i>
+                        <p>Users <i class="nav-arrow bi bi-chevron-right"></i></p>
+                    </a>
+                    <ul class="nav nav-treeview">
+                    <li class="nav-item">
+                        <a href="{% url 'panel:user_list' %}" class="nav-link {% if url_name == 'user_list' or url_name == 'user_detail' %}active{% endif %}">
+                          <i class="nav-icon bi bi-circle"></i><p>All users</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                          <i class="nav-icon bi bi-circle"></i><p>Staff and reviewers <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        </a>
+                    </li>
+                    {% if perms.accounts.view_profile %}
+                    <li class="nav-item">
+                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                          <i class="nav-icon bi bi-circle"></i><p>Customer profiles <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        </a>
+                    </li>
+                    {% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+
+                {% if perms.jobs.view_userinfo %}
                 <li class="nav-item">
-                    <a href="{% url 'panel:user_list' %}" class="nav-link {% if url_name == 'user_list' or url_name == 'user_detail' %}active{% endif %}">
-                        <i class="nav-icon bi bi-people"></i><p>Users</p>
+                    <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                      <i class="nav-icon bi bi-file-earmark-check"></i><p>Worker documents <span class="nav-badge badge text-bg-secondary">soon</span></p>
                     </a>
                 </li>
                 {% endif %}
 
-                {# NEXT PAGES: copy the block above, change the permission, url name and icon. #}
+                {% if perms.jobs.view_job %}<li class="nav-header">SERVICES</li>{% endif %}
+
+                {% if perms.jobs.view_job %}
+                <li class="nav-item ">
+                    <a href="#" class="nav-link">
+                        <i class="nav-icon bi bi-briefcase"></i>
+                        <p>Services <i class="nav-arrow bi bi-chevron-right"></i></p>
+                    </a>
+                    <ul class="nav nav-treeview">
+                    <li class="nav-item">
+                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                          <i class="nav-icon bi bi-circle"></i><p>All services <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        </a>
+                    </li>
+                    {% if perms.jobs.view_category %}
+                    <li class="nav-item">
+                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                          <i class="nav-icon bi bi-circle"></i><p>Categories <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        </a>
+                    </li>
+                    {% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+
+                {% if perms.jobs.view_application %}<li class="nav-header">BOOKINGS</li>{% endif %}
+
+                {% if perms.jobs.view_application %}
+                <li class="nav-item ">
+                    <a href="#" class="nav-link">
+                        <i class="nav-icon bi bi-calendar-check"></i>
+                        <p>Bookings <i class="nav-arrow bi bi-chevron-right"></i></p>
+                    </a>
+                    <ul class="nav nav-treeview">
+                    <li class="nav-item">
+                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                          <i class="nav-icon bi bi-circle"></i><p>All bookings <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                          <i class="nav-icon bi bi-circle"></i><p>Price offers <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                          <i class="nav-icon bi bi-circle"></i><p>Disputes <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        </a>
+                    </li>
+                    {% if perms.jobs.view_deliveryaddress %}
+                    <li class="nav-item">
+                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                          <i class="nav-icon bi bi-circle"></i><p>Delivery addresses <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        </a>
+                    </li>
+                    {% endif %}
+                    </ul>
+                </li>
+                {% endif %}
+
+                {% if request.user.is_superuser %}<li class="nav-header">MONEY</li>{% endif %}
+
+                {% if request.user.is_superuser %}
+                <li class="nav-item ">
+                    <a href="#" class="nav-link">
+                        <i class="nav-icon bi bi-credit-card"></i>
+                        <p>Payments <i class="nav-arrow bi bi-chevron-right"></i></p>
+                    </a>
+                    <ul class="nav nav-treeview">
+                    <li class="nav-item">
+                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                          <i class="nav-icon bi bi-circle"></i><p>Payments <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                          <i class="nav-icon bi bi-circle"></i><p>Refunds <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                          <i class="nav-icon bi bi-circle"></i><p>Worker payouts <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        </a>
+                    </li>
+                    </ul>
+                </li>
+                {% endif %}
+
+                {% if request.user.is_superuser or perms.core.view_notification %}<li class="nav-header">COMMUNICATION</li>{% endif %}
+
+                {% if request.user.is_superuser %}
+                <li class="nav-item">
+                    <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                      <i class="nav-icon bi bi-star"></i><p>Reviews and ratings <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if perms.core.view_notification %}
+                <li class="nav-item">
+                    <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                      <i class="nav-icon bi bi-bell"></i><p>Notifications <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if request.user.is_superuser or perms.core.view_auditlog %}<li class="nav-header">SYSTEM</li>{% endif %}
+
+                {% if request.user.is_superuser %}
+                <li class="nav-item">
+                    <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                      <i class="nav-icon bi bi-graph-up"></i><p>Reports <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if perms.core.view_auditlog %}
+                <li class="nav-item">
+                    <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                      <i class="nav-icon bi bi-clock-history"></i><p>Activity log <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                    </a>
+                </li>
+                {% endif %}
 
                 {% if request.user.is_superuser %}
                 <li class="nav-header">ADMINISTRATION</li>
+                {% endif %}
+
+                {% if request.user.is_superuser %}
                 <li class="nav-item">
-                    <a href="/admin/auth/group/" class="nav-link"><i class="nav-icon bi bi-shield-lock"></i><p>Roles and permissions</p></a>
+                    <a href="/admin/auth/group/" class="nav-link ">
+                      <i class="nav-icon bi bi-shield-lock"></i><p>Roles and permissions</p>
+                    </a>
                 </li>
+                {% endif %}
+
+                {% if request.user.is_superuser %}
                 <li class="nav-item">
-                    <a href="/admin/" class="nav-link"><i class="nav-icon bi bi-database-gear"></i><p>Django admin</p></a>
+                    <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
+                      <i class="nav-icon bi bi-gear"></i><p>Site settings <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if request.user.is_superuser %}
+                <li class="nav-item">
+                    <a href="/admin/" class="nav-link ">
+                      <i class="nav-icon bi bi-database-gear"></i><p>Django admin</p>
+                    </a>
                 </li>
                 {% endif %}
 

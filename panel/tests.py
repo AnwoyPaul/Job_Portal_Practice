@@ -8,7 +8,9 @@ from core.models import AuditLog
 User = get_user_model()
 
 
-class PanelTests(TestCase):
+class PanelBase(TestCase):
+    """Shared users: boss (main admin), staff1 (Staff), rev1 (Skill Reviewer), cust1 (customer)."""
+
     @classmethod
     def setUpTestData(cls):
         from django.core.management import call_command
@@ -19,6 +21,9 @@ class PanelTests(TestCase):
         cls.rev = User.objects.create_user('rev1', password='pw12345!', role='reviewer', is_staff=True)
         cls.rev.groups.add(Group.objects.get(name='Skill Reviewer'))
         cls.customer = User.objects.create_user('cust1', password='pw12345!', role='customer')
+
+
+class PanelTests(PanelBase):
 
     def test_anonymous_goes_to_login(self):
         response = self.client.get(reverse('panel:dashboard'))
@@ -77,4 +82,76 @@ class PanelTests(TestCase):
         response = self.client.post(reverse('panel:user_status', args=[self.customer.pk]),
                                     {'action': 'suspend', 'next': 'https://evil.example/'})
         self.assertEqual(response.url, reverse('panel:user_list'))
+
+
+class UserManageTests(PanelBase):
+    """Create, edit, password and delete. Reuses the same users from PanelTests."""
+
+    def test_main_admin_creates_reviewer_and_role_rule_applies(self):
+        self.client.force_login(self.boss)
+        response = self.client.post(reverse('panel:user_create'), {
+            'username': 'newrev', 'first_name': 'N', 'last_name': 'R', 'email': 'n@x.com', 'role': 'reviewer',
+            'password1': 'Str0ng-pass-99', 'password2': 'Str0ng-pass-99'})
+        self.assertEqual(response.status_code, 302)
+        user = User.objects.get(username='newrev')
+        self.assertTrue(user.is_staff)
+        self.assertFalse(user.is_superuser)
+        self.assertTrue(user.groups.filter(name='Skill Reviewer').exists())
+        self.assertEqual(AuditLog.objects.filter(action='user.created').count(), 1)
+
+    def test_staff_cannot_create_a_reviewer(self):
+        self.client.force_login(self.staff)
+        self.client.post(reverse('panel:user_create'), {
+            'username': 'sneaky', 'role': 'reviewer',
+            'password1': 'Str0ng-pass-99', 'password2': 'Str0ng-pass-99'})
+        self.assertFalse(User.objects.filter(username='sneaky').exists())
+
+    def test_reviewer_cannot_open_create_form(self):
+        self.client.force_login(self.rev)
+        self.assertEqual(self.client.get(reverse('panel:user_create')).status_code, 302)
+
+    def test_staff_edit_changes_name_but_not_role(self):
+        self.client.force_login(self.staff)
+        url = reverse('panel:user_edit', args=[self.customer.pk])
+        self.client.post(url, {'first_name': 'Changed', 'last_name': '', 'email': 'c@x.com',
+                               'is_active': 'on', 'suspension_reason': '', 'role': 'admin'})
+        self.customer.refresh_from_db()
+        self.assertEqual(self.customer.first_name, 'Changed')
+        self.assertEqual(self.customer.role, 'customer')          # the role field is not even in the form
+        self.assertFalse(self.customer.is_superuser)
+
+    def test_main_admin_changes_role_and_groups_follow(self):
+        self.client.force_login(self.boss)
+        self.client.post(reverse('panel:user_edit', args=[self.customer.pk]), {
+            'first_name': '', 'last_name': '', 'email': '', 'role': 'staff', 'is_active': 'on', 'suspension_reason': ''})
+        self.customer.refresh_from_db()
+        self.assertTrue(self.customer.is_staff)
+        self.assertTrue(self.customer.groups.filter(name='Staff').exists())
+
+    def test_only_main_admin_sets_password(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse('panel:user_password', args=[self.customer.pk])).status_code, 302)
+        self.client.force_login(self.boss)
+        self.client.post(reverse('panel:user_password', args=[self.customer.pk]),
+                         {'new_password1': 'N3w-secret-pass', 'new_password2': 'N3w-secret-pass'})
+        self.customer.refresh_from_db()
+        self.assertTrue(self.customer.check_password('N3w-secret-pass'))
+
+    def test_delete_needs_confirm_page_and_permission(self):
+        self.client.force_login(self.boss)
+        url = reverse('panel:user_delete', args=[self.customer.pk])
+        self.assertContains(self.client.get(url), 'Yes, delete')
+        self.client.post(url)
+        self.assertFalse(User.objects.filter(pk=self.customer.pk).exists())
+        self.assertEqual(AuditLog.objects.filter(action='user.deleted').count(), 1)
+
+    def test_staff_without_delete_permission_cannot_delete(self):
+        self.client.force_login(self.staff)
+        self.client.post(reverse('panel:user_delete', args=[self.customer.pk]))
+        self.assertTrue(User.objects.filter(pk=self.customer.pk).exists())
+
+    def test_cannot_delete_self_or_main_admin(self):
+        self.client.force_login(self.boss)
+        self.client.post(reverse('panel:user_delete', args=[self.boss.pk]))
+        self.assertTrue(User.objects.filter(pk=self.boss.pk).exists())
         

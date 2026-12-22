@@ -1,8 +1,8 @@
 {% load static %}{# usage: {% include "panel/partials/_avatar.html" with u=person size=40 %} #}
 {% if u.profile.avatar %}
-  <img src="{{ u.profile.avatar.url }}" alt="{{ u.username }}" class="rounded-circle shadow-sm"
-    style="width:{{ size }}px; height:{{ size= }}px; object-fit:cover;">
+<img src="{{ u.profile.avatar.url }}" alt="{{ u.username }}" class="rounded-circle shadow-sm"
+     style="width:{{ size }}px; height:{{ size }}px; object-fit:cover;">
 {% else %}
-  <img src="{% static 'assets/img/user2-160x160.jpg' %}" alt="{{ u.username }}" class="rounded-circle shadow-sm"
-    style="width:{{ size }}px; height:{{ size }}px; object-fit:cover;">
+<img src="{% static 'assets/img/user2-160x160.jpg' %}" alt="{{ u.username }}" class="rounded-circle shadow-sm"
+     style="width:{{ size }}px; height:{{ size }}px; object-fit:cover;">
 {% endif %}

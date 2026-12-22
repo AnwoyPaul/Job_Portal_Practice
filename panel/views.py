@@ -1,15 +1,20 @@
 from django.contrib import messages
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
-from django.views.generic import DetailView, ListView, TemplateView
+from django.views.generic import (
+    CreateView, DeleteView, DetailView, FormView, ListView, TemplateView, UpdateView,
+)
 
 from core.models import AuditLog
 from jobs.models import Application, Job, Userinfo
+
+from .forms import UserCreateForm, UserEditForm
 
 User = get_user_model()
 
@@ -169,4 +174,117 @@ class UserStatusView(PanelMixin, View):
         if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}):
             back = 'panel:user_list'
         return redirect(back)
+
+
+# ------------------------------------------------- users: create / edit / password / delete
+class ManageableUsersMixin:
+    """Sub-admins never reach a superuser account, even by typing its id in the address bar."""
+
+    def get_queryset(self):
+        users = User.objects.all()
+        if not self.request.user.is_superuser:
+            users = users.filter(is_superuser=False)
+        return users
+
+
+class UserCreateView(PanelMixin, CreateView):
+    permission_required = 'accounts.add_customuser'
+    model = User
+    form_class = UserCreateForm
+    template_name = 'panel/user_form.html'
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['acting_user'] = self.request.user         # the form needs to know who is acting
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['title'] = 'New user'
+        return context
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        log(self.request, 'user.created', 'User', self.object.pk, f'role={self.object.role}')
+        messages.success(self.request, f'{self.object.username} was created.')
+        return response
+
+    def get_success_url(self):
+        return reverse('panel:user_detail', args=[self.object.pk])
+
+
+class UserUpdateView(PanelMixin, ManageableUsersMixin, UpdateView):
+    permission_required = 'accounts.change_customuser'
+    form_class = UserEditForm
+    template_name = 'panel/user_form.html'
+    context_object_name = 'person'
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['acting_user'] = self.request.user
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['title'] = f'Edit {self.object.username}'
+        return context
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        log(self.request, 'user.updated', 'User', self.object.pk, ', '.join(form.changed_data))
+        messages.success(self.request, f'{self.object.username} was updated.')
+        return response
+
+    def get_success_url(self):
+        return reverse('panel:user_detail', args=[self.object.pk])
+
+
+class UserPasswordView(PanelMixin, ManageableUsersMixin, FormView):
+    """Main admin sets a new password for a user (same rule as the Django admin)."""
+    permission_required = 'accounts.change_customuser'
+    form_class = SetPasswordForm
+    template_name = 'panel/user_password.html'
+
+    def has_permission(self):
+        return self.request.user.is_superuser
+
+    def get_target(self):
+        # looked up only after the permission check has passed
+        if not hasattr(self, 'target'):
+            self.target = get_object_or_404(self.get_queryset(), pk=self.kwargs['pk'])
+        return self.target
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.get_target()                 # SetPasswordForm wants the user as 1st argument
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['person'] = self.get_target()
+        return context
+
+    def form_valid(self, form):
+        form.save()
+        target = self.get_target()
+        log(self.request, 'user.password_set', 'User', target.pk)
+        messages.success(self.request, f'Password changed for {target.username}.')
+        return redirect('panel:user_detail', pk=target.pk)
+
+
+class UserDeleteView(PanelMixin, ManageableUsersMixin, DeleteView):
+    """GET shows a confirm page, POST deletes."""
+    permission_required = 'accounts.delete_customuser'
+    template_name = 'panel/user_confirm_delete.html'
+    context_object_name = 'person'
+    success_url = reverse_lazy('panel:user_list')
+
+    def form_valid(self, form):
+        target = self.object
+        if target.pk == self.request.user.pk or target.is_superuser:
+            messages.error(self.request, 'You cannot delete this account.')
+            return redirect('panel:user_detail', pk=target.pk)
+        log(self.request, 'user.deleted', 'User', target.pk, target.username)
+        messages.warning(self.request, f'{target.username} was deleted.')
+        return super().form_valid(form)
     
