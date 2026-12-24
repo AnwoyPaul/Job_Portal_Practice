@@ -1,0 +1,58 @@
+{% extends "panel/base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active" aria-current="page">Notifications</li>{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search">
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
+                <select name="type" class="form-select form-select-sm">
+                    <option value="">All types</option>
+                    {% for value, label in types %}<option value="{{ value }}" {% if type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <select name="state" class="form-select form-select-sm">
+                    <option value="">Read or not</option>
+                    <option value="unread" {% if state == 'unread' %}selected{% endif %}>Unread</option>
+                    <option value="read" {% if state == 'read' %}selected{% endif %}>Read</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2 d-grid"><button type="submit" class="btn btn-sm btn-primary">Filter</button></div>
+        </form>
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>User</th><th>Type</th><th>Message</th><th>Sent</th><th>Read</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            {% for n in notifications %}
+                <tr>
+                    <td>@{{ n.user.username }}</td>
+                    <td><span class="badge text-bg-info">{{ n.get_type_display }}</span></td>
+                    <td>{{ n.message|truncatechars:80 }}</td>
+                    <td>{{ n.created_at|date:"d M Y H:i" }}</td>
+                    <td>{% if n.read_at %}<i class="bi bi-check2-all text-success"></i>{% else %}<span class="badge text-bg-warning">Unread</span>{% endif %}</td>
+                    <td class="text-end">{% if perms.core.delete_notification %}<a href="{% url 'panel:notification_delete' n.pk %}" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>{% endif %}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-secondary py-4">No notifications.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer clearfix">
+        <span class="float-start pt-1 fs-7 text-body-secondary">
+            {% if page_obj.paginator.count %}Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }}{% else %}Nothing found{% endif %}
+        </span>
+        {% include "panel/partials/_pagination.html" %}
+    </div>
+</div>
+{% endblock %}

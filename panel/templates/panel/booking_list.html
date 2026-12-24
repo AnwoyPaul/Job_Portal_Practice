@@ -1,0 +1,63 @@
+{% extends "panel/base.html" %}
+{% block title %}Bookings{% endblock %}
+{% block page_title %}Bookings{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active" aria-current="page">Bookings</li>{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search">
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">Any status</option>
+                    {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-2 d-grid"><button type="submit" class="btn btn-sm btn-primary">Filter</button></div>
+        </form>
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>#</th><th>Service</th><th>Customer</th><th>Status</th><th>Date</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            {% for b in bookings %}
+                <tr>
+                    <td>{{ b.pk }}</td>
+                    <td><a href="{% url 'panel:service_detail' b.job.pk %}" class="text-decoration-none">{{ b.job.title }}</a></td>
+                    <td><a href="{% url 'panel:user_detail' b.applicant.pk %}" class="text-decoration-none">@{{ b.applicant.username }}</a></td>
+                    <td>{% if b.status == 'booked' %}<span class="badge text-bg-success">Booked</span>{% else %}<span class="badge text-bg-secondary">In cart</span>{% endif %}</td>
+                    <td>{{ b.date_applied|date:"d M Y" }}</td>
+                    <td class="text-end">
+                        {% if perms.jobs.change_application %}
+                        <form method="post" action="{% url 'panel:booking_status' b.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            {% if b.status == 'booked' %}
+                            <button name="status" value="cart" class="btn btn-sm btn-outline-secondary" data-confirm="Move booking #{{ b.pk }} back to cart?">Back to cart</button>
+                            {% else %}
+                            <button name="status" value="booked" class="btn btn-sm btn-outline-success">Mark booked</button>
+                            {% endif %}
+                        </form>
+                        {% endif %}
+                        {% if perms.jobs.delete_application %}<a href="{% url 'panel:booking_delete' b.pk %}" class="btn btn-sm btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>{% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-secondary py-4">No bookings match.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer clearfix">
+        <span class="float-start pt-1 fs-7 text-body-secondary">
+            {% if page_obj.paginator.count %}Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }}{% else %}Nothing found{% endif %}
+        </span>
+        {% include "panel/partials/_pagination.html" %}
+    </div>
+</div>
+{% endblock %}

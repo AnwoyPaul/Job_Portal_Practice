@@ -14,4 +14,31 @@ urlpatterns = [
     path('users/<int:pk>/password/', views.UserPasswordView.as_view(), name='user_password'),
     path('users/<int:pk>/delete/', views.UserDeleteView.as_view(), name='user_delete'),
     path('users/<int:pk>/status/', views.UserStatusView.as_view(), name='user_status'),
+
+    path('services/', views.ServiceListView.as_view(), name='service_list'),
+    path('services/<int:pk>/', views.ServiceDetailView.as_view(), name='service_detail'),
+    path('services/<int:pk>/edit/', views.ServiceUpdateView.as_view(), name='service_edit'),
+    path('services/<int:pk>/delete/', views.ServiceDeleteView.as_view(), name='service_delete'),
+
+    path('categories/', views.CategoryListView.as_view(), name='category_list'),
+    path('categories/new/', views.CategoryCreateView.as_view(), name='category_create'),
+    path('categories/<int:pk>/edit/', views.CategoryUpdateView.as_view(), name='category_edit'),
+    path('categories/<int:pk>/delete/', views.CategoryDeleteView.as_view(), name='category_delete'),
+
+    path('bookings/', views.BookingListView.as_view(), name='booking_list'),
+    path('bookings/<int:pk>/status/', views.BookingStatusView.as_view(), name='booking_status'),
+    path('bookings/<int:pk>/delete/', views.BookingDeleteView.as_view(), name='booking_delete'),
+
+    path('addresses/', views.AddressListView.as_view(), name='address_list'),
+    path('addresses/<int:pk>/', views.AddressDetailView.as_view(), name='address_detail'),
+
+    path('documents/', views.DocumentListView.as_view(), name='document_list'),
+    path('documents/<int:pk>/', views.DocumentDetailView.as_view(), name='document_detail'),
+
+    path('profiles/', views.ProfileListView.as_view(), name='profile_list'),
+
+    path('notifications/', views.NotificationListView.as_view(), name='notification_list'),
+    path('notifications/<int:pk>/delete/', views.NotificationDeleteView.as_view(), name='notification_delete'),
+
+    path('activity/', views.ActivityLogView.as_view(), name='activity_list'),
 ]

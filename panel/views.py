@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -11,10 +11,11 @@ from django.views.generic import (
     CreateView, DeleteView, DetailView, FormView, ListView, TemplateView, UpdateView,
 )
 
-from core.models import AuditLog
-from jobs.models import Application, Job, Userinfo
+from accounts.models import Profile
+from core.models import AuditLog, Notification
+from jobs.models import Application, Category, DeliveryAddress, Job, Userinfo
 
-from .forms import UserCreateForm, UserEditForm
+from .forms import CategoryForm, ServiceForm, UserCreateForm, UserEditForm
 
 User = get_user_model()
 
@@ -25,6 +26,16 @@ def log(request, action, entity, entity_id, details=''):
         actor=request.user, action=action, entity=entity,
         entity_id=entity_id, details=details,
     )
+
+
+def search(queryset, text, *fields):
+    """Keep rows where ANY of the fields contains the text. search(qs, 'ali', 'title', 'location')."""
+    if text:
+        condition = Q()
+        for field in fields:
+            condition |= Q(**{field + '__icontains': text})
+        queryset = queryset.filter(condition)
+    return queryset
 
 
 class PanelMixin(LoginRequiredMixin, PermissionRequiredMixin):
@@ -64,11 +75,11 @@ class DashboardView(PanelMixin, TemplateView):
                  'url': users_url + '?role=customer', 'color': 'info', 'icon': 'person-fill'},
             ]
         if user.has_perm('jobs.view_job'):
-            cards.append({'label': 'Services', 'value': Job.objects.count(), 'url': '',
+            cards.append({'label': 'Services', 'value': Job.objects.count(), 'url': reverse('panel:service_list'),
                           'color': 'warning', 'icon': 'briefcase-fill'})
         if user.has_perm('jobs.view_application'):
             cards.append({'label': 'Bookings', 'value': Application.objects.filter(status='booked').count(),
-                          'url': '', 'color': 'danger', 'icon': 'calendar-check-fill'})
+                          'url': reverse('panel:booking_list') + '?status=booked', 'color': 'danger', 'icon': 'calendar-check-fill'})
         context['cards'] = cards
 
         context['newest_users'] = []
@@ -287,4 +298,316 @@ class UserDeleteView(PanelMixin, ManageableUsersMixin, DeleteView):
         log(self.request, 'user.deleted', 'User', target.pk, target.username)
         messages.warning(self.request, f'{target.username} was deleted.')
         return super().form_valid(form)
+
+
+# =====================================================================================
+# More modules. Same recipe each time: URL -> view (PanelMixin + permission) -> template.
+# =====================================================================================
+class PanelListView(PanelMixin, ListView):
+    """Base for every list page: paging + the search text + a querystring that keeps filters on page 2."""
+    paginate_by = 10
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        params = self.request.GET.copy()
+        params.pop('page', None)
+        context['q'] = self.request.GET.get('q', '')
+        context['querystring'] = params.urlencode()
+        return context
+
+
+class PanelFormMixin:
+    """Shared by create/edit pages: title, cancel link, audit log, success message, redirect to the list."""
+    page_title = ''
+    list_name = ''        # url name of the list page, e.g. 'panel:category_list'
+    audit_name = ''       # e.g. 'category'  ->  'category.created'
+    template_name = 'panel/form.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['title'] = self.page_title
+        context['cancel_url'] = reverse(self.list_name)
+        return context
+
+    def form_valid(self, form):
+        verb = 'created' if isinstance(self, CreateView) else 'updated'
+        response = super().form_valid(form)
+        log(self.request, f'{self.audit_name}.{verb}', self.audit_name.title(), self.object.pk, str(self.object))
+        messages.success(self.request, f'{self.object} was {verb}.')
+        return response
+
+    def get_success_url(self):
+        return reverse(self.list_name)
+
+
+class PanelDeleteView(PanelMixin, DeleteView):
+    """GET = confirm page, POST = delete. A child only sets model, permission, names."""
+    template_name = 'panel/confirm_delete.html'
+    list_name = ''
+    audit_name = ''
+    warning = 'This cannot be undone.'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['cancel_url'] = reverse(self.list_name)
+        context['label'] = str(self.object)
+        context['warning'] = self.warning
+        context['title'] = f'Delete {self.audit_name}'
+        return context
+
+    def form_valid(self, form):
+        log(self.request, f'{self.audit_name}.deleted', self.audit_name.title(), self.object.pk, str(self.object))
+        messages.warning(self.request, f'{self.object} was deleted.')
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse(self.list_name)
+
+
+# ----------------------------------------------------------------- services (jobs.Job)
+class ServiceListView(PanelListView):
+    permission_required = 'jobs.view_job'
+    template_name = 'panel/service_list.html'
+    context_object_name = 'services'
+
+    def get_queryset(self):
+        services = Job.objects.select_related('posted_by').prefetch_related('categories')
+        services = search(services, self.request.GET.get('q', '').strip(),
+                          'title', 'location', 'posted_by__username')
+        slug = self.request.GET.get('category', '')
+        if slug:
+            services = services.filter(categories__slug=slug)
+        return services
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['categories'] = Category.objects.all()
+        context['category'] = self.request.GET.get('category', '')
+        return context
+
+
+class ServiceDetailView(PanelMixin, DetailView):
+    permission_required = 'jobs.view_job'
+    model = Job
+    template_name = 'panel/service_detail.html'
+    context_object_name = 'service'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['bookings'] = Application.objects.filter(job=self.object).select_related('applicant')
+        return context
+
+
+class ServiceUpdateView(PanelFormMixin, PanelMixin, UpdateView):
+    permission_required = 'jobs.change_job'
+    model = Job
+    form_class = ServiceForm
+    page_title = 'Edit service'
+    list_name = 'panel:service_list'
+    audit_name = 'service'
+
+
+class ServiceDeleteView(PanelDeleteView):
+    permission_required = 'jobs.delete_job'
+    model = Job
+    list_name = 'panel:service_list'
+    audit_name = 'service'
+    warning = 'The bookings made on this service are deleted too.'
+
+
+# ------------------------------------------------------------------ categories
+class CategoryListView(PanelListView):
+    permission_required = 'jobs.view_category'
+    template_name = 'panel/category_list.html'
+    context_object_name = 'categories'
+
+    def get_queryset(self):
+        categories = Category.objects.annotate(job_count=Count('jobs')).order_by('name')   # extra column: how many services
+        return search(categories, self.request.GET.get('q', '').strip(), 'name', 'slug')
+
+
+class CategoryCreateView(PanelFormMixin, PanelMixin, CreateView):
+    permission_required = 'jobs.add_category'
+    model = Category
+    form_class = CategoryForm
+    page_title = 'New category'
+    list_name = 'panel:category_list'
+    audit_name = 'category'
+
+
+class CategoryUpdateView(PanelFormMixin, PanelMixin, UpdateView):
+    permission_required = 'jobs.change_category'
+    model = Category
+    form_class = CategoryForm
+    page_title = 'Edit category'
+    list_name = 'panel:category_list'
+    audit_name = 'category'
+
+
+class CategoryDeleteView(PanelDeleteView):
+    permission_required = 'jobs.delete_category'
+    model = Category
+    list_name = 'panel:category_list'
+    audit_name = 'category'
+    warning = 'Services keep existing, they only lose this category. To hide it instead, untick Active.'
+
+
+# -------------------------------------------------------------- bookings (jobs.Application)
+class BookingListView(PanelListView):
+    permission_required = 'jobs.view_application'
+    template_name = 'panel/booking_list.html'
+    context_object_name = 'bookings'
+
+    def get_queryset(self):
+        bookings = Application.objects.select_related('job', 'applicant').order_by('-id')
+        bookings = search(bookings, self.request.GET.get('q', '').strip(),
+                          'job__title', 'applicant__username')
+        status = self.request.GET.get('status', '')
+        if status in dict(Application.STATUS_CHOICES):
+            bookings = bookings.filter(status=status)
+        return bookings
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['status'] = self.request.GET.get('status', '')
+        context['statuses'] = Application.STATUS_CHOICES
+        return context
+
+
+class BookingStatusView(PanelMixin, View):
+    """POST only: move one booking to 'cart' or 'booked'."""
+    permission_required = 'jobs.change_application'
+
+    def post(self, request, pk):
+        booking = get_object_or_404(Application, pk=pk)
+        status = request.POST.get('status')
+        if status in dict(Application.STATUS_CHOICES):
+            booking.status = status
+            booking.save(update_fields=['status'])
+            log(request, 'booking.status', 'Application', booking.pk, status)
+            messages.success(request, f'Booking #{booking.pk} is now {booking.get_status_display()}.')
+        return redirect('panel:booking_list')
+
+
+class BookingDeleteView(PanelDeleteView):
+    permission_required = 'jobs.delete_application'
+    model = Application
+    list_name = 'panel:booking_list'
+    audit_name = 'booking'
+
+
+# ------------------------------------------------------ delivery addresses (read only)
+class AddressListView(PanelListView):
+    permission_required = 'jobs.view_deliveryaddress'
+    template_name = 'panel/address_list.html'
+    context_object_name = 'addresses'
+
+    def get_queryset(self):
+        addresses = DeliveryAddress.objects.select_related('user').order_by('-id')
+        return search(addresses, self.request.GET.get('q', '').strip(),
+                      'full_name', 'phone', 'city', 'area', 'user__username')
+
+
+class AddressDetailView(PanelMixin, DetailView):
+    permission_required = 'jobs.view_deliveryaddress'
+    model = DeliveryAddress
+    template_name = 'panel/address_detail.html'
+    context_object_name = 'address'
+
+
+# ------------------------------------------------- worker documents (jobs.Userinfo, read only)
+class DocumentListView(PanelListView):
+    permission_required = 'jobs.view_userinfo'
+    template_name = 'panel/document_list.html'
+    context_object_name = 'documents'
+
+    def get_queryset(self):
+        documents = Userinfo.objects.select_related('users', 'users__profile').order_by('-id')
+        if not self.request.user.is_superuser:
+            documents = documents.filter(users__is_superuser=False)
+        return search(documents, self.request.GET.get('q', '').strip(),
+                      'firstn', 'lastn', 'users__username')
+
+
+class DocumentDetailView(PanelMixin, DetailView):
+    permission_required = 'jobs.view_userinfo'
+    template_name = 'panel/document_detail.html'
+    context_object_name = 'document'
+
+    def get_queryset(self):
+        documents = Userinfo.objects.select_related('users', 'users__profile')
+        if not self.request.user.is_superuser:
+            documents = documents.filter(users__is_superuser=False)
+        return documents
+
+
+# ---------------------------------------------------- customer profiles (accounts.Profile)
+class ProfileListView(PanelListView):
+    permission_required = 'accounts.view_profile'
+    template_name = 'panel/profile_list.html'
+    context_object_name = 'profiles'
+
+    def get_queryset(self):
+        profiles = Profile.objects.select_related('user').order_by('-id')
+        if not self.request.user.is_superuser:
+            profiles = profiles.filter(user__is_superuser=False)
+        return search(profiles, self.request.GET.get('q', '').strip(),
+                      'user__username', 'phone', 'area_text')
+
+
+# ------------------------------------------------------------------ notifications
+class NotificationListView(PanelListView):
+    permission_required = 'core.view_notification'
+    template_name = 'panel/notification_list.html'
+    context_object_name = 'notifications'
+
+    def get_queryset(self):
+        items = Notification.objects.select_related('user').order_by('-id')
+        items = search(items, self.request.GET.get('q', '').strip(), 'message', 'user__username')
+        kind = self.request.GET.get('type', '')
+        if kind in dict(Notification.type_Choices):
+            items = items.filter(type=kind)
+        state = self.request.GET.get('state', '')
+        if state == 'unread':
+            items = items.filter(read_at__isnull=True)
+        elif state == 'read':
+            items = items.filter(read_at__isnull=False)
+        return items
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['type'] = self.request.GET.get('type', '')
+        context['state'] = self.request.GET.get('state', '')
+        context['types'] = Notification.type_Choices
+        return context
+
+
+class NotificationDeleteView(PanelDeleteView):
+    permission_required = 'core.delete_notification'
+    model = Notification
+    list_name = 'panel:notification_list'
+    audit_name = 'notification'
+
+
+# ------------------------------------------------------------------ activity log
+class ActivityLogView(PanelListView):
+    permission_required = 'core.view_auditlog'
+    template_name = 'panel/activity_list.html'
+    context_object_name = 'entries'
+    paginate_by = 20
+
+    def get_queryset(self):
+        entries = AuditLog.objects.select_related('actor').order_by('-id')
+        entries = search(entries, self.request.GET.get('q', '').strip(),
+                         'action', 'details', 'actor__username')
+        entity = self.request.GET.get('entity', '')
+        if entity:
+            entries = entries.filter(entity=entity)
+        return entries
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['entity'] = self.request.GET.get('entity', '')
+        context['entities'] = AuditLog.objects.order_by().values_list('entity', flat=True).distinct()
+        return context
     

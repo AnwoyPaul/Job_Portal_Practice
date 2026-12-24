@@ -154,4 +154,91 @@ class UserManageTests(PanelBase):
         self.client.force_login(self.boss)
         self.client.post(reverse('panel:user_delete', args=[self.boss.pk]))
         self.assertTrue(User.objects.filter(pk=self.boss.pk).exists())
+
+
+class ModuleTests(PanelBase):
+    """Services, categories, bookings, addresses, documents, profiles, notifications, activity log."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        from jobs.models import Application, Category, DeliveryAddress, Job
+        from core.models import Notification
+        cls.cat, _ = Category.objects.get_or_create(slug='plumbing', defaults={'name': 'Plumbing'})
+        cls.job = Job.objects.create(title='Fix tap', description='d', location='Dhaka',
+                                     salary=500, posted_by=cls.customer)
+        cls.job.categories.add(cls.cat)
+        cls.booking = Application.objects.create(job=cls.job, applicant=cls.customer)
+        DeliveryAddress.objects.create(user=cls.customer, full_name='Cust One', phone='017', building='b',
+                                       colony='c', region='Dhaka', city='Dhaka', area='Mirpur', address='road 1')
+        Notification.objects.create(user=cls.customer, type='booking', message='Booked')
+
+    def test_every_list_page_opens_for_main_admin(self):
+        self.client.force_login(self.boss)
+        for name in ('service_list', 'category_list', 'booking_list', 'address_list', 'document_list',
+                     'profile_list', 'notification_list', 'activity_list'):
+            self.assertEqual(self.client.get(reverse('panel:' + name)).status_code, 200, name)
+
+    def test_service_search_and_category_filter(self):
+        self.client.force_login(self.boss)
+        url = reverse('panel:service_list')
+        self.assertContains(self.client.get(url, {'q': 'tap'}), 'Fix tap')
+        self.assertNotContains(self.client.get(url, {'q': 'nothing-like-this'}), 'Fix tap')
+        self.assertContains(self.client.get(url, {'category': 'plumbing'}), 'Fix tap')
+
+    def test_staff_edits_and_deletes_service_and_it_is_logged(self):
+        self.client.force_login(self.staff)
+        edit = reverse('panel:service_edit', args=[self.job.pk])
+        self.assertEqual(self.client.get(edit).status_code, 200)
+        data = {'title': 'Fix tap NEW', 'categories': [self.cat.pk], 'c_name': 'Self', 'location': 'Dhaka',
+                'salary': '600', 'description': 'd'}
+        self.assertEqual(self.client.post(edit, data).status_code, 302)
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.title, 'Fix tap NEW')
+        self.assertTrue(AuditLog.objects.filter(action='service.updated').exists())
+        self.client.post(reverse('panel:service_delete', args=[self.job.pk]))
+        self.assertTrue(AuditLog.objects.filter(action='service.deleted').exists())
+
+    def test_reviewer_cannot_edit_or_delete_service(self):
+        self.client.force_login(self.rev)
+        self.assertEqual(self.client.get(reverse('panel:service_list')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('panel:service_edit', args=[self.job.pk])).status_code, 302)
+        self.client.post(reverse('panel:service_delete', args=[self.job.pk]))
+        from jobs.models import Job
+        self.assertTrue(Job.objects.filter(pk=self.job.pk).exists())
+
+    def test_category_create_makes_slug_and_staff_cannot_create(self):
+        self.client.force_login(self.boss)
+        self.client.post(reverse('panel:category_create'), {'name': 'Home Cleaning', 'is_active': 'on'})
+        from jobs.models import Category
+        self.assertTrue(Category.objects.filter(slug='home-cleaning').exists())
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse('panel:category_create')).status_code, 302)
+
+    def test_booking_status_is_post_only_and_changes(self):
+        self.client.force_login(self.boss)
+        url = reverse('panel:booking_status', args=[self.booking.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.client.post(url, {'status': 'booked'})
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.status, 'booked')
+        self.client.post(url, {'status': 'hacked'})
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.status, 'booked')
+
+    def test_staff_sees_bookings_but_cannot_change_them(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(reverse('panel:booking_list')).status_code, 200)
+        self.client.post(reverse('panel:booking_status', args=[self.booking.pk]), {'status': 'booked'})
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.status, 'cart')
+
+    def test_address_detail_and_activity_log_permissions(self):
+        self.client.force_login(self.staff)
+        from jobs.models import DeliveryAddress
+        a = DeliveryAddress.objects.get()
+        self.assertEqual(self.client.get(reverse('panel:address_detail', args=[a.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse('panel:activity_list')).status_code, 302)   # Staff has no auditlog permission
+        self.client.force_login(self.rev)
+        self.assertEqual(self.client.get(reverse('panel:address_list')).status_code, 302)    # reviewer has no address permission
         

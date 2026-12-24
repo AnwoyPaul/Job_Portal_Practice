@@ -1,0 +1,50 @@
+{% extends "panel/base.html" %}
+{% block title %}Activity log{% endblock %}
+{% block page_title %}Activity log{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active" aria-current="page">Activity log</li>{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search">
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <select name="entity" class="form-select form-select-sm">
+                    <option value="">All records</option>
+                    {% for e in entities %}<option value="{{ e }}" {% if entity == e %}selected{% endif %}>{{ e }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-2 d-grid"><button type="submit" class="btn btn-sm btn-primary">Filter</button></div>
+        </form>
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th><th>Details</th></tr></thead>
+            <tbody>
+            {% for e in entries %}
+                <tr>
+                    <td class="text-nowrap">{{ e.created_at|date:"d M Y H:i" }}</td>
+                    <td>{% if e.actor %}@{{ e.actor.username }}{% else %}<span class="text-secondary">deleted user</span>{% endif %}</td>
+                    <td><span class="badge text-bg-secondary">{{ e.action }}</span></td>
+                    <td>{{ e.entity }} #{{ e.entity_id }}</td>
+                    <td>{{ e.details|truncatechars:80 }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-secondary py-4">Nothing recorded yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer clearfix">
+        <span class="float-start pt-1 fs-7 text-body-secondary">
+            {% if page_obj.paginator.count %}Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }}{% else %}Nothing found{% endif %}
+        </span>
+        {% include "panel/partials/_pagination.html" %}
+    </div>
+</div>
+{% endblock %}

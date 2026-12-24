@@ -1,0 +1,31 @@
+{% extends "panel/base.html" %}
+{% block title %}Delivery address{% endblock %}
+{% block page_title %}{{ address.full_name }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'panel:address_list' %}">Delivery addresses</a></li>
+<li class="breadcrumb-item active" aria-current="page">Details</li>
+{% endblock %}
+
+{% block content %}
+<div class="row"><div class="col-lg-7">
+    <div class="card mb-4">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">User</dt><dd class="col-sm-8"><a href="{% url 'panel:user_detail' address.user.pk %}">@{{ address.user.username }}</a></dd>
+                <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">{{ address.phone }}</dd>
+                <dt class="col-sm-4">Building</dt><dd class="col-sm-8">{{ address.building }}</dd>
+                <dt class="col-sm-4">Colony</dt><dd class="col-sm-8">{{ address.colony }}</dd>
+                <dt class="col-sm-4">Area</dt><dd class="col-sm-8">{{ address.area }}</dd>
+                <dt class="col-sm-4">City, region</dt><dd class="col-sm-8">{{ address.city }}, {{ address.region }}</dd>
+                <dt class="col-sm-4">Full address</dt><dd class="col-sm-8">{{ address.address|linebreaksbr }}</dd>
+                <dt class="col-sm-4">Map pin</dt>
+                <dd class="col-sm-8">
+                    {% if address.d_lat and address.d_lng %}
+                    <a href="https://www.openstreetmap.org/?mlat={{ address.d_lat }}&amp;mlon={{ address.d_lng }}#map=17/{{ address.d_lat }}/{{ address.d_lng }}" target="_blank" rel="noopener">Open on map</a>
+                    {% else %}Not set{% endif %}
+                </dd>
+            </dl>
+        </div>
+    </div>
+</div></div>
+{% endblock %}

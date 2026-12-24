@@ -1,0 +1,47 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ service.title }}{% endblock %}
+{% block page_title %}{{ service.title }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'panel:service_list' %}">Services</a></li>
+<li class="breadcrumb-item active" aria-current="page">Details</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Posted by</dt><dd class="col-sm-8"><a href="{% url 'panel:user_detail' service.posted_by.pk %}">@{{ service.posted_by.username }}</a></dd>
+                    <dt class="col-sm-4">Categories</dt><dd class="col-sm-8">{% for c in service.categories.all %}<span class="badge text-bg-secondary me-1">{{ c.name }}</span>{% empty %}-{% endfor %}</dd>
+                    <dt class="col-sm-4">Company</dt><dd class="col-sm-8">{{ service.c_name }}</dd>
+                    <dt class="col-sm-4">Location</dt><dd class="col-sm-8">{{ service.location }}</dd>
+                    <dt class="col-sm-4">Price</dt><dd class="col-sm-8">{{ service.salary }}</dd>
+                    <dt class="col-sm-4">Posted</dt><dd class="col-sm-8">{{ service.date_posted|date:"d M Y" }}</dd>
+                    <dt class="col-sm-4">Description</dt><dd class="col-sm-8">{{ service.description|linebreaksbr }}</dd>
+                </dl>
+            </div>
+            <div class="card-footer">
+                {% if perms.jobs.change_job %}<a href="{% url 'panel:service_edit' service.pk %}" class="btn btn-primary">Edit</a>{% endif %}
+                {% if perms.jobs.delete_job %}<a href="{% url 'panel:service_delete' service.pk %}" class="btn btn-outline-danger">Delete</a>{% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-header"><h3 class="card-title">Bookings on this service ({{ bookings|length }})</h3></div>
+            <div class="card-body p-0 table-responsive">
+                <table class="table mb-0">
+                    <tbody>
+                    {% for b in bookings %}
+                        <tr><td>@{{ b.applicant.username }}</td><td>{{ b.get_status_display }}</td><td>{{ b.date_applied|date:"d M Y" }}</td></tr>
+                    {% empty %}
+                        <tr><td class="text-secondary text-center py-3">No bookings yet.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -26,7 +26,7 @@
                 {% if perms.accounts.view_customuser or perms.jobs.view_userinfo %}<li class="nav-header">PEOPLE</li>{% endif %}
 
                 {% if perms.accounts.view_customuser %}
-                <li class="nav-item {% if url_name == 'user_list' or url_name == 'user_detail' %}menu-open{% endif %}">
+                <li class="nav-item {% if url_name == 'user_list' or url_name == 'user_detail' or url_name == 'user_create' or url_name == 'user_edit' or url_name == 'profile_list' %}menu-open{% endif %}">
                     <a href="#" class="nav-link">
                         <i class="nav-icon bi bi-people"></i>
                         <p>Users <i class="nav-arrow bi bi-chevron-right"></i></p>
@@ -44,8 +44,8 @@
                     </li>
                     {% if perms.accounts.view_profile %}
                     <li class="nav-item">
-                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
-                          <i class="nav-icon bi bi-circle"></i><p>Customer profiles <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        <a href="{% url 'panel:profile_list' %}" class="nav-link {% if url_name == 'profile_list' %}active{% endif %}">
+                          <i class="nav-icon bi bi-circle"></i><p>Customer profiles</p>
                         </a>
                     </li>
                     {% endif %}
@@ -55,8 +55,8 @@
 
                 {% if perms.jobs.view_userinfo %}
                 <li class="nav-item">
-                    <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
-                      <i class="nav-icon bi bi-file-earmark-check"></i><p>Worker documents <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                    <a href="{% url 'panel:document_list' %}" class="nav-link {% if url_name == 'document_list' or url_name == 'document_detail' %}active{% endif %}">
+                      <i class="nav-icon bi bi-file-earmark-check"></i><p>Worker documents</p>
                     </a>
                 </li>
                 {% endif %}
@@ -64,21 +64,21 @@
                 {% if perms.jobs.view_job %}<li class="nav-header">SERVICES</li>{% endif %}
 
                 {% if perms.jobs.view_job %}
-                <li class="nav-item ">
+                <li class="nav-item {% if url_name == 'service_list' or url_name == 'service_detail' or url_name == 'service_edit' or url_name == 'service_delete' or url_name == 'category_list' or url_name == 'category_create' or url_name == 'category_edit' or url_name == 'category_delete' %}menu-open{% endif %}">
                     <a href="#" class="nav-link">
                         <i class="nav-icon bi bi-briefcase"></i>
                         <p>Services <i class="nav-arrow bi bi-chevron-right"></i></p>
                     </a>
                     <ul class="nav nav-treeview">
                     <li class="nav-item">
-                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
-                          <i class="nav-icon bi bi-circle"></i><p>All services <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        <a href="{% url 'panel:service_list' %}" class="nav-link {% if url_name == 'service_list' or url_name == 'service_detail' or url_name == 'service_edit' or url_name == 'service_delete' %}active{% endif %}">
+                          <i class="nav-icon bi bi-circle"></i><p>All services</p>
                         </a>
                     </li>
                     {% if perms.jobs.view_category %}
                     <li class="nav-item">
-                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
-                          <i class="nav-icon bi bi-circle"></i><p>Categories <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        <a href="{% url 'panel:category_list' %}" class="nav-link {% if url_name == 'category_list' or url_name == 'category_create' or url_name == 'category_edit' or url_name == 'category_delete' %}active{% endif %}">
+                          <i class="nav-icon bi bi-circle"></i><p>Categories</p>
                         </a>
                     </li>
                     {% endif %}
@@ -89,15 +89,15 @@
                 {% if perms.jobs.view_application %}<li class="nav-header">BOOKINGS</li>{% endif %}
 
                 {% if perms.jobs.view_application %}
-                <li class="nav-item ">
+                <li class="nav-item {% if url_name == 'booking_list' or url_name == 'booking_delete' or url_name == 'address_list' or url_name == 'address_detail' %}menu-open{% endif %}">
                     <a href="#" class="nav-link">
                         <i class="nav-icon bi bi-calendar-check"></i>
                         <p>Bookings <i class="nav-arrow bi bi-chevron-right"></i></p>
                     </a>
                     <ul class="nav nav-treeview">
                     <li class="nav-item">
-                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
-                          <i class="nav-icon bi bi-circle"></i><p>All bookings <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        <a href="{% url 'panel:booking_list' %}" class="nav-link {% if url_name == 'booking_list' or url_name == 'booking_delete' %}active{% endif %}">
+                          <i class="nav-icon bi bi-circle"></i><p>All bookings</p>
                         </a>
                     </li>
                     <li class="nav-item">
@@ -112,8 +112,8 @@
                     </li>
                     {% if perms.jobs.view_deliveryaddress %}
                     <li class="nav-item">
-                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
-                          <i class="nav-icon bi bi-circle"></i><p>Delivery addresses <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                        <a href="{% url 'panel:address_list' %}" class="nav-link {% if url_name == 'address_list' or url_name == 'address_detail' %}active{% endif %}">
+                          <i class="nav-icon bi bi-circle"></i><p>Delivery addresses</p>
                         </a>
                     </li>
                     {% endif %}
@@ -161,8 +161,8 @@
 
                 {% if perms.core.view_notification %}
                 <li class="nav-item">
-                    <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
-                      <i class="nav-icon bi bi-bell"></i><p>Notifications <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                    <a href="{% url 'panel:notification_list' %}" class="nav-link {% if url_name == 'notification_list' or url_name == 'notification_delete' %}active{% endif %}">
+                      <i class="nav-icon bi bi-bell"></i><p>Notifications</p>
                     </a>
                 </li>
                 {% endif %}
@@ -179,8 +179,8 @@
 
                 {% if perms.core.view_auditlog %}
                 <li class="nav-item">
-                    <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
-                      <i class="nav-icon bi bi-clock-history"></i><p>Activity log <span class="nav-badge badge text-bg-secondary">soon</span></p>
+                    <a href="{% url 'panel:activity_list' %}" class="nav-link {% if url_name == 'activity_list' %}active{% endif %}">
+                      <i class="nav-icon bi bi-clock-history"></i><p>Activity log</p>
                     </a>
                 </li>
                 {% endif %}

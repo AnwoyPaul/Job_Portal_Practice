@@ -3,7 +3,10 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import Group
 
-from accounts.admin import ROLE_GROUPS        # role -> group name, written once in accounts/admin.py
+from accounts.admin import ROLE_GROUPS
+from django.utils.text import slugify
+from jobs.forms import JobForm
+from jobs.models import Category        # role -> group name, written once in accounts/admin.py
 
 User = get_user_model()
 
@@ -86,4 +89,31 @@ class UserEditForm(forms.ModelForm):
             if role_changed:
                 apply_groups(user)
         return user
+
+
+class ServiceForm(JobForm):
+    """The website's own JobForm, restyled for the panel. Reusing it keeps the rules in one place."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['categories'].queryset = Category.objects.all()   # also inactive ones, so none is lost on save
+        style_fields(self)
+
+
+class CategoryForm(forms.ModelForm):
+    class Meta:
+        model = Category
+        fields = ('name', 'slug', 'is_active')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['slug'].required = False
+        self.fields['slug'].help_text = 'Used in the web address. Leave empty to make it from the name.'
+        style_fields(self)
+
+    def clean(self):
+        data = super().clean()
+        if not data.get('slug') and data.get('name'):
+            data['slug'] = slugify(data['name'])
+        return data
     

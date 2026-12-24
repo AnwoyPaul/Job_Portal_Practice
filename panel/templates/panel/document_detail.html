@@ -1,0 +1,38 @@
+{% extends "panel/base.html" %}
+{% block title %}Worker documents{% endblock %}
+{% block page_title %}{{ document.firstn }} {{ document.lastn }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'panel:document_list' %}">Worker documents</a></li>
+<li class="breadcrumb-item active" aria-current="page">Review</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-5">
+        <div class="card mb-4">
+            <div class="card-body text-center">
+                {% include "panel/partials/_avatar.html" with u=document.users size=120 %}
+                <h5 class="mt-3 mb-0">{{ document.firstn }} {{ document.lastn }}</h5>
+                <div class="text-secondary">@{{ document.users.username }}</div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'panel:user_detail' document.users.pk %}" class="btn btn-sm btn-outline-secondary">Open user</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Age</dt><dd class="col-sm-8">{{ document.age|default:"-" }}</dd>
+                    <dt class="col-sm-4">Address</dt><dd class="col-sm-8">{{ document.add|linebreaksbr }}</dd>
+                    <dt class="col-sm-4">Uploaded photo</dt>
+                    <dd class="col-sm-8">{% if document.profile_picture %}<a href="{{ document.profile_picture.url }}" target="_blank">Open picture</a>{% else %}-{% endif %}</dd>
+                    <dt class="col-sm-4">National ID</dt>
+                    <dd class="col-sm-8">{% if document.nid_document %}<a href="{{ document.nid_document.url }}" target="_blank">Open document</a>{% else %}-{% endif %}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

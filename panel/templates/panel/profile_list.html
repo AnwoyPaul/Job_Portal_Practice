@@ -1,0 +1,48 @@
+{% extends "panel/base.html" %}
+{% block title %}Customer profiles{% endblock %}
+{% block page_title %}Customer profiles{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active" aria-current="page">Customer profiles</li>{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search">
+                </div>
+            </div>
+            <div class="col-6 col-md-2 d-grid"><button type="submit" class="btn btn-sm btn-primary">Filter</button></div>
+        </form>
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>User</th><th>Phone</th><th>Area</th><th>Map pin</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            {% for p in profiles %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <span class="me-3">{% include "panel/partials/_avatar.html" with u=p.user size=40 %}</span>
+                            <span class="fw-semibold">@{{ p.user.username }}</span>
+                        </div>
+                    </td>
+                    <td>{{ p.phone|default:"-" }}</td><td>{{ p.area_text|default:"-" }}</td>
+                    <td>{% if p.lat and p.lng %}<i class="bi bi-geo-alt-fill text-success"></i>{% else %}-{% endif %}</td>
+                    <td class="text-end"><a href="{% url 'panel:user_detail' p.user.pk %}" class="btn btn-sm btn-outline-secondary" title="Open user"><i class="bi bi-eye"></i></a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center text-secondary py-4">No profiles.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer clearfix">
+        <span class="float-start pt-1 fs-7 text-body-secondary">
+            {% if page_obj.paginator.count %}Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }}{% else %}Nothing found{% endif %}
+        </span>
+        {% include "panel/partials/_pagination.html" %}
+    </div>
+</div>
+{% endblock %}
