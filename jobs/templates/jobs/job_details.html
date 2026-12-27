@@ -1,30 +1,82 @@
 {% extends "base.html" %}
 
-{% block title %}{{ job.title }} | ShebaGo{% endblock %}
+{% block title %}{{ job.title }} | ODDjobBD{% endblock %}
 
 {% block content %}
 <section class="section-tight">
     <div class="container">
 
         <div class="breadcrumb">
-            <a href="{% url 'job-list' %}">Services</a> / {{ job.title }}
-        </div>
-        <div class="job-meta">
-
-            {% for category in job.categories.all %}
-                <span class="badge badge-primary">
-                    {{ category.name }}
-                </span>
-            {% endfor %}
-
+            <a href="{% url 'home' %}">Home</a> /
+            <a href="{% url 'job-list' %}">Services</a> /
+            {% with first=job.categories.all.first %}
+                {% if first %}<a href="{% url 'job-list' %}?category={{ first.slug }}">{{ first.name }}</a> /{% endif %}
+            {% endwith %}
+            {{ job.title }}
         </div>
 
-        <div class="detail-layout">
+        <div class="detail-layout detail-3">
 
-            <!-- ===== main column ===== -->
+            <!-- ===== left: category dropdown and similar services ===== -->
+            <aside class="detail-side">
+
+                <details class="cat-drop">
+                    <summary>
+                        <span class="cat-drop-label">Category</span>
+                        <span class="cat-drop-value">
+                            {% for category in job.categories.all %}{{ category.name }}{% if not forloop.last %}, {% endif %}{% empty %}Uncategorized{% endfor %}
+                        </span>
+                    </summary>
+                    <div class="cat-drop-menu">
+                        {% with mine=job.categories.all %}
+                            {% for c in nav_categories %}
+                                <a href="{% url 'job-list' %}?category={{ c.slug }}"{% if c in mine %} class="is-mine"{% endif %}>
+                                    <span>{{ c.name }}</span>
+                                    <span class="count">{{ c.job_count }}</span>
+                                </a>
+                            {% endfor %}
+                        {% endwith %}
+                    </div>
+                </details>
+
+                <div class="similar card">
+                    <h2>Similar services</h2>
+                    {% for other in similar_jobs %}
+                        <a class="similar-item" href="{% url 'job-details' other.pk %}">
+                            {% include "partials/job_photo.html" with job=other size="thumb" %}
+                            <span class="similar-text">
+                                <strong>{{ other.title }}</strong>
+                                <span class="similar-meta">{{ other.location }}</span>
+                                <span class="similar-price">&#2547;{{ other.salary|floatformat:"-2" }}</span>
+                            </span>
+                        </a>
+                    {% empty %}
+                        <p class="panel-note">No similar services yet.</p>
+                    {% endfor %}
+                    <a class="link-action" href="{% url 'job-list' %}">See all services &rarr;</a>
+                </div>
+
+            </aside>
+
+            <!-- ===== middle: the service ===== -->
             <article class="card detail-main">
                 {% if job.image %}{% include "partials/job_photo.html" with job=job size="wide" %}{% endif %}
+
+                <div class="job-meta detail-cats">
+                    {% for category in job.categories.all %}
+                        <a class="badge badge-primary" href="{% url 'job-list' %}?category={{ category.slug }}">{{ category.name }}</a>
+                    {% endfor %}
+                </div>
+
                 <h1>{{ job.title }}</h1>
+
+                <div class="poster">
+                    <span class="avatar" aria-hidden="true">{{ job.posted_by.username|slice:":1"|upper }}</span>
+                    <div>
+                        <strong>{{ job.posted_by.username }}</strong>
+                        <span class="text-muted text-small">Posted on {{ job.date_posted }}</span>
+                    </div>
+                </div>
 
                 <div class="job-meta">
                     {% if job.c_name %}<span><svg class="icon"><use href="#i-user"></use></svg>{{ job.c_name }}</span>{% endif %}
@@ -32,16 +84,16 @@
                 </div>
 
                 <div class="detail-section">
-                    <h2>Job Description</h2>
+                    <h2>About this service</h2>
                     <div class="detail-description">{{ job.description|linebreaks }}</div>
                 </div>
             </article>
 
-            <!-- ===== booking panel ===== -->
-            <aside class="card sticky-panel">
+            <!-- ===== right: booking panel ===== -->
+            <aside class="card sticky-panel detail-book">
                 <div>
                     <span class="text-muted text-small">Price</span>
-                    <div class="price">{{ job.salary }}</div>
+                    <div class="price">&#2547;{{ job.salary|floatformat:"-2" }}</div>
                 </div>
 
                 {% if user.is_authenticated %}

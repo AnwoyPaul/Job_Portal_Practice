@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Home | ShebaGo{% endblock %}
+{% block title %}ODDjobBD | Get the odd jobs done{% endblock %}
 
 {% block content %}
 
@@ -63,21 +63,50 @@
 
         <!-- ===== LANDING PAGE ===== -->
         <section class="hero">
-            <div class="container">
-                <h1>Get any home job done, by someone you can trust</h1>
-                <p>Find the services you need with ShebaGo. Compare local workers, book in a minute, and pay when it is done.</p>
+            <div class="container hero-grid">
 
-                <form class="hero-search" method="GET" action="{% url 'job-list' %}" role="search">
-                    <svg class="icon"><use href="#i-search"></use></svg>
-                    <input type="search" name="q" placeholder="Try &quot;fan repair&quot; or &quot;plumber&quot;" aria-label="Search services">
-                    <button type="submit" class="btn">Search</button>
-                </form>
+                <div class="hero-copy">
+                    <span class="hero-eyebrow"><span class="odd-dot"></span>Odd jobs. Sorted.</span>
+                    <h1>Get the odd jobs done, by people you can trust</h1>
+                    <p>Fans, taps, laptops, cleaning. Compare local workers, check the price and book in a minute.</p>
 
-                <div class="hero-stats">
-                    <span><svg class="icon"><use href="#i-shield"></use></svg>Verified local workers</span>
-                    <span><svg class="icon"><use href="#i-tag"></use></svg>Clear prices</span>
-                    <span><svg class="icon"><use href="#i-pin"></use></svg>Workers near you</span>
+                    <form class="hero-search" method="GET" action="{% url 'job-list' %}" role="search">
+                        <svg class="icon"><use href="#i-search"></use></svg>
+                        <input type="search" name="q" placeholder="What do you need done? Try &quot;fan repair&quot;" aria-label="Search services">
+                        <button type="submit" class="btn">Search</button>
+                    </form>
+
+                    <div class="hero-chips">
+                        <span>Popular:</span>
+                        {% for c in nav_categories|slice:":5" %}
+                            <a href="{% url 'job-list' %}?category={{ c.slug }}">{{ c.name }}</a>
+                        {% endfor %}
+                    </div>
                 </div>
+
+                {% if latest_jobs %}
+                <div class="hero-art" aria-hidden="true">
+                    {% for job in latest_jobs|slice:":4" %}
+                    <div class="hero-card">
+                        {% include "partials/job_photo.html" with job=job size="tile" %}
+                        <div class="hero-card-text">
+                            <strong>{{ job.title }}</strong>
+                            <span>&#2547;{{ job.salary|floatformat:"-2" }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+            </div>
+        </section>
+
+        <section class="trust-bar">
+            <div class="container">
+                <span><svg class="icon"><use href="#i-shield"></use></svg>Verified local workers</span>
+                <span><svg class="icon"><use href="#i-tag"></use></svg>Clear prices upfront</span>
+                <span><svg class="icon"><use href="#i-pin"></use></svg>Workers near you</span>
+                <span><svg class="icon"><use href="#i-check"></use></svg>Track every booking</span>
             </div>
         </section>
 
@@ -85,44 +114,55 @@
             <div class="container">
                 <div class="section-head">
                     <div>
-                        <h2>Popular categories</h2>
+                        <h2>Browse by category</h2>
                         <p>Pick a category to see the services on offer.</p>
                     </div>
                     <a class="link-action" href="{% url 'job-list' %}">See all services &rarr;</a>
                 </div>
 
-                <div class="grid grid-4">
-                    <a class="category-tile" href="{% url 'job-list' %}?category=home">
-                        <span class="tile-icon"><svg class="icon"><use href="#i-home"></use></svg></span>
-                        <strong>Home Services</strong>
-                        <span class="tile-sub">Cleaning and everyday help</span>
-                    </a>
-                    <a class="category-tile" href="{% url 'job-list' %}?category=electrical">
-                        <span class="tile-icon"><svg class="icon"><use href="#i-bolt"></use></svg></span>
-                        <strong>Electrical</strong>
-                        <span class="tile-sub">Wiring, fans and lights</span>
-                    </a>
-                    <a class="category-tile" href="{% url 'job-list' %}?category=plumbing">
-                        <span class="tile-icon"><svg class="icon"><use href="#i-wrench"></use></svg></span>
-                        <strong>Plumbing</strong>
-                        <span class="tile-sub">Leaks, taps and pipes</span>
-                    </a>
-                    <a class="category-tile" href="{% url 'job-list' %}?category=appliance">
-                        <span class="tile-icon"><svg class="icon"><use href="#i-plug"></use></svg></span>
-                        <strong>Appliance Repair</strong>
-                        <span class="tile-sub">AC, fridge, washing machine</span>
-                    </a>
+                <div class="cat-tiles">
+                    {% for c in nav_categories %}
+                        {% cycle 'i-home' 'i-bolt' 'i-wrench' 'i-plug' 'i-truck' 'i-sparkle' as tile_icon silent %}
+                        <a class="cat-tile" href="{% url 'job-list' %}?category={{ c.slug }}">
+                            <span class="cat-ico"><svg class="icon"><use href="#{{ tile_icon }}"></use></svg></span>
+                            <strong>{{ c.name }}</strong>
+                            <span class="tile-sub">{{ c.job_count }} service{{ c.job_count|pluralize }}</span>
+                        </a>
+                    {% endfor %}
                 </div>
             </div>
         </section>
 
-        <section class="section" style="background:#fff;border-block:1px solid var(--color-border)">
+    {% endif %}
+
+    {% if latest_jobs %}
+    <section class="section{% if user.is_authenticated %} section-tight{% endif %}">
+        <div class="container">
+            <div class="section-head">
+                <div>
+                    <h2>Fresh services</h2>
+                    <p>The newest services posted by local workers.</p>
+                </div>
+                <a class="link-action" href="{% url 'job-list' %}">See all services &rarr;</a>
+            </div>
+            <div class="svc-grid">
+                {% for job in latest_jobs %}
+                    {% include "partials/job_card.html" with job=job %}
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if not user.is_authenticated %}
+
+        <section class="section section-band">
             <div class="container">
                 <div class="section-head"><h2>How it works</h2></div>
                 <div class="grid grid-3">
                     <div class="step">
                         <span class="step-num">1</span>
-                        <div><h3>Find a service</h3><p>Search or browse and compare prices and locations.</p></div>
+                        <div><h3>Find a service</h3><p>Search or browse and compare prices, pictures and locations.</p></div>
                     </div>
                     <div class="step">
                         <span class="step-num">2</span>
@@ -138,12 +178,20 @@
 
         <section class="section">
             <div class="container">
-                <div class="cta-band">
-                    <h2>Ready to get started?</h2>
-                    <p>Create a free account as a customer or as a worker.</p>
+                <div class="worker-band">
+                    <div>
+                        <span class="hero-eyebrow"><span class="odd-dot"></span>For workers</span>
+                        <h2>Got a skill? Get booked.</h2>
+                        <p>Post your service with a picture and a price. Customers near you can find it and book it.</p>
+                        <ul class="tick-list">
+                            <li><svg class="icon"><use href="#i-check"></use></svg>Free to join</li>
+                            <li><svg class="icon"><use href="#i-check"></use></svg>You set the price</li>
+                            <li><svg class="icon"><use href="#i-check"></use></svg>See who booked you</li>
+                        </ul>
+                    </div>
                     <div class="hero-actions">
-                        <a class="btn btn-lg" style="background:#fff;color:var(--color-ink);border-color:#fff" href="{% url 'signup' %}">Create account</a>
-                        <a class="btn btn-lg btn-outline" style="color:#fff;border-color:rgba(255,255,255,.6)" href="{% url 'login' %}">Login</a>
+                        <a class="btn btn-lg btn-light" href="{% url 'signup' %}">Create account</a>
+                        <a class="btn btn-lg btn-outline-light" href="{% url 'login' %}">Log in</a>
                     </div>
                 </div>
             </div>

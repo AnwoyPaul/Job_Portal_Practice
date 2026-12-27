@@ -1,32 +1,86 @@
 {% extends "base.html" %}
 
-{% block title %}Browse services | ShebaGo{% endblock %}
+{% block title %}Browse services | ODDjobBD{% endblock %}
 
 {% block content %}
 
-{% include "partials/page_header.html" with title="Available services" subtitle="Compare local workers and book the one you like." %}
+<section class="browse-head">
+    <div class="container">
+        <div class="breadcrumb"><a href="{% url 'home' %}">Home</a> / Services</div>
+        <h1>
+            {% if request.GET.category %}
+                {% for c in nav_categories %}{% if c.slug == request.GET.category %}{{ c.name }}{% endif %}{% endfor %}
+            {% elif request.GET.q %}
+                Results for &ldquo;{{ request.GET.q }}&rdquo;
+            {% else %}
+                Browse services
+            {% endif %}
+        </h1>
+        <p>Compare local workers and book the one you like.</p>
+    </div>
+</section>
 
 <section class="section-tight">
-    <div class="container">
+    <div class="container browse-layout">
 
-        <div class="list-toolbar">
-            <span class="result-count">{{ all_jobs|length }} service{{ all_jobs|length|pluralize }} found</span>
-            {% if user.role == 'worker' %}
-                <a class="btn btn-sm" href="{% url 'job-create' %}">
-                    <svg class="icon"><use href="#i-plus"></use></svg>Post a service
+        <!-- ===== left: categories ===== -->
+        <aside class="side-cats" aria-label="Categories">
+            <h2>Categories</h2>
+            <a class="side-cat{% if not request.GET.category %} is-active{% endif %}" href="{% url 'job-list' %}">
+                <span>All services</span>
+            </a>
+            {% for c in nav_categories %}
+                <a class="side-cat{% if request.GET.category == c.slug %} is-active{% endif %}" href="{% url 'job-list' %}?category={{ c.slug }}">
+                    <span>{{ c.name }}</span>
+                    <span class="count">{{ c.job_count }}</span>
                 </a>
-            {% endif %}
-        </div>
+            {% endfor %}
+        </aside>
 
-        {% if all_jobs %}
-            <div class="grid grid-auto">
-                {% for job in all_jobs %}
-                    {% include "partials/job_card.html" with job=job %}
-                {% endfor %}
+        <!-- ===== right: search, sort and results ===== -->
+        <div class="browse-main">
+
+            <form class="filter-bar" method="GET" action="{% url 'job-list' %}" role="search">
+                <label class="filter-search">
+                    <svg class="icon"><use href="#i-search"></use></svg>
+                    <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search this list" aria-label="Search services">
+                </label>
+
+                {% if request.GET.category %}<input type="hidden" name="category" value="{{ request.GET.category }}">{% endif %}
+
+                <label class="filter-sort">
+                    <span class="sr-only">Sort by</span>
+                    <select name="sort" data-autosubmit aria-label="Sort by">
+                        <option value="">Newest first</option>
+                        <option value="low"{% if request.GET.sort == 'low' %} selected{% endif %}>Price: low to high</option>
+                        <option value="high"{% if request.GET.sort == 'high' %} selected{% endif %}>Price: high to low</option>
+                    </select>
+                </label>
+
+                <button type="submit" class="btn btn-sm">Search</button>
+            </form>
+
+            <div class="list-toolbar">
+                <span class="result-count">{{ all_jobs|length }} service{{ all_jobs|length|pluralize }} found</span>
+                {% if request.GET.q or request.GET.category %}
+                    <a class="link-action" href="{% url 'job-list' %}">Clear filters</a>
+                {% endif %}
+                {% if user.role == 'worker' %}
+                    <a class="btn btn-sm" href="{% url 'job-create' %}">
+                        <svg class="icon"><use href="#i-plus"></use></svg>Post a service
+                    </a>
+                {% endif %}
             </div>
-        {% else %}
-            <div class="card empty-state">
-                <svg class="icon"><use href="#i-box"></use></svg>
+
+            {% if all_jobs %}
+                <div class="svc-grid">
+                    {% for job in all_jobs %}
+                        {% include "partials/job_card.html" with job=job %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="card empty-state">
+                    <svg class="icon"><use href="#i-box"></use></svg>
                     {% if request.GET.q or request.GET.category %}
                         <h3>No services match your search</h3>
                         <p>Try another word, or <a href="{% url 'job-list' %}">see all services</a>.</p>
@@ -34,9 +88,10 @@
                         <h3>No services available yet</h3>
                         <p>Check back soon, or post one if you are a worker.</p>
                     {% endif %}
-            </div>
-        {% endif %}
+                </div>
+            {% endif %}
 
+        </div>
     </div>
 </section>
 

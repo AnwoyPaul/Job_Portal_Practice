@@ -8,7 +8,7 @@ class CoreConfig(AppConfig):
 
 # Tells Django to use OUR admin site (core/admin_site.py) instead of the default one.
 # default = False: this class is used only because settings.py names it on purpose.
-class ShebaGoAdminConfig(admin_apps.AdminConfig):
+class ODDJobBDAdminConfig(admin_apps.AdminConfig):
     default = False
-    default_site = 'core.admin_site.ShebaGoAdminSite'
+    default_site = 'core.admin_site.ODDJobBDAdminSite'
     

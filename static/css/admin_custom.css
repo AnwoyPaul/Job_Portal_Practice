@@ -1,12 +1,12 @@
-/* ShebaGo admin theme.
+/* ODDJobBD admin theme.
    Django's admin reads colours from CSS variables, so most of the look
    is changed by overriding the variables below. */
 
 html[data-theme="light"],
 html[data-theme="dark"],
 :root {
-    --primary: #0e9f7e;            /* ShebaGo green */
-    --secondary: #0f2742;          /* ShebaGo navy */
+    --primary: #0e9f7e;            /* ODDJobBD green */
+    --secondary: #0f2742;          /* ODDJobBD navy */
     --accent: #ffb020;
     --body-fg: #1f2d3d;
     --body-bg: #ffffff;

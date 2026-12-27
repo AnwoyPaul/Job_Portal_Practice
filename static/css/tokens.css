@@ -2,22 +2,26 @@
    tokens.css  -  the ONLY place where colours, sizes and
    fonts are defined. Change a value here and the whole
    site changes.
+
+   ODDjobBD palette: deep navy ink, Bangladesh green, and one
+   red "odd dot" (the red of the flag) used only for small accents.
 ========================================================= */
 :root {
     /* brand */
-    --color-primary:        #0e9f7e;
-    --color-primary-dark:   #0b7d63;
-    --color-primary-soft:   #e3f6f0;
-    --color-ink:            #0f2742;   /* headings, dark surfaces */
-    --color-ink-soft:       #1c3d63;
-    --color-accent:         #ffb020;
+    --color-primary:        #00875a;
+    --color-primary-dark:   #006c48;
+    --color-primary-soft:   #e0f5ec;
+    --color-ink:            #0c1b2e;   /* headings, dark surfaces */
+    --color-ink-soft:       #1b3350;
+    --color-accent:         #f4a300;   /* stars, highlights */
+    --color-odd:            #e8334a;   /* the red dot in the logo */
 
     /* neutral */
-    --color-text:           #26364a;
-    --color-muted:          #66768a;
-    --color-border:         #dde3ea;
+    --color-text:           #2a3a4e;
+    --color-muted:          #65768a;
+    --color-border:         #e0e6ed;
     --color-surface:        #ffffff;
-    --color-bg:             #f4f7fa;
+    --color-bg:             #f5f7fa;
 
     /* status */
     --color-success:        #12805c;
@@ -29,15 +33,16 @@
     --color-info:           #1b66c9;
     --color-info-bg:        #e8f1fd;
 
-    /* type */
-    --font-body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* type: Sora for headings, Inter for text (loaded in base.html, system fonts are the fallback) */
+    --font-body: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-display: "Sora", "Inter", "Segoe UI", system-ui, sans-serif;
     --text-xs: 0.8125rem;
     --text-sm: 0.9375rem;
     --text-md: 1rem;
     --text-lg: 1.25rem;
-    --text-xl: 1.625rem;
+    --text-xl: 1.7rem;
     --text-2xl: 2.25rem;
-    --text-hero: clamp(2rem, 5vw, 3.25rem);
+    --text-hero: clamp(2.2rem, 5vw, 3.6rem);
 
     /* spacing scale */
     --space-1: 0.25rem;
@@ -54,11 +59,11 @@
     --radius-md: 12px;
     --radius-lg: 18px;
     --radius-pill: 999px;
-    --shadow-sm: 0 1px 2px rgba(15, 39, 66, .08);
-    --shadow-md: 0 6px 20px rgba(15, 39, 66, .10);
-    --shadow-lg: 0 14px 40px rgba(15, 39, 66, .16);
+    --shadow-sm: 0 1px 2px rgba(12, 27, 46, .08);
+    --shadow-md: 0 8px 24px rgba(12, 27, 46, .10);
+    --shadow-lg: 0 16px 44px rgba(12, 27, 46, .18);
 
     /* layout */
-    --container: 1180px;
+    --container: 1240px;
     --header-height: 68px;
 }

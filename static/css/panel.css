@@ -1,4 +1,4 @@
-/* ShebaGo colours on top of AdminLTE. Loaded after adminlte.css, so these win. */
+/* ODDJobBD colours on top of AdminLTE. Loaded after adminlte.css, so these win. */
 :root,
 [data-bs-theme="light"], [data-bs-theme="dark"] {
     --bs-primary: #0e9f7e;

@@ -2,10 +2,10 @@ from django.contrib import admin
 from django.urls import reverse
 
 
-class ShebaGoAdminSite(admin.AdminSite):
+class ODDJobBDAdminSite(admin.AdminSite):
 
-    site_header = 'ShebaGo Admin'      # text in the top bar
-    site_title = 'ShebaGo Admin'       # text in the browser tab
+    site_header = 'ODDJobBD Admin'      # text in the top bar
+    site_title = 'ODDJobBD Admin'       # text in the browser tab
     index_title = 'Dashboard'          # title of the front page
 
     # index() builds the front page. We add our numbers to its context.

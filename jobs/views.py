@@ -11,6 +11,13 @@ from django.db.models import Q, Sum
 
 
 
+# ?sort=low / ?sort=high on the browse page (anything else = newest first)
+SORT_CHOICES = {
+    'low': 'salary',
+    'high': '-salary',
+}
+
+
 class JobListView(ListView):
 
     model = Job
@@ -19,7 +26,7 @@ class JobListView(ListView):
 
     def get_queryset(self):
 
-        jobs = Job.objects.prefetch_related('categories')
+        jobs = Job.objects.select_related('posted_by').prefetch_related('categories')
 
         # Search
         q = self.request.GET.get('q', '').strip()
@@ -40,6 +47,12 @@ class JobListView(ListView):
             jobs = jobs.filter(
                 categories__slug=category
             ).distinct()
+
+        # Sort (price low to high, high to low). Default stays newest first.
+        sort = self.request.GET.get('sort', '')
+
+        if sort in SORT_CHOICES:
+            jobs = jobs.order_by(SORT_CHOICES[sort], '-id')
 
         return jobs
     
@@ -62,6 +75,14 @@ class JobDetailsView(DetailView):
             ).first()
         else:
             context['my_application'] = None
+
+        # other services that share a category with this one (shown on the left)
+        context['similar_jobs'] = (
+            Job.objects
+            .filter(categories__in=self.object.categories.all())
+            .exclude(pk=self.object.pk)
+            .distinct()[:6]
+        )
         return context
 
 # Worker can create and update information
@@ -356,3 +377,4 @@ class JobDeleteView(LoginRequiredMixin, DeleteView):
 
     def get_queryset(self):
         return Job.objects.filter(posted_by=self.request.user)
+    

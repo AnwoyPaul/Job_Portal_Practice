@@ -1,9 +1,12 @@
-<!-- Category strip under the header. Links come from the Category table (admin adds them). -->
-<nav class="category-strip" aria-label="Service categories">
-    <div class="container">
-        <a href="{% url 'job-list' %}" class="category-link{% if request.resolver_match.url_name == 'job-list' and not request.GET.category %} is-active{% endif %}">All Services</a>
-        {% for c in nav_categories %}
-        <a href="{% url 'job-list' %}?category={{ c.slug }}" class="category-link{% if request.GET.category == c.slug %} is-active{% endif %}">{{ c.name }}</a>
-        {% endfor %}
-    </div>
-</nav>
+<!-- Category list (header dropdown). Links come from the Category table, the admin adds them. -->
+<a class="cat-item" href="{% url 'job-list' %}">
+    <span class="cat-ico"><svg class="icon"><use href="#i-list"></use></svg></span>
+    <span>All services</span>
+</a>
+{% for c in nav_categories %}
+    {% cycle 'i-home' 'i-bolt' 'i-wrench' 'i-plug' 'i-truck' 'i-sparkle' as cat_icon silent %}
+    <a class="cat-item{% if request.GET.category == c.slug %} is-active{% endif %}" href="{% url 'job-list' %}?category={{ c.slug }}">
+        <span class="cat-ico"><svg class="icon"><use href="#{{ cat_icon }}"></use></svg></span>
+        <span>{{ c.name }}</span>
+    </a>
+{% endfor %}

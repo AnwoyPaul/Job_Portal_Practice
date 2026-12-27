@@ -4,15 +4,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0f2742">
+    <meta name="theme-color" content="#0c1b2e">
 
-    <title>{% block title %}ShebaGo{% endblock %}</title>
+    <title>{% block title %}ODDjobBD{% endblock %}</title>
 
-    <!-- design system: tokens -> base -> components -> pages -->
+    <!-- fonts (Sora for headings, Inter for text). Offline? The system fonts take over. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap">
+
+    <!-- design system: tokens -> base -> components -> pages -> odd (ODDjobBD theme, always last) -->
     <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/components.css' %}">
     <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+    <link rel="stylesheet" href="{% static 'css/odd.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
 
@@ -24,9 +30,8 @@
     <header class="site-header">
         <div class="container nav-inner">
 
-            <a class="brand" href="{% url 'home' %}">
-                <span class="brand-mark"><svg class="icon"><use href="#i-wrench"></use></svg></span>
-                <span>Sheba<em>Go</em></span>
+            <a class="brand" href="{% url 'home' %}" aria-label="ODDjobBD home">
+                {% include "partials/brand.html" %}
             </a>
 
             <button type="button" class="nav-toggle" aria-label="Open menu" aria-expanded="false">
@@ -39,12 +44,21 @@
             </form>
 
             <nav class="nav-links" aria-label="Main">
+
+                <!-- Categories dropdown -->
+                <details class="cat-menu">
+                    <summary class="nav-link">Categories</summary>
+                    <div class="cat-panel">
+                        {% include "partials/navigation.html" %}
+                    </div>
+                </details>
+
                 <a class="nav-link" href="{% url 'job-list' %}">Browse services</a>
 
                 {% if user.is_authenticated %}
 
                     {% if user.role == 'worker' %}
-                        <a class="nav-link" href="{% url 'job-create' %}">
+                        <a class="btn btn-sm nav-cta" href="{% url 'job-create' %}">
                             <svg class="icon"><use href="#i-plus"></use></svg>Post a service
                         </a>
                     {% endif %}
@@ -97,17 +111,13 @@
 
                 {% else %}
                     <a class="nav-link" href="{% url 'login' %}">Log in</a>
-                    <a class="btn btn-sm" href="{% url 'signup' %}">Sign up</a>
+                    <a class="btn btn-sm nav-cta" href="{% url 'signup' %}">Sign up</a>
                 {% endif %}
             </nav>
 
         </div>
     </header>
     
-
-    <!-- CATEGORY STRIP -->
-    {% include "partials/navigation.html" %}
-
 
     <!-- PAGE CONTENT -->
     <main>
@@ -128,17 +138,20 @@
 
 
     <footer class="site-footer">
-        <div class="container footer-inner">
-            <div>
-                <a class="brand" href="{% url 'home' %}">
-                    <span class="brand-mark"><svg class="icon"><use href="#i-wrench"></use></svg></span>
-                    <span>Sheba<em>Go</em></span>
-                </a>
-                <p class="mt-2 text-small" style="max-width:280px">Find trusted local workers for the jobs around your home.</p>
+        <div class="container footer-grid">
+            <div class="footer-about">
+                <a class="brand" href="{% url 'home' %}">{% include "partials/brand.html" %}</a>
+                <p>Find trusted local workers for the odd jobs around your home, and book them in minutes.</p>
             </div>
             <div>
                 <h4>Explore</h4>
                 <a href="{% url 'job-list' %}">Browse services</a>
+                {% for c in nav_categories|slice:":4" %}
+                    <a href="{% url 'job-list' %}?category={{ c.slug }}">{{ c.name }}</a>
+                {% endfor %}
+            </div>
+            <div>
+                <h4>For customers</h4>
                 {% if user.is_authenticated %}
                     {% if user.role == 'customer' or user.role == 'worker' %}
                     <a href="{% url 'cart' %}">My cart</a>
@@ -149,9 +162,21 @@
                     <a href="{% url 'login' %}">Log in</a>
                 {% endif %}
             </div>
+            <div>
+                <h4>For workers</h4>
+                {% if user.is_authenticated and user.role == 'worker' %}
+                    <a href="{% url 'job-create' %}">Post a service</a>
+                    <a href="{% url 'myjobs' %}">My posted jobs</a>
+                {% else %}
+                    <a href="{% url 'signup' %}">Become a worker</a>
+                {% endif %}
+            </div>
         </div>
         <div class="footer-bottom">
-            <div class="container">ShebaGo | All Rights Reserved</div>
+            <div class="container footer-bottom-row">
+                <span>&copy; {% now "Y" %} ODDjobBD. All rights reserved.</span>
+                <span>Made in Bangladesh</span>
+            </div>
         </div>
     </footer>
 

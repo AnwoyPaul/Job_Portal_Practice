@@ -43,7 +43,7 @@ AUTH_USER_MODEL='accounts.CustomUser'
 # Application definition
 
 INSTALLED_APPS = [
-    'core.apps.ShebaGoAdminConfig', 
+    'core.apps.ODDJobBDAdminConfig', 
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',

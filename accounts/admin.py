@@ -52,7 +52,7 @@ class CustomUserAdmin(UserAdmin):
 
     # ---------- the forms (Create / Update) ----------
     fieldsets = UserAdmin.fieldsets + (
-        ('ShebaGo', {'fields': ('role', 'suspension_reason')}),
+        ('ODDJobBD', {'fields': ('role', 'suspension_reason')}),
     )
     add_fieldsets = (
         (None, {

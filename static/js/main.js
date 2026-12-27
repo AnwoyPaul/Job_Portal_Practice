@@ -10,8 +10,9 @@
         });
     }
 
-    // close the profile dropdown when the user clicks elsewhere or presses Escape
-    var menus = document.querySelectorAll('.profile-dropdown');
+    // close every dropdown (profile menu, header categories, details-page category box)
+    // when the user clicks elsewhere or presses Escape
+    var menus = document.querySelectorAll('.profile-dropdown, .cat-menu, .cat-drop');
     document.addEventListener('click', function (e) {
         menus.forEach(function (menu) {
             if (!menu.contains(e.target)) { menu.removeAttribute('open'); }
@@ -21,6 +22,11 @@
         if (e.key === 'Escape') {
             menus.forEach(function (menu) { menu.removeAttribute('open'); });
         }
+    });
+
+    // a <select data-autosubmit> sends its form as soon as the choice changes
+    document.querySelectorAll('[data-autosubmit]').forEach(function (select) {
+        select.addEventListener('change', function () { select.form.submit(); });
     });
 
     // dismiss buttons on flash messages

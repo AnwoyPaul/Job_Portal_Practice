@@ -85,3 +85,61 @@ class CategoryTests(TestCase):
             self.client.login(username=name, password=PW)
             self.assertEqual(self.client.get('/admin/jobs/category/add/').status_code, 302)
             self.client.logout()
+
+
+class OddJobPagesTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.worker = User.objects.create_user('w1', password='pw12345!', role='worker')
+        cls.plumbing = Category.objects.create(name='Plumbing X', slug='plumbing-x')
+        cls.electric = Category.objects.create(name='Electrical X', slug='electrical-x')
+
+        def make(title, price, category):
+            job = Job.objects.create(
+                title=title, description='d', location='Dhaka',
+                salary=price, posted_by=cls.worker,
+            )
+            job.categories.add(category)
+            return job
+
+        cls.tap = make('Tap fix', 300, cls.plumbing)
+        cls.pipe = make('Pipe repair', 100, cls.plumbing)
+        cls.wire = make('Wiring', 200, cls.electric)
+
+    def test_home_page_shows_new_name_and_latest_services(self):
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, 'ODDjob')
+        self.assertContains(response, 'Tap fix')
+        self.assertNotContains(response, 'ShebaGo')
+
+    def test_browse_sorts_by_price(self):
+        response = self.client.get(reverse('job-list'), {'sort': 'low'})
+        self.assertEqual([j.title for j in response.context['all_jobs']],
+                         ['Pipe repair', 'Wiring', 'Tap fix'])
+        response = self.client.get(reverse('job-list'), {'sort': 'high'})
+        self.assertEqual(response.context['all_jobs'][0].title, 'Tap fix')
+
+    def test_unknown_sort_is_ignored(self):
+        response = self.client.get(reverse('job-list'), {'sort': 'nonsense'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['all_jobs']), 3)
+
+    def test_sidebar_shows_category_counts(self):
+        response = self.client.get(reverse('job-list'))
+        counts = {c.slug: c.job_count for c in response.context['nav_categories']}
+        self.assertEqual(counts['plumbing-x'], 2)
+        self.assertEqual(counts['electrical-x'], 1)
+
+    def test_details_page_lists_similar_services_only(self):
+        response = self.client.get(reverse('job-details', args=[self.tap.pk]))
+        similar = list(response.context['similar_jobs'])
+        self.assertEqual(similar, [self.pipe])          # same category, not itself, not wiring
+        self.assertContains(response, 'Similar services')
+
+    def test_details_page_category_dropdown_lists_every_category(self):
+        response = self.client.get(reverse('job-details', args=[self.tap.pk]))
+        self.assertContains(response, 'Electrical X')
+        self.assertContains(response, '?category=electrical-x')
+        

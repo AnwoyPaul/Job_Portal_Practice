@@ -1,34 +1,23 @@
 {% comment %} Reusable service card. Use: include "partials/job_card.html" with job=job {% endcomment %}
-<article class="card card-hover job-card">
-    <div class="job-card-top">
-        <span class="avatar" aria-hidden="true">{{ job.title|slice:":1"|upper }}</span>
-        <div>
-            <h3><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
-            {% if job.c_name %}<span class="text-muted text-small">{{ job.c_name }}</span>{% endif %}
-        </div>
+<article class="svc-card">
+    <div class="svc-photo">
+        {% include "partials/job_photo.html" with job=job size="tile" %}
+        {% with first=job.categories.all.first %}
+            {% if first %}<span class="svc-chip">{{ first.name }}</span>{% endif %}
+        {% endwith %}
     </div>
-    
-<div class="job-meta">
 
-    {% for category in job.categories.all %}
-        <span class="badge badge-primary">
-            {{ category.name }}
-        </span>
-    {% empty %}
-        <span class="text-muted">Uncategorized</span>
-    {% endfor %}
+    <div class="svc-body">
+        <h3><a class="svc-link" href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
 
-    <span>
-        <svg class="icon">
-            <use href="#i-pin"></use>
-        </svg>
-        {{ job.location }}
-    </span>
+        <p class="svc-place"><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</p>
 
-</div>
-
-    <div class="job-card-foot">
-        <span class="price"><small>From </small>{{ job.salary }}</span>
-        <a class="btn btn-sm btn-outline" href="{% url 'job-details' job.pk %}">View</a>
+        <div class="svc-foot">
+            <span class="svc-by">
+                <span class="avatar sm" aria-hidden="true">{{ job.posted_by.username|slice:":1"|upper }}</span>
+                {{ job.posted_by.username }}
+            </span>
+            <span class="price"><small>From </small>&#2547;{{ job.salary|floatformat:"-2" }}</span>
+        </div>
     </div>
 </article>

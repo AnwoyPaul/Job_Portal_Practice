@@ -1,4 +1,4 @@
-/* ShebaGo panel: small helpers. AdminLTE's own js is in adminlte.js. */
+/* ODDJobBD panel: small helpers. AdminLTE's own js is in adminlte.js. */
 document.addEventListener('DOMContentLoaded', function () {
 
     // 1. custom scrollbar for the left menu (not on phones)

@@ -1,5 +1,6 @@
 from django.views.generic import TemplateView
 from accounts.models import Profile
+from jobs.models import Job
 
 
 class HomeView(TemplateView):
@@ -12,6 +13,9 @@ class HomeView(TemplateView):
 
         user = self.request.user
 
+        # newest services, shown on the home page
+        context['latest_jobs'] = Job.objects.select_related('posted_by').prefetch_related('categories')[:6]
+
         if user.is_authenticated:
             try:
                 context['profile'] = user.profile
@@ -19,3 +23,4 @@ class HomeView(TemplateView):
                 context['profile'] = None
 
         return context
+    
