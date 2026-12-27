@@ -18,6 +18,7 @@ class JobForm(forms.ModelForm):
         fields = [
             'title',
             'categories',
+            'image',
             'c_name',
             'location',
             'salary',
@@ -27,6 +28,7 @@ class JobForm(forms.ModelForm):
         labels = {
             'title': 'Service Title',
             'categories': 'Select Categories',
+            'image': 'Service picture (JPEG, PNG or WebP)',
             'c_name': 'Company Name (if any)',
             'location': 'Service Location',
             'salary': 'Price',
@@ -36,6 +38,8 @@ class JobForm(forms.ModelForm):
         widgets = {
             # tick boxes: no Ctrl-click needed, works on phones
             'categories': forms.CheckboxSelectMultiple(attrs={'class': 'check-list'}),
+            # FileInput (not the default ClearableFileInput): no "Currently: ... Clear" clutter
+            'image': forms.FileInput(attrs={'accept': 'image/jpeg,image/png,image/webp'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -47,6 +51,27 @@ class JobForm(forms.ModelForm):
 
         self.fields['categories'].required = True
         self.fields['categories'].help_text = 'Tick one or more categories.'
+        self.fields['image'].help_text = 'Optional. A clear photo of your work gets more bookings. Up to 5 MB.'
+
+    def clean_image(self):
+
+        picture = self.cleaned_data.get('image')
+
+        # check only a file chosen just now; on "update" without a new file
+        # Django hands back the old picture, which was checked when it was uploaded
+        if 'image' in self.files:
+
+            if picture.size > 5 * 1024 * 1024:
+                raise forms.ValidationError(
+                    'The picture must be 5 MB or smaller.'
+                )
+
+            if picture.image.format not in {'JPEG', 'PNG', 'WEBP'}:
+                raise forms.ValidationError(
+                    'Choose a JPEG, PNG or WebP picture.'
+                )
+
+        return picture
 
 
 
@@ -169,3 +194,4 @@ class DeliveryAddressForm(forms.ModelForm):
                 raise forms.ValidationError('The pin must be inside Bangladesh.')
 
         return cleaned    
+    

@@ -427,3 +427,21 @@
 @media (max-width: 640px) { .form-row { grid-template-columns: 1fr; } }
 
 .site-footer a.brand { display: inline-flex; padding: 0; font-size: 1.45rem; }
+
+/* ---------- service pictures ---------- */
+.job-photo { display: block; width: 100%; max-width: none; object-fit: cover; background: var(--color-primary-soft); }
+.job-photo[hidden] { display: none; }
+.job-photo-empty { display: grid; place-items: center; font-weight: 800; color: var(--color-primary-dark); font-size: 2.5rem; }
+
+/* grid card: the picture sits at the top and touches the card edges */
+.job-card-photo { display: block; overflow: hidden; margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.job-photo.tile { aspect-ratio: 16 / 10; transition: transform .25s; }
+.card-hover:hover .job-photo.tile { transform: scale(1.03); }
+
+/* detail page and the post / update form */
+.job-photo.wide { aspect-ratio: 16 / 9; max-height: 420px; border-radius: var(--radius-md); margin-bottom: var(--space-4); }
+.field .job-photo.wide { margin-top: var(--space-3); margin-bottom: 0; }   /* the preview under the file box */
+
+/* small square in cart, taken services, my jobs and booking */
+.job-photo.thumb { width: 72px; height: 72px; aspect-ratio: 1; flex: none; border-radius: var(--radius-md); font-size: 1.5rem; }
+.cart-item-main { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }

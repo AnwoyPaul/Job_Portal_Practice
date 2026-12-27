@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.db.models import Count
+from django.utils.html import format_html
 
 from .models import Application, Category, DeliveryAddress, Job, Userinfo
 
@@ -23,6 +24,7 @@ class CategoryAdmin(admin.ModelAdmin):
 class JobAdmin(admin.ModelAdmin):
 
     list_display = [
+        'picture',
         'title',
         'category_list',
         'c_name',
@@ -34,10 +36,22 @@ class JobAdmin(admin.ModelAdmin):
     search_fields = ['title', 'c_name', 'posted_by__username']
     list_filter = ['categories', 'location']
     filter_horizontal = ['categories']                 # two-box picker for many categories
+    list_display_links = ['picture', 'title']          # click the picture or the title to open the job
+    readonly_fields = ['picture']                      # also shown on the edit page, under the file box
 
     def get_queryset(self, request):
         # load all categories in one extra query, not one query per job
         return super().get_queryset(request).prefetch_related('categories')
+
+    @admin.display(description='Picture')
+    def picture(self, obj):
+        # format_html escapes the address, so a strange file name cannot break the page
+        if obj.image:
+            return format_html(
+                '<img src="{}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:6px">',
+                obj.image.url,
+            )
+        return '-'
 
     @admin.display(description='Categories')
     def category_list(self, obj):

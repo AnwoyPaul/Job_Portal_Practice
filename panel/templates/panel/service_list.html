@@ -24,10 +24,17 @@
     </div>
     <div class="card-body p-0 table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead><tr><th>Service</th><th>Posted by</th><th>Categories</th><th>Location</th><th>Price</th><th>Date</th><th class="text-end">Actions</th></tr></thead>
+            <thead><tr><th style="width:64px"></th><th>Service</th><th>Posted by</th><th>Categories</th><th>Location</th><th>Price</th><th>Date</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
             {% for s in services %}
                 <tr>
+                    <td>
+                        {% if s.image %}
+                            <img src="{{ s.image.url }}" alt="" width="48" height="48" class="rounded object-fit-cover">
+                        {% else %}
+                            <span class="d-inline-flex align-items-center justify-content-center rounded bg-body-secondary text-secondary fw-bold" style="width:48px;height:48px">{{ s.title|slice:":1"|upper }}</span>
+                        {% endif %}
+                    </td>
                     <td><a href="{% url 'panel:service_detail' s.pk %}" class="fw-semibold text-decoration-none">{{ s.title }}</a></td>
                     <td><a href="{% url 'panel:user_detail' s.posted_by.pk %}" class="text-decoration-none">@{{ s.posted_by.username }}</a></td>
                     <td>{% for c in s.categories.all %}<span class="badge text-bg-secondary me-1">{{ c.name }}</span>{% endfor %}</td>
@@ -41,7 +48,7 @@
                     </td>
                 </tr>
             {% empty %}
-                <tr><td colspan="7" class="text-center text-secondary py-4">No services match.</td></tr>
+                <tr><td colspan="8" class="text-center text-secondary py-4">No services match.</td></tr>
             {% endfor %}
             </tbody>
         </table>

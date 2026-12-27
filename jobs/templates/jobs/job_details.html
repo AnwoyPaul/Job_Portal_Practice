@@ -23,6 +23,7 @@
 
             <!-- ===== main column ===== -->
             <article class="card detail-main">
+                {% if job.image %}{% include "partials/job_photo.html" with job=job size="wide" %}{% endif %}
                 <h1>{{ job.title }}</h1>
 
                 <div class="job-meta">

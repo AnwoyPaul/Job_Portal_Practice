@@ -10,7 +10,7 @@
             <h1>{% if object %}Update Job{% else %}Post a New Job{% endif %}</h1>
             <p class="form-subtitle">{% if object %}Change the details of your service.{% else %}Describe the service you offer and set a price.{% endif %}</p>
 
-            <form method="POST" class="data-form">
+            <form method="POST" enctype="multipart/form-data" class="data-form"{% if object.image %} data-current-image="{{ object.image.url }}"{% endif %}>
                 {% csrf_token %}
 
                 {% include "partials/form_body.html" %}
@@ -24,4 +24,29 @@
 
     </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // under the file box: the picture now saved (when updating) or the one just chosen
+    const input = document.getElementById('id_image');
+    if (input) {
+        const current = input.form.dataset.currentImage || '';
+        const preview = document.createElement('img');
+        preview.className = 'job-photo wide';
+        preview.alt = 'Service picture preview';
+        input.closest('.field').appendChild(preview);
+
+        function show(src) {
+            preview.hidden = !src;
+            if (src) { preview.src = src; }
+        }
+        show(current);
+
+        input.addEventListener('change', function () {
+            const file = input.files[0];
+            show(file ? URL.createObjectURL(file) : current);
+        });
+    }
+</script>
 {% endblock %}

@@ -39,10 +39,15 @@
 
                 <div class="card">
                     <h2>Service</h2>
-                    <h3 class="mb-0"><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
-                    <div class="job-meta mt-2">
-                        <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
-                        <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ job.salary }}</span>
+                    <div class="cart-item-main">
+                        {% include "partials/job_photo.html" with job=job size="thumb" %}
+                        <div>
+                            <h3 class="mb-0"><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
+                            <div class="job-meta mt-2">
+                                <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
+                                <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ job.salary }}</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

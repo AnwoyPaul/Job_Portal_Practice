@@ -1,6 +1,11 @@
+import io
+import tempfile
+
+from PIL import Image
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from core.models import AuditLog
@@ -186,6 +191,22 @@ class ModuleTests(PanelBase):
         self.assertNotContains(self.client.get(url, {'q': 'nothing-like-this'}), 'Fix tap')
         self.assertContains(self.client.get(url, {'category': 'plumbing'}), 'Fix tap')
 
+    @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+    def test_staff_adds_a_service_picture_and_it_shows_in_the_panel(self):
+        buffer = io.BytesIO()
+        Image.new('RGB', (40, 30), 'steelblue').save(buffer, 'PNG')
+        picture = SimpleUploadedFile('tap.png', buffer.getvalue(), content_type='image/png')
+        self.client.force_login(self.staff)
+        edit = reverse('panel:service_edit', args=[self.job.pk])
+        self.assertContains(self.client.get(edit), 'enctype="multipart/form-data"')
+        data = {'title': 'Fix tap', 'categories': [self.cat.pk], 'c_name': 'Self', 'location': 'Dhaka',
+                'salary': '500', 'description': 'd', 'image': picture}
+        self.assertEqual(self.client.post(edit, data).status_code, 302)
+        self.job.refresh_from_db()
+        self.assertTrue(self.job.image.name.startswith('service_pictures/'))
+        self.assertContains(self.client.get(reverse('panel:service_list')), self.job.image.url)
+        self.assertContains(self.client.get(reverse('panel:service_detail', args=[self.job.pk])), self.job.image.url)
+
     def test_staff_edits_and_deletes_service_and_it_is_logged(self):
         self.client.force_login(self.staff)
         edit = reverse('panel:service_edit', args=[self.job.pk])
@@ -241,4 +262,5 @@ class ModuleTests(PanelBase):
         self.assertEqual(self.client.get(reverse('panel:activity_list')).status_code, 302)   # Staff has no auditlog permission
         self.client.force_login(self.rev)
         self.assertEqual(self.client.get(reverse('panel:address_list')).status_code, 302)    # reviewer has no address permission
+
         

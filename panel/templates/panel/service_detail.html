@@ -10,6 +10,9 @@
 <div class="row">
     <div class="col-lg-6">
         <div class="card mb-4">
+            {% if service.image %}
+                <img src="{{ service.image.url }}" alt="{{ service.title }}" class="card-img-top object-fit-cover" style="max-height:320px">
+            {% endif %}
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Posted by</dt><dd class="col-sm-8"><a href="{% url 'panel:user_detail' service.posted_by.pk %}">@{{ service.posted_by.username }}</a></dd>

@@ -1,0 +1,10 @@
+{% comment %}
+    The service picture, or a coloured box with the first letter when there is none.
+    Use: include "partials/job_photo.html" with job=job size="tile"
+    size = tile (grid card), wide (detail page) or thumb (small square in lists)
+{% endcomment %}
+{% if job.image %}
+    <img class="job-photo {{ size }}" src="{{ job.image.url }}" alt="{{ job.title }}" loading="lazy">
+{% else %}
+    <div class="job-photo job-photo-empty {{ size }}" aria-hidden="true">{{ job.title|slice:":1"|upper }}</div>
+{% endif %}

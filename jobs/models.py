@@ -30,6 +30,8 @@ class Job(models.Model):
     )
     c_name = models.CharField(max_length=200, blank=True, default='Self')
     description = models.TextField()
+    # the picture customers see on the card, the detail page and the cart (optional)
+    image = models.ImageField(upload_to='service_pictures/', blank=True)
     location = models.CharField(max_length=100)
     salary = models.DecimalField(max_digits=10, decimal_places=2)
     posted_by = models.ForeignKey(
@@ -128,6 +130,4 @@ class DeliveryAddress(models.Model):
 
     def __str__(self):
         return f"Address of {self.user}"    
-
-
-
+        
