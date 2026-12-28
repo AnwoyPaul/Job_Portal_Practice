@@ -5,6 +5,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import (
@@ -77,6 +78,10 @@ class DashboardView(PanelMixin, TemplateView):
         if user.has_perm('jobs.view_job'):
             cards.append({'label': 'Services', 'value': Job.objects.count(), 'url': reverse('panel:service_list'),
                           'color': 'warning', 'icon': 'briefcase-fill'})
+        if user.has_perm('jobs.view_userinfo'):
+            cards.append({'label': 'Documents to review', 'value': Userinfo.objects.filter(status='pending').count(),
+                          'url': reverse('panel:document_list') + '?status=pending', 'color': 'secondary',
+                          'icon': 'file-earmark-check'})
         if user.has_perm('jobs.view_application'):
             cards.append({'label': 'Bookings', 'value': Application.objects.filter(status='booked').count(),
                           'url': reverse('panel:booking_list') + '?status=booked', 'color': 'danger', 'icon': 'calendar-check-fill'})
@@ -485,6 +490,11 @@ class BookingStatusView(PanelMixin, View):
             booking.status = status
             booking.save(update_fields=['status'])
             log(request, 'booking.status', 'Application', booking.pk, status)
+            Notification.send(
+                booking.applicant, 'booking',
+                f'Your booking for {booking.job.title} is now: {booking.get_status_display()}.',
+                reverse('my-applications'),
+            )
             messages.success(request, f'Booking #{booking.pk} is now {booking.get_status_display()}.')
         return redirect('panel:booking_list')
 
@@ -515,7 +525,7 @@ class AddressDetailView(PanelMixin, DetailView):
     context_object_name = 'address'
 
 
-# ------------------------------------------------- worker documents (jobs.Userinfo, read only)
+# ------------------------------------------------- worker documents (jobs.Userinfo) + approve / reject
 class DocumentListView(PanelListView):
     permission_required = 'jobs.view_userinfo'
     template_name = 'panel/document_list.html'
@@ -525,8 +535,17 @@ class DocumentListView(PanelListView):
         documents = Userinfo.objects.select_related('users', 'users__profile').order_by('-id')
         if not self.request.user.is_superuser:
             documents = documents.filter(users__is_superuser=False)
+        status = self.request.GET.get('status', '')
+        if status in dict(Userinfo.STATUS_CHOICES):        # ignore a status typed by hand
+            documents = documents.filter(status=status)
         return search(documents, self.request.GET.get('q', '').strip(),
                       'firstn', 'lastn', 'users__username')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['status'] = self.request.GET.get('status', '')
+        context['statuses'] = Userinfo.STATUS_CHOICES
+        return context
 
 
 class DocumentDetailView(PanelMixin, DetailView):
@@ -539,6 +558,48 @@ class DocumentDetailView(PanelMixin, DetailView):
         if not self.request.user.is_superuser:
             documents = documents.filter(users__is_superuser=False)
         return documents
+
+
+class DocumentReviewView(PanelMixin, View):
+    """Approve or reject one worker's documents. POST only.
+    Needs the permission jobs.review_userinfo (the Skill Reviewer group has it)."""
+    permission_required = 'jobs.review_userinfo'
+
+    def post(self, request, pk):
+        documents = Userinfo.objects.select_related('users')
+        if not request.user.is_superuser:
+            documents = documents.filter(users__is_superuser=False)      # a guessed id gives 404
+        document = get_object_or_404(documents, pk=pk)
+        action = request.POST.get('action')
+        reason = request.POST.get('reason', '').strip()[:300]
+        back = redirect('panel:document_detail', pk=document.pk)
+
+        if document.users_id == request.user.pk:
+            messages.error(request, 'You cannot review your own documents.')
+            return back
+
+        if action == 'approve':
+            document.status = 'approved'
+            document.reject_reason = ''
+            note = 'Your documents are approved. You now have the Verified badge.'
+        elif action == 'reject':
+            if not reason:
+                messages.error(request, 'Write a reason, so the worker knows what to fix.')
+                return back
+            document.status = 'rejected'
+            document.reject_reason = reason
+            note = f'Your documents were rejected. Reason: {reason}'
+        else:
+            return back
+
+        document.reviewed_by = request.user
+        document.reviewed_at = timezone.now()
+        document.save(update_fields=['status', 'reject_reason', 'reviewed_by', 'reviewed_at'])
+
+        Notification.send(document.users, 'verification', note, reverse('profile'))
+        log(request, f'document.{document.status}', 'Userinfo', document.pk, reason)
+        messages.success(request, f'{document.users.username}: documents {document.status}.')
+        return back
 
 
 # ---------------------------------------------------- customer profiles (accounts.Profile)
@@ -610,4 +671,5 @@ class ActivityLogView(PanelListView):
         context['entity'] = self.request.GET.get('entity', '')
         context['entities'] = AuditLog.objects.order_by().values_list('entity', flat=True).distinct()
         return context
+
     

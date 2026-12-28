@@ -26,6 +26,11 @@ class CustomUser(AbstractUser):
     if userdata and userdata.profile_picture:
       return userdata.profile_picture.url
     return static('assets/img/default-avatar.svg')
+  @property
+  def is_verified(self):
+    # True only for a worker whose documents a Skill Reviewer approved
+    userdata = getattr(self, 'userdata', None)
+    return bool(userdata and userdata.status == 'approved')
   def __str__ (self):
     return self.username
 
@@ -55,5 +60,5 @@ class Profile(TimeStampedModel):
   )
   def __str__(self):
     return f"{self.user.username}'s Profile"
-  
 
+  

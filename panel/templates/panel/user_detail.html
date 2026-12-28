@@ -65,6 +65,12 @@
                 <tr><th style="width:35%">Name</th><td>{{ documents.firstn }} {{ documents.lastn }}</td></tr>
                 <tr><th>Age</th><td>{{ documents.age|default:"-" }}</td></tr>
                 <tr><th>Address</th><td>{{ documents.add }}</td></tr>
+                <tr><th>Verification</th><td>
+                    {% if documents.status == 'approved' %}<span class="badge text-bg-success">Approved</span>
+                    {% elif documents.status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>
+                    {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
+                    <a href="{% url 'panel:document_detail' documents.pk %}" class="ms-2">Review</a>
+                </td></tr>
                 <tr><th>NID file</th><td>
                     {% if documents.nid_document %}<a href="{{ documents.nid_document.url }}" target="_blank" rel="noopener">Open document</a>{% else %}-{% endif %}
                 </td></tr>

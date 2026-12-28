@@ -1,7 +1,8 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
+from core.models import Notification
 from django.contrib import messages
 from django.views.generic import DetailView, ListView, UpdateView, CreateView, DeleteView
 from .forms import DeliveryAddressForm, JobForm, PriceOptionFormSet, UserInfoForm
@@ -26,7 +27,7 @@ class JobListView(ListView):
 
     def get_queryset(self):
 
-        jobs = Job.objects.select_related('posted_by').prefetch_related('categories')
+        jobs = Job.objects.select_related('posted_by', 'posted_by__userdata').prefetch_related('categories')
 
         # Search
         q = self.request.GET.get('q', '').strip()
@@ -116,6 +117,14 @@ class MyProfileView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     def form_valid(self, form):
 
         form.instance.users = self.request.user
+
+        # A new NID file, or a fix after a rejection, must be checked again.
+        profile = form.instance
+        if profile.pk and (profile.status == 'rejected' or 'nid_document' in form.changed_data):
+            profile.status = 'pending'
+            profile.reject_reason = ''
+            profile.reviewed_by = None
+            profile.reviewed_at = None
 
         return super().form_valid(form)
 
@@ -338,6 +347,20 @@ def booking(request, pk):
         if action == 'book':
             app.status = 'booked'
             app.save()
+
+            # tell the worker who owns the service, and confirm to the customer
+            what = app.job.title + (f' ({app.option_label})' if app.option_label else '')
+            Notification.send(
+                app.job.posted_by, 'booking',
+                f'New booking: {request.user.username} booked {what} for ৳{app.amount.normalize():f}.',
+                reverse('job-applicants', args=[app.job.pk]),
+            )
+            Notification.send(
+                request.user, 'booking',
+                f'Your booking for {what} is confirmed.',
+                reverse('my-applications'),
+            )
+
             messages.success(request, 'Booking confirmed.')
             return redirect('my-applications')
 
@@ -438,4 +461,5 @@ class JobDeleteView(LoginRequiredMixin, DeleteView):
 
     def get_queryset(self):
         return Job.objects.filter(posted_by=self.request.user)
+
     

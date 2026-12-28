@@ -75,8 +75,10 @@ class ApplicationAdmin(admin.ModelAdmin):
 
 class UserinfoAdmin(admin.ModelAdmin):
 
-    list_display = ['users', 'firstn', 'lastn', 'age']
+    list_display = ['users', 'firstn', 'lastn', 'age', 'status']
+    list_filter = ['status']
     search_fields = ['users__username', 'firstn', 'lastn']
+    readonly_fields = ['reviewed_by', 'reviewed_at']      # filled by the panel, not typed by hand
 
 
 class DeliveryAddressAdmin(admin.ModelAdmin):

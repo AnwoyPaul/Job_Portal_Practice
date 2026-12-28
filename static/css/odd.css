@@ -310,3 +310,43 @@ h1, h2 { letter-spacing: -.02em; }
 .option-row input { accent-color: var(--color-primary); }
 .option-row:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-soft); }
 @media (max-width: 560px) { .opt-row { grid-template-columns: minmax(0, 1fr) 110px auto; } }
+/* static/css/odd.css : paste at the very END of the file */
+
+/* ---------- worker verification badge ---------- */
+.verified { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--color-primary-soft); color: var(--color-primary-dark); font-size: .72rem; font-weight: 800; line-height: 1.4; white-space: nowrap; vertical-align: middle; }
+.verified svg { flex: none; }
+.verify-note dd { color: var(--color-danger); }
+.badge-danger { background: var(--color-danger-bg); color: var(--color-danger); border-color: transparent; }
+
+/* static/css/odd.css : paste at the very END of the file */
+
+/* ---------- notification bell and page ---------- */
+.bell { position: relative; }
+.bell-count { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--color-danger); color: #fff; font-size: .68rem; font-weight: 800; line-height: 18px; text-align: center; }
+.notif-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.notif-head h1 { margin: 0; }
+.notif-card { padding: 0; overflow: hidden; }
+.notif { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); border-bottom: 1px solid var(--color-border); color: var(--color-ink); text-decoration: none; }
+.notif:last-child { border-bottom: 0; }
+.notif:hover { background: var(--color-bg); text-decoration: none; }
+.notif.is-unread { background: var(--color-primary-soft); }
+.notif-dot { flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: transparent; }
+.notif.is-unread .notif-dot { background: var(--color-primary); }
+.notif-body { display: grid; gap: 4px; min-width: 0; }
+.notif-text { overflow-wrap: anywhere; font-weight: 600; }
+.notif-meta { font-size: var(--text-sm); color: var(--color-muted); }
+.notif-empty { margin: 0; padding: var(--space-6, 2rem) var(--space-4); text-align: center; color: var(--color-muted); }
+.pager { display: flex; align-items: center; justify-content: center; gap: var(--space-3); margin-top: var(--space-4); color: var(--color-muted); }
+/* the header got one more item (the bell): keep every item on ONE line, let the search box give room */
+.nav-links .nav-link, .nav-links .nav-cta { white-space: nowrap; }
+.nav-search { flex: 1 1 160px; min-width: 120px; }
+/* between phone menu (861px) and a wide desktop there is no room for the search box: the Browse page has its own search */
+@media (min-width: 861px) and (max-width: 1060px) {
+    .nav-search { display: none; }
+    .nav-links { gap: 0; }
+}
+@media (min-width: 861px) and (max-width: 940px) {
+    .nav-links .nav-link { padding-inline: .45rem; }
+    .nav-cta { margin-left: 0; }
+    .nav-inner { gap: var(--space-3); }
+}

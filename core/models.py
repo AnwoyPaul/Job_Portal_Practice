@@ -30,6 +30,13 @@ class Notification(TimeStampedModel):# it inherit property from "TimeStampedMode
   message = models.TextField()
   link = models.TextField(blank=True)
   read_at = models.DateTimeField(null=True , blank=True)
+
+  @classmethod
+  def send(cls, user, kind, message, link=''):
+    # The ONE way to tell a user something, from any view:
+    #   Notification.send(worker, 'booking', 'New booking ...', reverse('myjobs'))
+    return cls.objects.create(user=user, type=kind, message=message, link=link)
+
   def __str__(self):
     return f"{self.user} - {self.type}"
 
@@ -51,6 +58,3 @@ class AuditLog(TimeStampedModel):
     return f"{self.actor} - {self.action}"
   
   
-
-
-

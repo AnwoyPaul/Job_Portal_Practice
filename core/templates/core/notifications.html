@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications | ODDjobBD{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container container-narrow">
+
+        <div class="notif-head">
+            <h1>Notifications</h1>
+            {% if unread_count %}
+            <form method="post" action="{% url 'notifications-read-all' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-sm">Mark all as read</button>
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="card notif-card">
+            {% for n in notifications %}
+            <a class="notif{% if not n.read_at %} is-unread{% endif %}" href="{% url 'notification-open' n.pk %}">
+                <span class="notif-dot" aria-hidden="true"></span>
+                <span class="notif-body">
+                    <span class="notif-text">{{ n.message }}</span>
+                    <span class="notif-meta"><span class="badge">{{ n.get_type_display }}</span> {{ n.created_at|timesince }} ago{% if not n.read_at %} &middot; <strong>New</strong>{% endif %}</span>
+                </span>
+            </a>
+            {% empty %}
+            <p class="notif-empty">Nothing yet. When somebody books your service, or the team checks your documents, you will see it here.</p>
+            {% endfor %}
+        </div>
+
+        {% if is_paginated %}
+        <div class="pager">
+            {% if page_obj.has_previous %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.previous_page_number }}">&larr; Newer</a>{% endif %}
+            <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}">Older &rarr;</a>{% endif %}
+        </div>
+        {% endif %}
+
+    </div>
+</section>
+{% endblock %}

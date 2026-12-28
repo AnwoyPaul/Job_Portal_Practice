@@ -69,6 +69,11 @@
                     </a>
                     {% endif %}
 
+                    <!-- Notification bell: the number comes from core.context_processors.notifications -->
+                    <a class="nav-link bell" href="{% url 'notifications' %}" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}">
+                        <svg class="icon"><use href="#i-bell"></use></svg>{% if unread_count %}<span class="bell-count">{% if unread_count > 99 %}99+{% else %}{{ unread_count }}{% endif %}</span>{% endif %}
+                    </a>
+
                     <!-- Profile dropdown -->
                     <details class="profile-dropdown">
                         <summary class="nav-link">

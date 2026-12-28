@@ -74,6 +74,7 @@
                     <span class="avatar" aria-hidden="true">{{ job.posted_by.username|slice:":1"|upper }}</span>
                     <div>
                         <strong>{{ job.posted_by.username }}</strong>
+                        {% if job.posted_by.is_verified %}{% include "partials/verified_badge.html" %}{% endif %}
                         <span class="text-muted text-small">Posted on {{ job.date_posted }}</span>
                     </div>
                 </div>

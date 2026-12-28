@@ -131,6 +131,37 @@ class Userinfo(models.Model):
         upload_to='nid_documents/'
     )
 
+    # ---- verification: a Skill Reviewer checks the NID and approves or rejects ----
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+
+    status = models.CharField(
+        max_length=10,
+        choices=STATUS_CHOICES,
+        default='pending'
+    )
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_documents'
+    )
+
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    reject_reason = models.TextField(blank=True)
+
+    class Meta:
+        # one extra permission: only people who hold it may approve / reject
+        permissions = [
+            ('review_userinfo', 'Can approve or reject worker documents'),
+        ]
+
     def __str__(self):
         return self.users.username
 

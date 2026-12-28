@@ -13,12 +13,18 @@
                     <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search">
                 </div>
             </div>
+            <div class="col-6 col-md-3">
+                <select name="status" class="form-select form-select-sm" aria-label="Status">
+                    <option value="">All statuses</option>
+                    {% for value, label in statuses %}<option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
             <div class="col-6 col-md-2 d-grid"><button type="submit" class="btn btn-sm btn-primary">Filter</button></div>
         </form>
     </div>
     <div class="card-body p-0 table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead><tr><th>Worker</th><th>Age</th><th>Address</th><th class="text-end">Actions</th></tr></thead>
+            <thead><tr><th>Worker</th><th>Age</th><th>Address</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
             {% for d in documents %}
                 <tr>
@@ -30,10 +36,15 @@
                     </td>
                     <td>{{ d.age|default:"-" }}</td>
                     <td>{{ d.add|truncatechars:50 }}</td>
+                    <td>
+                        {% if d.status == 'approved' %}<span class="badge text-bg-success">Approved</span>
+                        {% elif d.status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>
+                        {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
+                    </td>
                     <td class="text-end"><a href="{% url 'panel:document_detail' d.pk %}" class="btn btn-sm btn-outline-secondary" title="Review"><i class="bi bi-eye"></i></a></td>
                 </tr>
             {% empty %}
-                <tr><td colspan="4" class="text-center text-secondary py-4">No documents uploaded yet.</td></tr>
+                <tr><td colspan="5" class="text-center text-secondary py-4">No documents uploaded yet.</td></tr>
             {% endfor %}
             </tbody>
         </table>

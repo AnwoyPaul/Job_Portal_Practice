@@ -33,6 +33,45 @@
                 </dl>
             </div>
         </div>
+
+        <!-- verification: status + the approve / reject forms (buttons only for people who hold jobs.review_userinfo) -->
+        <div class="card mb-4">
+            <div class="card-header"><h3 class="card-title">Verification</h3></div>
+            <div class="card-body">
+                <p class="mb-2">Status:
+                    {% if document.status == 'approved' %}<span class="badge text-bg-success">Approved</span>
+                    {% elif document.status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>
+                    {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
+                </p>
+                {% if document.reviewed_by %}
+                <p class="text-secondary fs-7">Reviewed by {{ document.reviewed_by.username }} on {{ document.reviewed_at|date:"d M Y, H:i" }}</p>
+                {% endif %}
+                {% if document.status == 'rejected' and document.reject_reason %}
+                <div class="alert alert-danger py-2">Reason: {{ document.reject_reason }}</div>
+                {% endif %}
+
+                {% if perms.jobs.review_userinfo %}
+                <div class="d-flex flex-wrap gap-3 align-items-start">
+                    {% if document.status != 'approved' %}
+                    <form method="post" action="{% url 'panel:document_review' document.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="approve">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-patch-check"></i> Approve</button>
+                    </form>
+                    {% endif %}
+                    <form method="post" action="{% url 'panel:document_review' document.pk %}" class="flex-grow-1" style="min-width:240px">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="reject">
+                        <label for="reason" class="form-label fs-7 mb-1">Reason (the worker will read this)</label>
+                        <textarea id="reason" name="reason" rows="2" maxlength="300" class="form-control form-control-sm mb-2" placeholder="Example: the NID picture is blurry. Please upload it again."></textarea>
+                        <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle"></i> Reject</button>
+                    </form>
+                </div>
+                {% else %}
+                <p class="text-secondary mb-0">Only a Skill Reviewer or the main admin can approve or reject.</p>
+                {% endif %}
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

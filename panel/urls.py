@@ -34,6 +34,7 @@ urlpatterns = [
 
     path('documents/', views.DocumentListView.as_view(), name='document_list'),
     path('documents/<int:pk>/', views.DocumentDetailView.as_view(), name='document_detail'),
+    path('documents/<int:pk>/review/', views.DocumentReviewView.as_view(), name='document_review'),
 
     path('profiles/', views.ProfileListView.as_view(), name='profile_list'),
 
