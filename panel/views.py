@@ -487,14 +487,16 @@ class BookingStatusView(PanelMixin, View):
         booking = get_object_or_404(Application, pk=pk)
         status = request.POST.get('status')
         if status in dict(Application.STATUS_CHOICES):
+            changed = booking.status != status          # pressing the same status again tells nobody
             booking.status = status
             booking.save(update_fields=['status'])
             log(request, 'booking.status', 'Application', booking.pk, status)
-            Notification.send(
-                booking.applicant, 'booking',
-                f'Your booking for {booking.job.title} is now: {booking.get_status_display()}.',
-                reverse('my-applications'),
-            )
+            if changed:
+                Notification.send(
+                    booking.applicant, 'booking',
+                    f'Your booking for {booking.job.title} is now: {booking.get_status_display()}.',
+                    reverse('my-applications'),
+                )
             messages.success(request, f'Booking #{booking.pk} is now {booking.get_status_display()}.')
         return redirect('panel:booking_list')
 
@@ -671,5 +673,6 @@ class ActivityLogView(PanelListView):
         context['entity'] = self.request.GET.get('entity', '')
         context['entities'] = AuditLog.objects.order_by().values_list('entity', flat=True).distinct()
         return context
+
 
     

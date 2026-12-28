@@ -6,7 +6,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import DetailView, ListView, UpdateView
 
-from .forms import ProfileForm, SignupForm
+from .forms import AccountLoginForm, ProfileForm, SignupForm
 from .models import CustomUser, Profile
 
 
@@ -25,6 +25,7 @@ def signup(request):
 
 class AccountLoginView(LoginView):
     template_name = 'accounts/login.html'
+    authentication_form = AccountLoginForm      # shows the suspension message
 
 
 class UserListView(LoginRequiredMixin, UserPassesTestMixin, ListView):

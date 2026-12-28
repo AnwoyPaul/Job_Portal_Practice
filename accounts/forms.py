@@ -1,11 +1,33 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from .models import CustomUser, Profile
 
 # Rough box around Bangladesh. A pin outside it is almost surely a mistake.
 BD_LAT_MIN, BD_LAT_MAX = 20.5, 26.7
 BD_LNG_MIN, BD_LNG_MAX = 88.0, 92.8
+
+
+class AccountLoginForm(AuthenticationForm):
+    """The normal login form, plus a clear message for a suspended account.
+    Django treats a suspended user (is_active = False) like a wrong password.
+    We say "suspended" only when the password is RIGHT, so a stranger cannot
+    use this form to find out which usernames are suspended."""
+
+    def clean(self):
+        username = self.cleaned_data.get('username')
+        password = self.cleaned_data.get('password')
+
+        if username and password:
+            user = CustomUser.objects.filter(username=username).first()
+            if user and not user.is_active and user.check_password(password):
+                reason = user.suspension_reason.strip()
+                message = 'Your account is suspended.'
+                if reason:
+                    message += f' Reason: {reason}'
+                raise forms.ValidationError(message + ' Please contact support.', code='suspended')
+
+        return super().clean()
 
 
 class SignupForm(UserCreationForm):
@@ -82,3 +104,4 @@ class ProfileForm(forms.ModelForm):
                 raise forms.ValidationError('Choose a JPEG or PNG picture.')
 
         return picture
+    

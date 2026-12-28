@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.views.generic import DetailView, ListView, UpdateView, CreateView, DeleteView
 from .forms import DeliveryAddressForm, JobForm, PriceOptionFormSet, UserInfoForm
 from .models import Application, DeliveryAddress, Job, Userinfo
-from django.db.models import Q, Sum
+from django.db.models import Q
 
 
 
@@ -27,7 +27,8 @@ class JobListView(ListView):
 
     def get_queryset(self):
 
-        jobs = Job.objects.select_related('posted_by', 'posted_by__userdata').prefetch_related('categories')
+        # services of a suspended worker are not shown
+        jobs = Job.objects.filter(posted_by__is_active=True).select_related('posted_by', 'posted_by__userdata').prefetch_related('categories')
 
         # Search
         q = self.request.GET.get('q', '').strip()
@@ -66,6 +67,10 @@ class JobDetailsView(DetailView):
     template_name = 'jobs/job_details.html'
     context_object_name = 'job'
 
+    def get_queryset(self):
+        # a suspended worker's service gives 404, also when the address is typed by hand
+        return Job.objects.filter(posted_by__is_active=True)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
@@ -83,7 +88,7 @@ class JobDetailsView(DetailView):
         # other services that share a category with this one (shown on the left)
         context['similar_jobs'] = (
             Job.objects
-            .filter(categories__in=self.object.categories.all())
+            .filter(categories__in=self.object.categories.all(), posted_by__is_active=True)
             .exclude(pk=self.object.pk)
             .distinct()[:6]
         )
@@ -246,7 +251,7 @@ class JobUpdateView(PriceOptionsMixin, LoginRequiredMixin, UserPassesTestMixin, 
 @login_required
 def apply_for_job(request, pk):
 
-    job = get_object_or_404(Job, pk=pk)
+    job = get_object_or_404(Job, pk=pk, posted_by__is_active=True)
 
     if job.posted_by == request.user:
         messages.error(request, 'You cannot apply to your own job.')
@@ -330,6 +335,11 @@ def booking(request, pk):
     if app.status == 'booked':
         messages.info(request, 'This service is already booked.')
         return redirect('my-applications')
+
+    # the worker was suspended after the service went into the cart
+    if not app.job.posted_by.is_active:
+        messages.error(request, 'This service is not available any more.')
+        return redirect('cart')
 
     # the user's saved address, or None if he has not added one yet
     address = DeliveryAddress.objects.filter(user=request.user).first()
@@ -461,5 +471,6 @@ class JobDeleteView(LoginRequiredMixin, DeleteView):
 
     def get_queryset(self):
         return Job.objects.filter(posted_by=self.request.user)
+
 
     
