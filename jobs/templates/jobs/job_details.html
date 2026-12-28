@@ -87,12 +87,23 @@
                     <h2>About this service</h2>
                     <div class="detail-description">{{ job.description|linebreaks }}</div>
                 </div>
+
+                {% if price_options %}
+                <div class="detail-section">
+                    <h2>Price options</h2>
+                    <table class="option-table">
+                        {% for option in price_options %}
+                        <tr><td>{{ option.label }}</td><td>&#2547;{{ option.price|floatformat:"-2" }}</td></tr>
+                        {% endfor %}
+                    </table>
+                </div>
+                {% endif %}
             </article>
 
             <!-- ===== right: booking panel ===== -->
             <aside class="card sticky-panel detail-book">
                 <div>
-                    <span class="text-muted text-small">Price</span>
+                    <span class="text-muted text-small">{% if price_options %}Starting from{% else %}Price{% endif %}</span>
                     <div class="price">&#2547;{{ job.salary|floatformat:"-2" }}</div>
                 </div>
 
@@ -107,10 +118,10 @@
 
                     {% elif user.role == 'worker' or user.role == 'customer' %}
                         {% if my_application and my_application.status == 'booked' %}
-                            <div class="status-box"><strong>You have booked this service.</strong></div>
+                            <div class="status-box"><strong>You have booked this service.</strong>{% if my_application.option_label %}<br>{{ my_application.option_label }}: &#2547;{{ my_application.amount|floatformat:"-2" }}{% endif %}</div>
                             <a class="btn btn-outline" href="{% url 'my-applications' %}">See my taken services</a>
                         {% elif my_application %}
-                            <div class="status-box"><strong>This service is in your cart.</strong></div>
+                            <div class="status-box"><strong>This service is in your cart.</strong>{% if my_application.option_label %}<br>{{ my_application.option_label }}: &#2547;{{ my_application.amount|floatformat:"-2" }}{% endif %}</div>
                             <div class="btn-stack">
                                 <a class="btn" href="{% url 'booking' my_application.pk %}">Book now</a>
                                 <a class="btn btn-outline" href="{% url 'cart' %}">Go to cart</a>
@@ -118,6 +129,20 @@
                         {% else %}
                             <form method="POST" action="{% url 'job-apply' job.pk %}" class="btn-stack">
                                 {% csrf_token %}
+
+                                {% if price_options %}
+                                <fieldset class="option-pick">
+                                    <legend>Choose an option</legend>
+                                    {% for option in price_options %}
+                                    <label class="option-row">
+                                        <input type="radio" name="option" value="{{ option.pk }}"{% if forloop.first %} checked{% endif %} required>
+                                        <span>{{ option.label }}</span>
+                                        <strong>&#2547;{{ option.price|floatformat:"-2" }}</strong>
+                                    </label>
+                                    {% endfor %}
+                                </fieldset>
+                                {% endif %}
+
                                 <button type="submit" class="btn btn-lg"><svg class="icon"><use href="#i-cart"></use></svg>Add to cart</button>
                             </form>
                         {% endif %}

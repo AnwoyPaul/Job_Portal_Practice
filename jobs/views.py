@@ -4,7 +4,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.contrib import messages
 from django.views.generic import DetailView, ListView, UpdateView, CreateView, DeleteView
-from .forms import DeliveryAddressForm, JobForm, UserInfoForm
+from .forms import DeliveryAddressForm, JobForm, PriceOptionFormSet, UserInfoForm
 from .models import Application, DeliveryAddress, Job, Userinfo
 from django.db.models import Q, Sum
 
@@ -76,6 +76,9 @@ class JobDetailsView(DetailView):
         else:
             context['my_application'] = None
 
+        # the sizes / packages the worker offers (empty list = one fixed price)
+        context['price_options'] = self.object.options.all()
+
         # other services that share a category with this one (shown on the left)
         context['similar_jobs'] = (
             Job.objects
@@ -139,7 +142,50 @@ class ProfileView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
         return profiledetails
 
 
-class JobCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
+# The "price options" rows of the post / update page (1200 sq ft = 200, 1500 sq ft = 300).
+# Both views below use it, so the code is written only once.
+class PriceOptionsMixin:
+
+    def get_options(self):
+        # build the formset once per request and reuse it
+        if not hasattr(self, '_options'):
+            # the rows are read only when the page really sent them
+            sent = 'options-TOTAL_FORMS' in self.request.POST
+            self._options = PriceOptionFormSet(
+                self.request.POST if sent else None,
+                instance=self.object,
+            )
+        return self._options
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['options'] = self.get_options()
+        return context
+
+    def form_valid(self, form):
+
+        options = self.get_options()
+
+        # a bad row: show the page again with the messages, save nothing
+        if options.is_bound and not options.is_valid():
+            return self.form_invalid(form)
+
+        response = super().form_valid(form)          # saves the job
+
+        if options.is_bound:
+            options.instance = self.object           # the job now exists
+            options.save()
+
+        # the price shown on cards is the cheapest option
+        cheapest = self.object.options.order_by('price').first()
+        if cheapest:
+            self.object.salary = cheapest.price
+            self.object.save(update_fields=['salary'])
+
+        return response
+
+
+class JobCreateView(PriceOptionsMixin, LoginRequiredMixin, UserPassesTestMixin, CreateView):
 
     model = Job
     form_class = JobForm
@@ -157,7 +203,7 @@ class JobCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
         return super().form_valid(form)
 
 
-class JobUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+class JobUpdateView(PriceOptionsMixin, LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     model = Job
     form_class = JobForm
@@ -202,9 +248,25 @@ def apply_for_job(request, pk):
         return redirect('job-details', pk=pk)
 
     if request.method == 'POST':
+        # which size / package did the customer choose?
+        options = job.options.all()
+
+        if options:
+            chosen = options.filter(pk=request.POST.get('option') or 0).first()
+
+            if chosen is None:
+                messages.error(request, 'Please choose one of the options first.')
+                return redirect('job-details', pk=pk)
+
+            label, price = chosen.label, chosen.price
+        else:
+            label, price = '', job.salary           # a service with one fixed price
+
         # get_or_create: a second click finds the old application instead of making a copy
+        # "defaults" are used only when a new row is made
         application, created = Application.objects.get_or_create(
-            job=job, applicant=request.user
+            job=job, applicant=request.user,
+            defaults={'option_label': label, 'price': price},
         )
         if created:
             messages.success(request, 'Added to your cart.')
@@ -243,9 +305,8 @@ class CartView(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        # "job__salary" follows the ForeignKey from Application to Job
-        total = self.get_queryset().aggregate(total=Sum('job__salary'))['total']
-        context['total_price'] = total or 0
+        # each item has its own price (the option the customer chose)
+        context['total_price'] = sum(item.amount for item in context['cart_items'])
         return context
 
 

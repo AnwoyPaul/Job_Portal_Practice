@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Taken Services | ODDJobBD{% endblock %}
+{% block title %}Taken Services | ODDjobBD{% endblock %}
 
 {% block content %}
 
@@ -22,7 +22,8 @@
                                 </h3>
                                 <div class="job-meta">
                                     <span><svg class="icon"><use href="#i-pin"></use></svg>{{ application.job.location }}</span>
-                                    <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ application.job.salary }}</span>
+                                    <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ application.amount }}</span>
+                                    {% if application.option_label %}<span><svg class="icon"><use href="#i-list"></use></svg>{{ application.option_label }}</span>{% endif %}
                                     <span><svg class="icon"><use href="#i-calendar"></use></svg>Booked on {{ application.date_applied }}</span>
                                 </div>
                             </div>

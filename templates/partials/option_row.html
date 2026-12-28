@@ -1,0 +1,8 @@
+{% comment %} One price-option row (label + price). Use: include "partials/option_row.html" with f=form {% endcomment %}
+<div class="opt-row" data-row{% if not f.instance.pk %} data-new{% endif %}{% if f.DELETE.value %} hidden{% endif %}>
+    {% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+    <div class="opt-cell">{{ f.label }}{{ f.label.errors }}</div>
+    <div class="opt-cell">{{ f.price }}{{ f.price.errors }}</div>
+    <span class="opt-del">{{ f.DELETE }}</span>
+    <button type="button" class="opt-remove" data-remove aria-label="Remove this option">&times;</button>
+</div>

@@ -1,26 +1,111 @@
 {% extends "base.html" %}
 
-{% block title %}{% if object %}Update service{% else %}Post a service{% endif %} | ODDJobBD{% endblock %}
+{% block title %}{% if object %}Update service{% else %}Post a service{% endif %} | ODDjobBD{% endblock %}
 
 {% block content %}
-<section class="section">
-    <div class="container container-form">
+<section class="section wiz-section">
+    <div class="container container-wizard">
 
-        <div class="card form-container">
-            <h1>{% if object %}Update Job{% else %}Post a New Job{% endif %}</h1>
-            <p class="form-subtitle">{% if object %}Change the details of your service.{% else %}Describe the service you offer and set a price.{% endif %}</p>
-
-            <form method="POST" enctype="multipart/form-data" class="data-form"{% if object.image %} data-current-image="{{ object.image.url }}"{% endif %}>
-                {% csrf_token %}
-
-                {% include "partials/form_body.html" %}
-
-                <div class="form-actions">
-                    <button type="submit" class="submit-btn">{% if object %}Update Job{% else %}Post Job{% endif %}</button>
-                    <a class="btn btn-ghost" href="{% url 'job-list' %}">Cancel</a>
-                </div>
-            </form>
+        <div class="wiz-top">
+            <h1 class="wiz-title">{% if object %}Update your service{% else %}Post a service{% endif %}</h1>
+            <a class="link-action" href="{% url 'job-list' %}">Cancel</a>
         </div>
+
+        <!-- the step list and the bar are drawn by the script below -->
+        <ol class="wiz-progress" id="wizProgress" aria-label="Steps"></ol>
+        <div class="wiz-bar" aria-hidden="true"><span id="wizBar"></span></div>
+
+        <form method="POST" enctype="multipart/form-data" class="data-form wizard card" id="wizard" novalidate
+              {% if object %}data-editing="1"{% endif %}
+              {% if object.image %}data-current-image="{{ object.image.url }}"{% endif %}>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+            <!-- ===== 1. title ===== -->
+            <div class="wiz-step" data-step="title" data-label="Title">
+                <h2 class="wiz-q">What service do you offer?</h2>
+                <p class="wiz-hint">A short, clear title. For example &ldquo;Ceiling fan repair&rdquo;.</p>
+                {% include "partials/form_field.html" with field=form.title %}
+                {% include "partials/form_field.html" with field=form.c_name %}
+                <p class="wiz-error" role="alert" hidden></p>
+            </div>
+
+            <!-- ===== 2. location ===== -->
+            <div class="wiz-step" data-step="where" data-label="Location">
+                <h2 class="wiz-q">Where do you work?</h2>
+                <p class="wiz-hint">The area customers can book you in.</p>
+                {% include "partials/form_field.html" with field=form.location %}
+                <p class="wiz-error" role="alert" hidden></p>
+            </div>
+
+            <!-- ===== 3. category ===== -->
+            <div class="wiz-step" data-step="category" data-label="Category">
+                <h2 class="wiz-q">Which category fits?</h2>
+                <p class="wiz-hint">Tick one or more. Customers find you through these.</p>
+                {% include "partials/form_field.html" with field=form.categories %}
+                <p class="wiz-error" role="alert" hidden></p>
+            </div>
+
+            <!-- ===== 4. details ===== -->
+            <div class="wiz-step" data-step="details" data-label="Details">
+                <h2 class="wiz-q">Tell customers about it</h2>
+                <p class="wiz-hint">What you do, what you bring, how long it takes. More detail means more bookings.</p>
+                {% include "partials/form_field.html" with field=form.description %}
+                <p class="wiz-error" role="alert" hidden></p>
+            </div>
+
+            <!-- ===== 5. photo ===== -->
+            <div class="wiz-step" data-step="photo" data-label="Photo">
+                <h2 class="wiz-q">Add a photo</h2>
+                <p class="wiz-hint">Optional, but services with a photo look far better on the browse page.</p>
+                {% include "partials/form_field.html" with field=form.image %}
+                <p class="wiz-error" role="alert" hidden></p>
+            </div>
+
+            <!-- ===== 6. price ===== -->
+            <div class="wiz-step" data-step="price" data-label="Price">
+                <h2 class="wiz-q">What is your price?</h2>
+                <p class="wiz-hint">In taka. One price, or several options such as sizes: &ldquo;1200 sq ft = 200&rdquo; and &ldquo;1500 sq ft = 300&rdquo;.</p>
+
+                <div id="basePrice">
+                    {% include "partials/form_field.html" with field=form.salary %}
+                </div>
+
+                <!-- price options: the rows are a Django formset -->
+                {{ options.management_form }}
+                {{ options.non_form_errors }}
+                <div class="opt-box">
+                    <div class="opt-head">
+                        <strong>Price options</strong>
+                        <span class="text-muted text-small">Customers pick one. The lowest price is shown as &ldquo;From&rdquo;.</span>
+                    </div>
+                    <div id="optRows">
+                        {% for f in options %}{% include "partials/option_row.html" with f=f %}{% endfor %}
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline" id="optAdd">
+                        <svg class="icon"><use href="#i-plus"></use></svg>Add a price option
+                    </button>
+                </div>
+                <template id="optTemplate">{% include "partials/option_row.html" with f=options.empty_form %}</template>
+
+                <p class="wiz-error" role="alert" hidden></p>
+            </div>
+
+            <!-- ===== 7. review ===== -->
+            <div class="wiz-step" data-step="review" data-label="Review">
+                <h2 class="wiz-q">Check and {% if object %}save{% else %}post{% endif %}</h2>
+                <p class="wiz-hint">Press Edit next to anything you want to change.</p>
+                <dl class="wiz-review" id="wizReview"></dl>
+            </div>
+
+            <!-- ===== buttons ===== -->
+            <div class="wiz-nav">
+                <button type="button" class="btn btn-ghost" data-wiz="back" hidden>Back</button>
+                <button type="button" class="btn" data-wiz="next" hidden>Next</button>
+                <button type="submit" class="btn wiz-submit">{% if object %}Save changes{% else %}Post service{% endif %}</button>
+            </div>
+        </form>
 
     </div>
 </section>
@@ -28,25 +113,215 @@
 
 {% block extra_js %}
 <script>
-    // under the file box: the picture now saved (when updating) or the one just chosen
-    const input = document.getElementById('id_image');
-    if (input) {
-        const current = input.form.dataset.currentImage || '';
-        const preview = document.createElement('img');
-        preview.className = 'job-photo wide';
-        preview.alt = 'Service picture preview';
-        input.closest('.field').appendChild(preview);
+(function () {
+    var form = document.getElementById('wizard');
+    var steps = Array.prototype.slice.call(form.querySelectorAll('.wiz-step'));
+    var backBtn = form.querySelector('[data-wiz="back"]');
+    var nextBtn = form.querySelector('[data-wiz="next"]');
+    var progress = document.getElementById('wizProgress');
+    var bar = document.getElementById('wizBar');
+    var current = 0;      // the step on screen
+    var reached = 0;      // the furthest step the person has seen
 
-        function show(src) {
-            preview.hidden = !src;
-            if (src) { preview.src = src; }
+    function el(id) { return document.getElementById(id); }
+    function text(id) { var f = el(id); return f ? f.value.trim() : ''; }
+
+    // ---- price options ----
+    var total = form.querySelector('input[name="options-TOTAL_FORMS"]');
+    var rowsBox = el('optRows');
+    var addBtn = el('optAdd');
+    var MAX_OPTIONS = 8;
+
+    function optionRows() {      // the rows on screen (not the removed ones)
+        return Array.prototype.filter.call(rowsBox.querySelectorAll('[data-row]'), function (r) { return !r.hidden; });
+    }
+    function syncSalary() {      // the base price follows the cheapest option
+        var list = optionRows();
+        el('basePrice').hidden = list.length > 0;
+        if (!list.length) { return; }
+        var prices = list.map(function (r) { return parseFloat(r.querySelector('input[name$="-price"]').value); })
+                         .filter(function (v) { return v > 0; });
+        if (prices.length) { el('id_salary').value = Math.min.apply(null, prices); }
+    }
+    addBtn.addEventListener('click', function () {
+        var spare = rowsBox.querySelector('[data-row][data-new][hidden]');       // reuse a removed new row
+        if (spare) { spare.hidden = false; }
+        else {
+            if (parseInt(total.value, 10) >= MAX_OPTIONS) { return; }
+            var holder = document.createElement('div');
+            holder.innerHTML = el('optTemplate').innerHTML.replace(/__prefix__/g, total.value).trim();
+            rowsBox.appendChild(holder.firstChild);
+            total.value = parseInt(total.value, 10) + 1;
         }
-        show(current);
+        var shown = optionRows();
+        shown[shown.length - 1].querySelector('input[name$="-label"]').focus();
+        syncSalary();
+    });
+    rowsBox.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-remove]');
+        if (!btn) { return; }
+        var row = btn.closest('[data-row]');
+        var saved = row.querySelector('input[name$="-id"]');
+        if (saved && saved.value) {                      // saved before: tick its delete box
+            row.querySelector('input[name$="-DELETE"]').checked = true;
+        } else {                                         // new row: empty it, the server skips empty rows
+            row.querySelectorAll('input[type="text"], input[type="number"]').forEach(function (i) { i.value = ''; });
+        }
+        row.hidden = true;
+        syncSalary();
+    });
+    rowsBox.addEventListener('input', syncSalary);
+    form.addEventListener('submit', syncSalary);
 
-        input.addEventListener('change', function () {
-            const file = input.files[0];
-            show(file ? URL.createObjectURL(file) : current);
+    // ---- the rule of each step: return '' when fine, or the message to show ----
+    var rules = {
+        title:    function () { return text('id_title') ? '' : 'Please give your service a title.'; },
+        where:    function () { return text('id_location') ? '' : 'Please say where you work.'; },
+        category: function () { return form.querySelectorAll('input[name="categories"]:checked').length ? '' : 'Tick at least one category.'; },
+        details:  function () { return text('id_description') ? '' : 'Please describe your service.'; },
+        price:    function () {
+            var list = optionRows();
+            if (!list.length) { return parseFloat(text('id_salary')) > 0 ? '' : 'Enter a price above zero.'; }
+            for (var n = 0; n < list.length; n++) {
+                var label = list[n].querySelector('input[name$="-label"]').value.trim();
+                var price = parseFloat(list[n].querySelector('input[name$="-price"]').value);
+                if (!label) { return 'Give every option a name, for example 1200 sq ft.'; }
+                if (!(price > 0)) { return 'Every option needs a price above zero.'; }
+            }
+            return '';
+        }
+    };
+
+    function check(i) {
+        var step = steps[i];
+        var rule = rules[step.dataset.step];
+        var message = rule ? rule() : '';
+        var box = step.querySelector('.wiz-error');
+        if (box) { box.textContent = message; box.hidden = !message; }
+        return !message;
+    }
+
+    // ---- the review page, built from what was typed ----
+    function row(label, value, index) {
+        return '<div><dt>' + label + '</dt><dd></dd><button type="button" class="link-action" data-go="' + index + '">Edit</button></div>';
+    }
+    function priceText() {
+        var list = optionRows();
+        if (!list.length) { return '\u09F3' + text('id_salary'); }
+        return list.map(function (r) {
+            return r.querySelector('input[name$="-label"]').value.trim() + ': \u09F3' + r.querySelector('input[name$="-price"]').value;
+        }).join('\n');
+    }
+    function buildReview() {
+        var names = Array.prototype.map.call(
+            form.querySelectorAll('input[name="categories"]:checked'),
+            function (box) { return box.closest('label').textContent.trim(); }
+        );
+        var file = el('id_image').files[0];
+        var photo = file ? URL.createObjectURL(file) : (form.dataset.currentImage || '');
+        var list = [
+            ['Title', text('id_title'), 0],
+            ['Company', text('id_c_name') || 'None', 0],
+            ['Location', text('id_location'), 1],
+            ['Categories', names.join(', '), 2],
+            ['Details', text('id_description'), 3],
+            ['Photo', photo, 4],
+            ['Price', priceText(), 5]
+        ];
+        var out = el('wizReview');
+        out.innerHTML = '';
+        list.forEach(function (item) {
+            var wrap = document.createElement('div');
+            var dt = document.createElement('dt');  dt.textContent = item[0];
+            var dd = document.createElement('dd');
+            if (item[0] === 'Photo') {
+                if (item[1]) {
+                    var img = document.createElement('img');
+                    img.src = item[1]; img.alt = 'Your photo'; img.className = 'wiz-thumb';
+                    dd.appendChild(img);
+                } else { dd.textContent = 'No photo'; }
+            } else { dd.textContent = item[1]; }     // textContent, so nothing typed can break the page
+            var edit = document.createElement('button');
+            edit.type = 'button'; edit.className = 'link-action'; edit.textContent = 'Edit';
+            edit.addEventListener('click', function () { go(item[2]); });
+            wrap.appendChild(dt); wrap.appendChild(dd); wrap.appendChild(edit);
+            out.appendChild(wrap);
         });
     }
+
+    // ---- show one step ----
+    function go(i) {
+        current = i;
+        reached = Math.max(reached, i);
+        steps.forEach(function (s, n) { s.classList.toggle('is-active', n === i); });
+        Array.prototype.forEach.call(progress.children, function (li, n) {
+            li.classList.toggle('is-current', n === i);
+            li.classList.toggle('is-done', n < i || (n <= reached && n !== i));
+            li.querySelector('button').disabled = n > reached;
+        });
+        bar.style.width = ((i + 1) / steps.length * 100) + '%';
+        var last = i === steps.length - 1;
+        backBtn.hidden = i === 0;
+        nextBtn.hidden = last;
+        form.querySelector('.wiz-submit').hidden = !last;
+        if (last) { buildReview(); }
+        var first = steps[i].querySelector('input:not([type="checkbox"]), textarea');
+        if (first) { first.focus({ preventScroll: true }); }
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ---- start ----
+    form.classList.add('is-live');
+    steps.forEach(function (s, n) {
+        var li = document.createElement('li');
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.innerHTML = '<span class="wiz-dot">' + (n + 1) + '</span><span class="wiz-name"></span>';
+        b.querySelector('.wiz-name').textContent = s.dataset.label;
+        b.addEventListener('click', function () { go(n); });
+        li.appendChild(b);
+        progress.appendChild(li);
+    });
+
+    nextBtn.addEventListener('click', function () { if (check(current)) { go(current + 1); } });
+    backBtn.addEventListener('click', function () { go(current - 1); });
+
+    // typing or ticking something clears the red message of the step
+    function clearError() {
+        var box = steps[current].querySelector('.wiz-error');
+        if (box) { box.hidden = true; }
+    }
+    form.addEventListener('input', clearError);
+    form.addEventListener('change', clearError);
+
+    // Enter moves to the next step instead of sending the half-filled form
+    form.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'file') {
+            e.preventDefault();
+            if (current < steps.length - 1) { nextBtn.click(); }
+        }
+    });
+
+    // the server found a problem: open the first step that shows an error
+    var failed = steps.findIndex(function (s) { return s.querySelector('.errorlist'); });
+    // updating a saved service: every step already has an answer, so any step can be opened at once
+    if (form.dataset.editing) { reached = steps.length - 1; }
+    if (failed > -1) { reached = steps.length - 1; go(failed); } else { go(0); }
+
+    syncSalary();
+
+    // photo preview (the saved picture when updating, or the one just chosen)
+    var input = el('id_image');
+    var preview = document.createElement('img');
+    preview.className = 'job-photo wide'; preview.alt = 'Service picture preview';
+    input.closest('.field').appendChild(preview);
+    function show(src) { preview.hidden = !src; if (src) { preview.src = src; } }
+    var saved = form.dataset.currentImage || '';
+    show(saved);
+    input.addEventListener('change', function () {
+        var file = input.files[0];
+        show(file ? URL.createObjectURL(file) : saved);
+    });
+})();
 </script>
 {% endblock %}

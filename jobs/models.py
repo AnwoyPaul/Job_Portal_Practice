@@ -48,6 +48,24 @@ class Job(models.Model):
         return self.title
 
 
+class PriceOption(models.Model):
+    """One choice of a service, e.g. "1200 sq ft" for 200 or "1500 sq ft" for 300."""
+
+    job = models.ForeignKey(
+        Job,
+        on_delete=models.CASCADE,
+        related_name='options',
+    )
+    label = models.CharField(max_length=100)
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        ordering = ['price', 'id']          # cheapest first
+
+    def __str__(self):
+        return f'{self.label}: {self.price}'
+
+
 class Application(models.Model):
     job = models.ForeignKey(Job, on_delete=models.CASCADE)
     applicant = models.ForeignKey(
@@ -61,6 +79,10 @@ class Application(models.Model):
         ('booked', 'Booked'),
     ]
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='cart')
+    # what the customer chose, copied at the time of booking, so a later change
+    # of the worker's prices never changes an old booking
+    option_label = models.CharField(max_length=100, blank=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -72,6 +94,11 @@ class Application(models.Model):
 
     def __str__(self):
         return f'{self.applicant} applied to {self.job}'
+
+    @property
+    def amount(self):
+        # old rows have no copied price: they use the service price, as before
+        return self.price if self.price is not None else self.job.salary
 
 
 
@@ -130,4 +157,5 @@ class DeliveryAddress(models.Model):
 
     def __str__(self):
         return f"Address of {self.user}"    
+
         

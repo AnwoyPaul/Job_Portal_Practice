@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load l10n %}
 
-{% block title %}Applicants | ODDJobBD{% endblock %}
+{% block title %}Applicants | ODDjobBD{% endblock %}
 
 {% block content %}
 
@@ -15,6 +15,7 @@
                 <thead>
                     <tr>
                         <th>Name</th>
+                        <th>Option</th>
                         <th>Phone</th>
                         <th>Address</th>
                         <th>Map</th>
@@ -25,6 +26,7 @@
                 {% for application in applications %}
                 <tr>
                     <td><strong>{{ application.applicant.address.full_name|default:application.applicant.username }}</strong></td>
+                    <td>{% if application.option_label %}{{ application.option_label }}<br>{% endif %}&#2547;{{ application.amount|floatformat:"-2" }}</td>
                     <td>{{ application.applicant.address.phone }}</td>
                     <td>
                         {{ application.applicant.address.building }}, {{ application.applicant.address.colony }},
@@ -43,7 +45,7 @@
                     <td>{{ application.date_applied }}</td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="5" class="text-center text-muted">Nobody has applied yet.</td></tr>
+                <tr><td colspan="6" class="text-center text-muted">Nobody has applied yet.</td></tr>
                 {% endfor %}
                 </tbody>
             </table>

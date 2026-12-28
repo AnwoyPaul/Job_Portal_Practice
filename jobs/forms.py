@@ -1,8 +1,9 @@
 from pathlib import Path
 
 from django import forms
+from django.forms import inlineformset_factory
 
-from .models import DeliveryAddress, Job, Userinfo,Category
+from .models import DeliveryAddress, Job, PriceOption, Userinfo,Category
 
 
 
@@ -72,6 +73,18 @@ class JobForm(forms.ModelForm):
                 )
 
         return picture
+
+    def clean_salary(self):
+
+        price = self.cleaned_data.get('salary')
+
+        # the model accepts any number, so a price of 0 or -50 would be saved
+        if price is not None and price <= 0:
+            raise forms.ValidationError(
+                'The price must be more than zero.'
+            )
+
+        return price
 
 
 
@@ -195,3 +208,42 @@ class DeliveryAddressForm(forms.ModelForm):
 
         return cleaned    
     
+
+
+class PriceOptionForm(forms.ModelForm):
+
+    class Meta:
+        model = PriceOption
+        fields = ['label', 'price']
+        labels = {
+            'label': 'Option (for example 1200 sq ft)',
+            'price': 'Price',
+        }
+        widgets = {
+            'label': forms.TextInput(attrs={'placeholder': 'e.g. 1200 sq ft'}),
+            'price': forms.NumberInput(attrs={'placeholder': 'Price', 'min': '1'}),
+        }
+
+    def clean_price(self):
+
+        price = self.cleaned_data.get('price')
+
+        if price is not None and price <= 0:
+            raise forms.ValidationError('The price must be more than zero.')
+
+        return price
+
+
+# The rows of price options under one service.
+# extra=0: no empty row until the worker presses "Add an option".
+# can_delete: a saved row can be removed on the update page.
+# max_num=8 with validate_max: at most eight options.
+PriceOptionFormSet = inlineformset_factory(
+    Job,
+    PriceOption,
+    form=PriceOptionForm,
+    extra=0,
+    can_delete=True,
+    max_num=8,
+    validate_max=True,
+)

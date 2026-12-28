@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.db.models import Count
 from django.utils.html import format_html
 
-from .models import Application, Category, DeliveryAddress, Job, Userinfo
+from .models import Application, Category, DeliveryAddress, Job, PriceOption, Userinfo
 
 
 class CategoryAdmin(admin.ModelAdmin):
@@ -21,7 +21,14 @@ class CategoryAdmin(admin.ModelAdmin):
         return obj.total
 
 
+class PriceOptionInline(admin.TabularInline):
+    # the price options are edited on the job's own page
+    model = PriceOption
+    extra = 0
+
+
 class JobAdmin(admin.ModelAdmin):
+    inlines = [PriceOptionInline]
 
     list_display = [
         'picture',
@@ -60,7 +67,7 @@ class JobAdmin(admin.ModelAdmin):
 
 class ApplicationAdmin(admin.ModelAdmin):
 
-    list_display = ['applicant', 'job', 'status', 'date_applied']
+    list_display = ['applicant', 'job', 'option_label', 'price', 'status', 'date_applied']
     list_filter = ['status']
     search_fields = ['applicant__username', 'job__title']
     list_select_related = ['applicant', 'job']         # avoids one query per row

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}My Cart | ODDJobBD{% endblock %}
+{% block title %}My Cart | ODDjobBD{% endblock %}
 
 {% block content %}
 
@@ -21,7 +21,8 @@
                                 <h3><a href="{% url 'job-details' item.job.pk %}">{{ item.job.title }}</a></h3>
                                 <div class="job-meta">
                                     <span><svg class="icon"><use href="#i-pin"></use></svg>{{ item.job.location }}</span>
-                                    <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ item.job.salary }}</span>
+                                    <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ item.amount }}</span>
+                                    {% if item.option_label %}<span><svg class="icon"><use href="#i-list"></use></svg>{{ item.option_label }}</span>{% endif %}
                                 </div>
                             </div>
                         </div>
