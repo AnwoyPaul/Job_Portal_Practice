@@ -29,6 +29,7 @@
                         <a href="{% url 'my-applications' %}"><svg class="icon"><use href="#i-check"></use></svg>My bookings</a>
                         <a href="{% url 'cart' %}"><svg class="icon"><use href="#i-cart"></use></svg>Cart</a>
                     {% elif user.role == 'worker' %}
+                        <a href="{% url 'worker-dashboard' %}"><svg class="icon"><use href="#i-check"></use></svg>Booking requests</a>
                         <a href="{% url 'myjobs' %}"><svg class="icon"><use href="#i-list"></use></svg>My posted jobs</a>
                         <a href="{% url 'skill-list' %}"><svg class="icon"><use href="#i-shield"></use></svg>Skill documents</a>
                         <a href="{% url 'job-create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Post a service</a>
@@ -36,7 +37,7 @@
                     <a href="{% url 'notifications' %}"><svg class="icon"><use href="#i-bell"></use></svg>Notifications</a>
                 </nav>
             </aside>
- 
+
             <div class="dash-main">
                 <h1>Hello, {{ user.username }}!</h1>
                 <div class="dash-chips">

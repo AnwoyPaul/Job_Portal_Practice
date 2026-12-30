@@ -23,6 +23,9 @@ from .views import (
     skill_file,
     nid_file,
     WorkerProfileView,
+    WorkerDashboardView,
+    booking_action,
+    repost_job,
 )
 
 urlpatterns = [
@@ -48,7 +51,11 @@ urlpatterns = [
     path('skills/<int:pk>/edit/', SkillUpdateView.as_view(), name='skill-edit'),
     path('skills/<int:pk>/delete/', SkillDeleteView.as_view(), name='skill-delete'),
     path('skills/<int:pk>/file/', skill_file, name='skill-file'),
- 
+
     path('nid/<int:pk>/file/', nid_file, name='nid-file'),
     path('workers/<int:pk>/', WorkerProfileView.as_view(), name='worker-profile'),
+ 
+    path('dashboard/', WorkerDashboardView.as_view(), name='worker-dashboard'),
+    path('requests/<int:pk>/<slug:action>/', booking_action, name='booking-action'),
+    path('<int:pk>/repost/', repost_job, name='job-repost'),
 ]

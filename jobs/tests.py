@@ -636,8 +636,8 @@ class VerifiedBadgeTests(PrivateFilesMixin, TestCase):
 
     def test_profile_page_shows_the_state(self):
         self.client.force_login(self.worker)
-        self.assertContains(self.client.get(reverse('profile')), 'Not verified yet')
+        self.assertContains(self.client.get(reverse('profile'), follow=True), 'Not verified yet')
         self.doc('approved')
-        self.assertContains(self.client.get(reverse('profile')), 'class="verified"')
+        self.assertContains(self.client.get(reverse('profile'), follow=True), 'class="verified"')
 
         

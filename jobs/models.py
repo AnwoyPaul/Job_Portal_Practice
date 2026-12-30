@@ -40,6 +40,7 @@ class JobQuerySet(models.QuerySet):
             models.Exists(links),
             ~models.Exists(links.filter(~models.Exists(proof))),
             review_status='approved',
+            status='open',                  # pending, booked and done are not listed
             posted_by__is_active=True,
         )
 
@@ -76,6 +77,30 @@ class Job(models.Model):
     review_status = models.CharField(max_length=10, choices=REVIEW_CHOICES, default='approved')
     review_reason = models.CharField(max_length=300, blank=True)
 
+    STATUS_CHOICES = [
+        ('open', 'Open'),
+        ('pending', 'Pending'),
+        ('booked', 'Booked'),
+        ('done', 'Done'),                # finished, the worker can repost it
+    ]
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='open')
+ 
+    def sync_status(self):
+        """Set the status from the bookings. "done" stays until the worker reposts."""
+        found = set(self.application_set_statuses())
+        if 'booked' in found:
+            new = 'booked'
+        elif 'pending' in found:
+            new = 'pending'
+        else:
+            new = 'open' if self.status in ('pending', 'booked') else self.status
+        if new != self.status:
+            self.status = new
+            self.save(update_fields=['status'])
+ 
+    def application_set_statuses(self):
+        return Application.objects.filter(job=self).values_list('status', flat=True)
+ 
     class Meta:
         ordering = ['-date_posted']
 
@@ -117,9 +142,14 @@ class Application(models.Model):
     date_applied = models.DateField(auto_now_add=True)
     STATUS_CHOICES = [
         ('cart', 'In cart'),
+        ('pending', 'Pending'),          # asked, the worker has not answered
         ('booked', 'Booked'),
+        ('completed', 'Completed'),
+        ('cancelled', 'Declined or cancelled'),
     ]
+    ACTIVE = ('cart', 'pending', 'booked')
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='cart')
+    scheduled_for = models.DateTimeField(null=True, blank=True)   # when the customer needs it
     # what the customer chose, copied at the time of booking, so a later change
     # of the worker's prices never changes an old booking
     option_label = models.CharField(max_length=100, blank=True)
@@ -129,7 +159,9 @@ class Application(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=['job', 'applicant'],
-                name='unique_job_application',
+                # finished or cancelled rows stay as history, so the same job can be booked again
+                condition=models.Q(status__in=['cart', 'pending', 'booked']),
+                name='unique_active_application',
             ),
         ]
 

@@ -69,6 +69,26 @@ class Profile(TimeStampedModel):
     max_length=120,
     blank=True
   )
+  # about the person
+  bio=models.TextField(max_length=500,blank=True)
+  languages=models.CharField(max_length=120,blank=True)
+  # workers only
+  DAYS=[('sat','Saturday'),('sun','Sunday'),('mon','Monday'),('tue','Tuesday'),
+        ('wed','Wednesday'),('thu','Thursday'),('fri','Friday')]
+  experience_years=models.PositiveSmallIntegerField(null=True,blank=True)
+  work_days=models.CharField(max_length=30,blank=True)     # "sat,sun,mon"
+  work_from=models.TimeField(null=True,blank=True)
+  work_to=models.TimeField(null=True,blank=True)
+ 
+  @property
+  def day_keys(self):
+    return [d for d in self.work_days.split(',') if d]
+ 
+  @property
+  def work_days_text(self):
+    names=dict(self.DAYS)
+    return ', '.join(names[d] for d in self.day_keys if d in names)
+ 
   def __str__(self):
     return f"{self.user.username}'s Profile"
 

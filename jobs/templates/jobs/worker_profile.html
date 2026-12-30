@@ -5,13 +5,13 @@
 {% block content %}
 <section class="section-tight">
     <div class="container">
- 
+
         <p>
             {% if back_job %}<a class="link-action" href="{% url 'job-details' back_job.pk %}">&larr; Back to {{ back_job.title }}</a>
             {% elif worker == user %}<a class="link-action" href="{% url 'myjobs' %}">&larr; Back to my services</a>
             {% else %}<a class="link-action" href="{% url 'job-list' %}">&larr; Back to services</a>{% endif %}
         </p>
- 
+
         <div class="card pro-head">
             <div class="pro-banner"></div>
             <div class="pro-id">
@@ -28,6 +28,14 @@
             </div>
         </div>
 
+        {% with p=worker.profile %}{% if p %}
+        <div class="card">
+            <h3>About</h3>
+            <p>{{ p.bio|default:"No description yet."|linebreaksbr }}</p>
+            <p class="text-muted">{% if p.experience_years is not None %}Experience: {{ p.experience_years }} year{{ p.experience_years|pluralize }}<br>{% endif %}{% if p.languages %}Languages: {{ p.languages }}<br>{% endif %}{% if p.work_days %}Works: {{ p.work_days_text }}<br>{% endif %}{% if p.work_from %}Hours: {{ p.work_from|time:"g:i A" }} to {{ p.work_to|time:"g:i A" }}{% endif %}</p>
+        </div>
+        {% endif %}{% endwith %}
+ 
         <h2>Verified skills</h2>
         {% regroup documents by category as groups %}
         <div class="pro-grid">
@@ -46,7 +54,7 @@
             <p class="text-muted">No verified documents yet.</p>
             {% endfor %}
         </div>
- 
+
         <h2 id="services">Services</h2>
         <div class="svc-grid">
             {% for job in services %}

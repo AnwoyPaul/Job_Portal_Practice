@@ -31,7 +31,7 @@
                     <td>{{ b.pk }}</td>
                     <td><a href="{% url 'panel:service_detail' b.job.pk %}" class="text-decoration-none">{{ b.job.title }}</a></td>
                     <td><a href="{% url 'panel:user_detail' b.applicant.pk %}" class="text-decoration-none">@{{ b.applicant.username }}</a></td>
-                    <td>{% if b.status == 'booked' %}<span class="badge text-bg-success">Booked</span>{% else %}<span class="badge text-bg-secondary">In cart</span>{% endif %}</td>
+                    <td><span class="badge {% if b.status == 'booked' %}text-bg-success{% elif b.status == 'pending' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ b.get_status_display }}</span></td>
                     <td>{{ b.date_applied|date:"d M Y" }}</td>
                     <td class="text-end">
                         {% if perms.jobs.change_application %}

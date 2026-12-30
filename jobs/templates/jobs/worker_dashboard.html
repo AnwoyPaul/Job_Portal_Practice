@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Booking requests | ODDjobBD{% endblock %}
+
+{% block content %}
+{% include "partials/page_header.html" with title="My dashboard" subtitle="Booking requests for your services." %}
+<section class="section-tight">
+    <div class="container">
+        {% for title, key, rows in groups %}
+        <h2>{{ title }} ({{ rows|length }})</h2>
+        <div class="pro-grid">
+            {% for a in rows %}
+            <div class="card">
+                <h3><a href="{% url 'job-details' a.job.pk %}">{{ a.job.title }}</a></h3>
+                <p><strong>{{ a.scheduled_for|date:"D, d M Y, g:i A"|default:"No time given" }}</strong><br>
+                   {{ a.applicant.address.full_name|default:a.applicant.username }}, {{ a.applicant.address.phone }}<br>
+                   {{ a.applicant.address.building }}, {{ a.applicant.address.area }}, {{ a.applicant.address.city }}<br>
+                   {% if a.option_label %}{{ a.option_label }} &middot; {% endif %}&#2547;{{ a.amount|floatformat:"-2" }}</p>
+                {% if key == 'pending' %}
+                <form method="post" action="{% url 'booking-action' a.pk 'confirm' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm">Confirm</button></form>
+                <form method="post" action="{% url 'booking-action' a.pk 'decline' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline">Decline</button></form>
+                {% elif key == 'booked' %}
+                <form method="post" action="{% url 'booking-action' a.pk 'done' %}">{% csrf_token %}<button class="btn btn-sm">Mark work done</button></form>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="text-muted">Nothing here.</p>
+            {% endfor %}
+        </div>
+        {% endfor %}
+
+        {% if reposts %}
+        <h2>Ready to post again</h2>
+        {% for job in reposts %}
+        <form method="post" action="{% url 'job-repost' job.pk %}" class="card flex-between">{% csrf_token %}<strong>{{ job.title }}</strong><button class="btn btn-sm">Repost</button></form>
+        {% endfor %}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

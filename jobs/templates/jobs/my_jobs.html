@@ -20,6 +20,9 @@
                     {% include "partials/job_photo.html" with job=job size="thumb" %}
                     <div>
                         <h3><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
+                        <p><span class="badge {% if job.status == 'open' %}badge-success{% else %}badge-warning{% endif %}">{{ job.get_status_display }}</span>
+                        {% if job.status == 'pending' or job.status == 'booked' %}<a class="link-action" href="{% url 'worker-dashboard' %}">See the booking</a>{% endif %}</p>
+                        {% if job.status == 'done' %}<form method="post" action="{% url 'job-repost' job.pk %}">{% csrf_token %}<button class="btn btn-sm">Repost</button></form>{% endif %}
                         {% if not job.is_verified %}<p><span class="badge badge-warning">Hidden from customers</span> <a class="link-action" href="{% url 'skill-list' %}">Verify this kind of work</a></p>
                         {% elif job.review_status == 'pending' %}<p><span class="badge badge-warning">Waiting for review</span></p>
                         {% elif job.review_status == 'rejected' %}<p><span class="badge badge-danger">Rejected</span> {{ job.review_reason }} <a class="link-action" href="{% url 'job-update' job.pk %}">Fix and resend</a></p>{% endif %}

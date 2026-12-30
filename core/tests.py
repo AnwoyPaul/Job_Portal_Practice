@@ -1,3 +1,6 @@
+from datetime import timedelta
+ 
+from django.utils import timezone
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -36,19 +39,20 @@ class NotificationTests(TestCase):
         app = Application.objects.create(job=self.job, applicant=self.customer,
                                          option_label=option_label, price=price)
         self.client.force_login(self.customer)
-        self.client.post(reverse('booking', args=[app.pk]), {'action': 'book'})
+        when = (timezone.localtime() + timedelta(days=2)).strftime('%Y-%m-%dT%H:%M')
+        self.client.post(reverse('booking', args=[app.pk]), {'action': 'book', 'scheduled_for': when})
         return app
 
-    def test_booking_notifies_the_worker_and_confirms_to_the_customer(self):
+    def test_booking_request_notifies_the_worker_and_the_customer(self):
         self.book()
         to_worker = Notification.objects.get(user=self.worker)
         self.assertEqual(to_worker.type, 'booking')
         self.assertIn('karim_c', to_worker.message)
         self.assertIn('Room cleaning', to_worker.message)
         self.assertIn('500', to_worker.message)
-        self.assertEqual(to_worker.link, reverse('job-applicants', args=[self.job.pk]))
+        self.assertEqual(to_worker.link, reverse('worker-dashboard'))
         to_customer = Notification.objects.get(user=self.customer)
-        self.assertIn('confirmed', to_customer.message)
+        self.assertIn('pending', to_customer.message)
         self.assertEqual(to_customer.link, reverse('my-applications'))
         self.assertFalse(Notification.objects.filter(user=self.other).exists())
 

@@ -58,23 +58,49 @@ class ProfileForm(forms.ModelForm):
         # the view passes the logged-in user, so the form knows the role
         self.user = user
         super().__init__(*args, **kwargs)
+        if user is None or user.role != 'worker':
+            for name in ('experience_years', 'work_days', 'work_from', 'work_to'):
+                del self.fields[name]
+        else:
+            self.initial['work_days'] = self.instance.day_keys
+ 
+    work_days = forms.MultipleChoiceField(
+        choices=Profile.DAYS, required=False, label='Working days',
+        widget=forms.CheckboxSelectMultiple,
+    )
+ 
+    def clean_work_days(self):
+        return ','.join(self.cleaned_data['work_days'])
 
     class Meta:
         model = Profile
-        fields = ['phone', 'lat', 'lng', 'area_text', 'avatar']
+        fields = ['phone', 'lat', 'lng', 'area_text', 'avatar', 'bio', 'languages',
+                  'experience_years', 'work_days', 'work_from', 'work_to']
         labels = {
             'phone': 'Phone Number',
             'area_text': 'Your Area',
             'avatar': 'Profile picture (JPEG or PNG)',
+            'bio': 'About me',
+            'languages': 'Languages (for example: Bangla, English)',
+            'experience_years': 'Years of experience',
+            'work_from': 'Working from',
+            'work_to': 'Working until',
         }
         widgets = {
             'avatar': forms.FileInput(attrs={'accept': 'image/jpeg,image/png'}),
             'lat': forms.HiddenInput(),
             'lng': forms.HiddenInput(),
+            'bio': forms.Textarea(attrs={'rows': 4}),
+            'work_from': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
+            'work_to': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
         }
 
     def clean(self):
         cleaned = super().clean()
+        start, end = cleaned.get('work_from'), cleaned.get('work_to')
+        if (start is None) != (end is None) or (start and start >= end):
+            raise forms.ValidationError('Give both working times, the start before the end.')
+ 
         lat = cleaned.get('lat')
         lng = cleaned.get('lng')
 
@@ -104,4 +130,5 @@ class ProfileForm(forms.ModelForm):
                 raise forms.ValidationError('Choose a JPEG or PNG picture.')
 
         return picture
+
     

@@ -3,49 +3,76 @@
 {% block title %}My Profile | ODDJobBD{% endblock %}
 
 {% block content %}
-<section class="section">
-    <div class="container container-narrow">
+<section class="section-tight">
+    <div class="container">
 
-        <div class="card profile-card">
-
-            <div class="profile-hero">
-                {% if profileview.avatar %}
-                    <img class="profile-avatar" src="{{ profileview.avatar.url }}" alt="Profile Picture">
-                {% else %}
-                    <span class="profile-avatar" aria-label="No profile picture uploaded">{{ profileview.user.username|slice:":1"|upper }}</span>
-                {% endif %}
+        <div class="card pro-head">
+            <div class="pro-banner"></div>
+            <div class="pro-id">
+                <img src="{{ user.avatar_url }}" alt="">
                 <div>
-                    <h1 class="mb-0">{{ profileview.user.username }}'s Profile</h1>
-                    <p class="profile-subtitle mb-0">{{ profileview.user.get_role_display }}</p>
+                    <h1>{% if info %}{{ info.firstn }} {{ info.lastn }}{% else %}{{ user.get_full_name|default:user.username }}{% endif %}</h1>
+                    <span class="text-muted">@{{ user.username }} &middot; {{ user.get_role_display }} &middot; Member since {{ user.date_joined|date:"M Y" }}</span>
+                    {% if user.role == 'worker' and user.is_verified %}{% include "partials/verified_badge.html" %}{% endif %}
                 </div>
+                <a class="btn" href="{% url 'profileS' %}"><svg class="icon"><use href="#i-edit"></use></svg>Edit profile</a>
             </div>
-
-            <hr>
-
-            <dl class="kv">
-                <div><dt>First Name</dt><dd>{{ profileview.user.first_name|default:"-" }}</dd></div>
-                <div><dt>Last Name</dt><dd>{{ profileview.user.last_name|default:"-" }}</dd></div>
-                <div><dt>Phone</dt><dd>{{ profileview.phone|default:"-" }}</dd></div>
-                <div><dt>Area</dt><dd>{{ profileview.area_text|default:"-" }}</dd></div>
-            </dl>
-
-            <h2 class="mt-5">Location</h2>
-            {% if profileview.lat and profileview.lng %}
-                <div id="map" class="map-box small"
-                     data-lat="{{ profileview.lat|unlocalize }}"
-                     data-lng="{{ profileview.lng|unlocalize }}"></div>
-            {% else %}
-                <p class="text-muted">No location saved yet.</p>
-            {% endif %}
-
-            <div class="form-actions mt-5">
-                <a class="btn" href="{% url 'profileS' %}"><svg class="icon"><use href="#i-edit"></use></svg>Update profile</a>
-                <a class="btn btn-outline" href="{% url 'job-list' %}">View Jobs</a>
-                <a class="btn btn-outline" href="{% url 'my-applications' %}">View Applications</a>
+            <div class="pro-stats">
+                <div><strong>{{ counts.pending }}</strong><span>Pending</span></div>
+                <div><strong>{{ counts.booked }}</strong><span>Booked</span></div>
+                <div><strong>{{ counts.completed }}</strong><span>Completed</span></div>
             </div>
-
         </div>
 
+        <div class="pro-grid">
+            <div class="card">
+                <h3>About me</h3>
+                <p>{{ profileview.bio|default:"Tell people about yourself with Edit profile."|linebreaksbr }}</p>
+                <p class="text-muted">Languages: {{ profileview.languages|default:"-" }}</p>
+            </div>
+            <div class="card">
+                <h3>Contact</h3>
+                <dl class="kv">
+                    <div><dt>Email</dt><dd>{{ user.email|default:"-" }}</dd></div>
+                    <div><dt>Phone</dt><dd>{{ profileview.phone|default:"-" }}</dd></div>
+                    <div><dt>Area</dt><dd>{{ profileview.area_text|default:"-" }}</dd></div>
+                </dl>
+            </div>
+            {% if user.role == 'worker' %}
+            <div class="card">
+                <h3>Work</h3>
+                <dl class="kv">
+                    <div><dt>Experience</dt><dd>{% if profileview.experience_years is not None %}{{ profileview.experience_years }} year{{ profileview.experience_years|pluralize }}{% else %}-{% endif %}</dd></div>
+                    <div><dt>Working days</dt><dd>{{ profileview.work_days_text|default:"-" }}</dd></div>
+                    <div><dt>Hours</dt><dd>{% if profileview.work_from %}{{ profileview.work_from|time:"g:i A" }} to {{ profileview.work_to|time:"g:i A" }}{% else %}-{% endif %}</dd></div>
+                </dl>
+                <a class="link-action" href="{% url 'worker-dashboard' %}">Booking requests &rarr;</a>
+            </div>
+            <div class="card">
+                <h3>Identity and skills</h3>
+                <dl class="kv">
+                    <div><dt>Age</dt><dd>{{ info.age|default:"-" }}</dd></div>
+                    <div><dt>Address</dt><dd>{{ info.add|default:"-" }}</dd></div>
+                    <div><dt>NID</dt><dd>{% if info.nid_document %}<span class="badge badge-success">Uploaded</span>{% else %}<span class="badge">Not uploaded</span>{% endif %}</dd></div>
+                    <div><dt>Skills</dt><dd>{% if user.is_verified %}{% include "partials/verified_badge.html" %}{% else %}<span class="badge">Not verified yet</span>{% endif %}</dd></div>
+                </dl>
+                <a class="link-action" href="{% url 'my-profile' %}">Edit identity details</a> &middot; <a class="link-action" href="{% url 'skill-list' %}">Skill documents</a>
+            </div>
+            {% elif address %}
+            <div class="card">
+                <h3>Service address</h3>
+                <p>{{ address.full_name }}, {{ address.phone }}<br>{{ address.building }}, {{ address.area }}, {{ address.city }}</p>
+                <a class="link-action" href="{% url 'my-applications' %}">My bookings &rarr;</a>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if profileview.lat and profileview.lng %}
+        <div class="card">
+            <h3>Location</h3>
+            <div id="map" class="map-box small" data-lat="{{ profileview.lat|unlocalize }}" data-lng="{{ profileview.lng|unlocalize }}"></div>
+        </div>
+        {% endif %}
     </div>
 </section>
 {% endblock %}

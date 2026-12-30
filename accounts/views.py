@@ -6,6 +6,8 @@ from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import DetailView, ListView, UpdateView
 
+from jobs.models import Application, DeliveryAddress, Userinfo
+ 
 from .forms import AccountLoginForm, ProfileForm, SignupForm
 from .models import CustomUser, Profile
 
@@ -48,6 +50,17 @@ class ProfileView(LoginRequiredMixin, DetailView):
             return Profile(user=self.request.user)   # empty, not saved
         return profile
 
+    def get_context_data(self, **kwargs):
+        # everything about this account on ONE page
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        context['info'] = Userinfo.objects.filter(users=user).first()
+        context['address'] = DeliveryAddress.objects.filter(user=user).first()
+        mine = (Application.objects.filter(job__posted_by=user) if user.role == 'worker'
+                else Application.objects.filter(applicant=user))
+        context['counts'] = {s: mine.filter(status=s).count() for s in ('pending', 'booked', 'completed')}
+        return context
+ 
 
 class ProfileSetupView(LoginRequiredMixin, UpdateView):
     model = Profile

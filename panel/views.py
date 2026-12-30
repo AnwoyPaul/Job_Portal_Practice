@@ -417,13 +417,13 @@ class ServiceDetailView(PanelMixin, DetailView):
 class ServiceReviewView(PanelMixin, View):
     """Does the service match its categories? Approve or reject. POST only."""
     permission_required = 'jobs.review_skilldocument'
- 
+
     def post(self, request, pk):
         job = get_object_or_404(Job.objects.select_related('posted_by'), pk=pk)
         action = request.POST.get('action')
         reason = request.POST.get('reason', '').strip()[:300]
         back = redirect('panel:service_detail', pk=job.pk)
- 
+
         if job.posted_by_id == request.user.pk:
             messages.error(request, 'You cannot review your own service.')
             return back
@@ -436,14 +436,14 @@ class ServiceReviewView(PanelMixin, View):
         else:
             messages.error(request, 'Write a reason to reject.')
             return back
- 
+
         job.save(update_fields=['review_status', 'review_reason'])
         Notification.send(job.posted_by, 'verification', note, reverse('myjobs'))
         log(request, f'service.{job.review_status}', 'Service', job.pk, reason)
         messages.success(request, f'{job.title}: {job.review_status}.')
         return back
- 
- 
+
+
 class ServiceUpdateView(PanelFormMixin, PanelMixin, UpdateView):
     permission_required = 'jobs.change_job'
     model = Job
@@ -521,7 +521,7 @@ class BookingListView(PanelListView):
 
 
 class BookingStatusView(PanelMixin, View):
-    """POST only: move one booking to 'cart' or 'booked'."""
+    """POST only: change the status of one booking."""
     permission_required = 'jobs.change_application'
 
     def post(self, request, pk):
@@ -531,6 +531,7 @@ class BookingStatusView(PanelMixin, View):
             changed = booking.status != status          # pressing the same status again tells nobody
             booking.status = status
             booking.save(update_fields=['status'])
+            booking.job.sync_status()
             log(request, 'booking.status', 'Application', booking.pk, status)
             if changed:
                 Notification.send(

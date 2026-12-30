@@ -9,6 +9,11 @@ from django.views.generic import DetailView, ListView, UpdateView, CreateView, D
 from .forms import DeliveryAddressForm, JobForm, PriceOptionFormSet, SkillDocumentForm, UserInfoForm
 from .models import Application, Category, DeliveryAddress, Job, SkillDocument, Userinfo
 from django.db.models import Prefetch, Q
+from django import forms
+from django.db import transaction
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+from django.views.generic import TemplateView
 from django.contrib.auth import get_user_model
 
 
@@ -39,8 +44,8 @@ def reviewers(worker_id):
         .exclude(pk=worker_id)                # nobody reviews their own work
         .distinct()
     )
- 
- 
+
+
 def notify_reviewers(skill, resent=False):
     """Tell every admin and Skill Reviewer that a document is waiting."""
     verb = 'sent again' if resent else 'added'
@@ -60,8 +65,8 @@ def send_for_review(request, job):
             reverse('panel:service_detail', args=[job.pk]),
         )
     messages.success(request, 'Sent for review. Customers see it after a reviewer approves it.')
- 
- 
+
+
 def can_see_worker(viewer, worker):
     """Who may open a worker's profile and approved documents."""
     if not viewer.is_authenticated or worker.role != 'worker':
@@ -71,7 +76,7 @@ def can_see_worker(viewer, worker):
     return worker.is_active and (
         Job.objects.visible().filter(posted_by=worker).exists()
         or Application.objects.filter(
-            applicant=viewer, job__posted_by=worker, status='booked'
+            applicant=viewer, job__posted_by=worker, status__in=('pending', 'booked', 'completed')
         ).exists()
     )
 
@@ -149,7 +154,7 @@ class JobDetailsView(DetailView):
         allowed = Q(pk__in=Job.objects.visible().values('pk'))
         user = self.request.user
         if user.is_authenticated:
-            booked = Application.objects.filter(applicant=user, status='booked')
+            booked = Application.objects.filter(applicant=user, status__in=('pending', 'booked', 'completed'))
             allowed |= Q(posted_by=user) | Q(pk__in=booked.values('job_id'), posted_by__is_active=True)
         return Job.objects.filter(allowed)
 
@@ -159,7 +164,7 @@ class JobDetailsView(DetailView):
         # this user's cart row for this job, or None
         if user.is_authenticated:
             context['my_application'] = Application.objects.filter(
-                job=self.object, applicant=user
+                job=self.object, applicant=user, status__in=Application.ACTIVE
             ).first()
         else:
             context['my_application'] = None
@@ -196,7 +201,7 @@ class MyProfileView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     template_name = 'jobs/profile_form.html'
     context_object_name = 'profile'
 
-    success_url = reverse_lazy('profile')
+    success_url = reverse_lazy('profileV')
 
     def test_func(self):
         return self.request.user.role == 'worker'
@@ -229,6 +234,9 @@ class ProfileView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
     def test_func(self):
         return self.request.user.role == 'worker'
 
+    def get(self, request, *args, **kwargs):
+        return redirect('profileV')              # one profile page now
+ 
     def get_object(self, queryset=None):
 
         profiledetails = Userinfo.objects.filter(
@@ -290,7 +298,7 @@ class SkillCreateView(SkillWorkerMixin, CreateView):
         # "Add another" on one kind of work preselects it
         chosen = self.request.GET.get('category', '')
         return {'category': chosen} if chosen.isdigit() else {}
- 
+
     def form_valid(self, form):
         form.instance.worker = self.request.user       # the status stays "pending" (the default)
         response = super().form_valid(form)
@@ -513,7 +521,7 @@ class JobUpdateView(VerifiedWorkerMixin, PriceOptionsMixin, LoginRequiredMixin, 
     template_name = 'jobs/job_form.html'
 
     success_url = reverse_lazy('myjobs')
- 
+
     def form_valid(self, form):
         # what the service IS changed (or it was rejected): check it again.
         # A new price or location alone needs no review.
@@ -526,7 +534,7 @@ class JobUpdateView(VerifiedWorkerMixin, PriceOptionsMixin, LoginRequiredMixin, 
         if again:
             form.instance.review_status = 'pending'
             form.instance.review_reason = ''
- 
+
         response = super().form_valid(form)
         if again and response.status_code == 302:
             send_for_review(self.request, self.object)
@@ -586,7 +594,7 @@ def apply_for_job(request, pk):
         # get_or_create: a second click finds the old application instead of making a copy
         # "defaults" are used only when a new row is made
         application, created = Application.objects.get_or_create(
-            job=job, applicant=request.user,
+            job=job, applicant=request.user, status='cart',
             defaults={'option_label': label, 'price': price},
         )
         if created:
@@ -639,8 +647,8 @@ def booking(request, pk):
     # only the person who applied can open their own booking
     app = get_object_or_404(Application, pk=pk, applicant=request.user)
 
-    if app.status == 'booked':
-        messages.info(request, 'This service is already booked.')
+    if app.status != 'cart':
+        messages.info(request, 'You already sent this booking.')
         return redirect('my-applications')
 
     # the worker was suspended or lost verification after the service went into the cart
@@ -662,23 +670,33 @@ def booking(request, pk):
         action = request.POST.get('action')
 
         if action == 'book':
-            app.status = 'booked'
-            app.save()
+            try:
+                when = forms.DateTimeField().clean(request.POST.get('scheduled_for', ''))
+                problem = schedule_problem(app.job.posted_by, when)
+            except forms.ValidationError:
+                problem = 'Choose the date and time you need the service.'
+            if problem:
+                messages.error(request, problem)
+                return redirect('booking', pk=app.pk)
+ 
+            with transaction.atomic():
+                # lock the service: two customers cannot take it at the same moment
+                job = Job.objects.select_for_update().get(pk=app.job_id)
+                if not Job.objects.visible().filter(pk=job.pk).exists():
+                    messages.error(request, 'Someone else has just booked this service.')
+                    return redirect('cart')
+                app.status, app.scheduled_for = 'pending', when
+                app.save()
+                job.sync_status()
 
-            # tell the worker who owns the service, and confirm to the customer
             what = app.job.title + (f' ({app.option_label})' if app.option_label else '')
             Notification.send(
                 app.job.posted_by, 'booking',
-                f'New booking: {request.user.username} booked {what} for ৳{app.amount.normalize():f}.',
-                reverse('job-applicants', args=[app.job.pk]),
+                f'{request.user.username} asks to book {what} for ৳{app.amount.normalize():f}.',
+                reverse('worker-dashboard'),
             )
-            Notification.send(
-                request.user, 'booking',
-                f'Your booking for {what} is confirmed.',
-                reverse('my-applications'),
-            )
-
-            messages.success(request, 'Booking confirmed.')
+            tell(request.user, app, 'Your booking is pending', 'my-applications')
+            messages.success(request, 'Request sent. It is pending until the worker confirms.')
             return redirect('my-applications')
 
         if action == 'pay':
@@ -689,9 +707,105 @@ def booking(request, pk):
         'application': app,
         'job': app.job,
         'address': address,
+        'worker_profile': getattr(app.job.posted_by, 'profile', None),
+        'earliest': timezone.localtime().strftime('%Y-%m-%dT%H:%M'),
     })
 
 
+def schedule_problem(worker, when):
+    """Why this time cannot be booked, or '' when it can."""
+    if when <= timezone.now():
+        return 'Choose a time in the future.'
+    profile = getattr(worker, 'profile', None)
+    if profile is None:
+        return ''
+    local = timezone.localtime(when)
+    day = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')[local.weekday()]
+    if profile.day_keys and day not in profile.day_keys:
+        return f'The worker works on: {profile.work_days_text}.'
+    if profile.work_from and not profile.work_from <= local.time() <= profile.work_to:
+        return f'The worker works from {profile.work_from:%H:%M} to {profile.work_to:%H:%M}.'
+    return ''
+ 
+ 
+def tell(person, app, start, page):
+    Notification.send(person, 'booking', f'{start}: {app.job.title}.', reverse(page))
+ 
+ 
+# The worker answers or finishes; the customer can cancel while it is pending.
+# action: (status before, status after)
+BOOKING_STEPS = {
+    'confirm': ('pending', 'booked'),
+    'decline': ('pending', 'cancelled'),
+    'done': ('booked', 'completed'),
+    'cancel': ('pending', 'cancelled'),
+}
+ 
+ 
+@login_required
+@require_POST
+def booking_action(request, pk, action):
+    if action not in BOOKING_STEPS:
+        raise Http404
+    before, after = BOOKING_STEPS[action]
+    # "cancel" belongs to the customer, the other three to the owner of the service
+    owner = {'applicant': request.user} if action == 'cancel' else {'job__posted_by': request.user}
+    back = 'my-applications' if action == 'cancel' else 'worker-dashboard'
+ 
+    with transaction.atomic():
+        app = get_object_or_404(Application.objects.select_related('job'), pk=pk, **owner)
+        job = Job.objects.select_for_update().get(pk=app.job_id)
+        app.refresh_from_db()
+        if app.status != before:
+            messages.error(request, 'This booking has already changed.')
+            return redirect(back)
+        app.status = after
+        app.save(update_fields=['status'])
+        if action == 'done':
+            job.status = 'done'
+            job.save(update_fields=['status'])
+        job.sync_status()
+ 
+    if action == 'cancel':
+        tell(job.posted_by, app, f'{request.user.username} cancelled the request', 'worker-dashboard')
+    else:
+        words = {'confirm': 'Your booking is confirmed',
+                 'decline': 'The worker declined your request',
+                 'done': 'Your booking is marked as completed'}
+        tell(app.applicant, app, words[action], 'my-applications')
+    messages.success(request, 'Saved.')
+    return redirect(back)
+ 
+ 
+@login_required
+@require_POST
+def repost_job(request, pk):
+    job = get_object_or_404(Job, pk=pk, posted_by=request.user, status='done')
+    job.status = 'open'
+    job.save(update_fields=['status'])
+    messages.success(request, 'Your service is open again.')
+    return redirect('myjobs')
+ 
+ 
+class WorkerDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
+    template_name = 'jobs/worker_dashboard.html'
+ 
+    def test_func(self):
+        return self.request.user.role == 'worker'
+ 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        mine = (Application.objects.filter(job__posted_by=self.request.user)
+                .select_related('job', 'applicant__address').order_by('scheduled_for', 'id'))
+        context['groups'] = [
+            ('Waiting for your answer', 'pending', mine.filter(status='pending')),
+            ('Booked', 'booked', mine.filter(status='booked')),
+            ('Completed', 'completed', mine.filter(status='completed')),
+        ]
+        context['reposts'] = Job.objects.filter(posted_by=self.request.user, status='done')
+        return context
+ 
+ 
 # Add or edit the saved address, then go back to the Booking page.
 @login_required
 def address_edit(request, pk):
@@ -730,7 +844,8 @@ class MyApplicationsView(LoginRequiredMixin, ListView):
     def get_queryset(self):
         return (
             Application.objects
-            .filter(applicant=self.request.user, status='booked')
+            .filter(applicant=self.request.user)
+            .exclude(status='cart')
             .select_related('job')
             .order_by('-date_applied')
         )
@@ -786,6 +901,13 @@ class JobDeleteView(LoginRequiredMixin, DeleteView):
     def get_queryset(self):
         return Job.objects.filter(posted_by=self.request.user)
 
+    def form_valid(self, form):
+        # a customer is waiting for this one
+        if self.object.status in ('pending', 'booked'):
+            messages.error(self.request, 'Answer or finish the booking before you delete this service.')
+            return redirect('worker-dashboard')
+        return super().form_valid(form)
+ 
 
 
     

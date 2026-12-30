@@ -61,9 +61,20 @@
                     <div class="summary-row total"><span>Total</span><span>{{ application.amount }}</span></div>
                 </div>
 
-                <form method="POST" class="btn-stack">
+                <form method="POST" class="btn-stack" id="book-form">
                     {% csrf_token %}
-                    <button type="submit" name="action" value="book" class="btn btn-lg">Book now</button>
+                    <label for="when">When do you need it?</label>
+                    <input type="datetime-local" id="when" name="scheduled_for" min="{{ earliest }}">
+                    {% if worker_profile.work_days or worker_profile.work_from %}
+                    <p class="text-muted text-small">Works: {{ worker_profile.work_days_text }}{% if worker_profile.work_from %}, {{ worker_profile.work_from|time:"g:i A" }} to {{ worker_profile.work_to|time:"g:i A" }}{% endif %}</p>
+                    {% endif %}
+                    <button type="button" class="btn btn-lg" id="ask">Book now</button>
+                    <dialog id="confirm-book" class="confirm-box">
+                        <h3>Do you want to book now?</h3>
+                        <p>{{ job.title }}<br><strong id="when-text"></strong></p>
+                        <button type="submit" name="action" value="book" class="btn">Yes, book now</button>
+                        <button type="button" class="btn btn-outline" id="not-now">No</button>
+                    </dialog>
                     <button type="submit" name="action" value="pay" class="btn btn-lg btn-outline">Proceed to pay</button>
                 </form>
 
@@ -73,4 +84,16 @@
         </div>
     </div>
 </section>
+<script>
+(function () {
+    var when = document.getElementById('when'), box = document.getElementById('confirm-book');
+    document.getElementById('ask').addEventListener('click', function () {
+        when.required = true;
+        if (!when.reportValidity()) { return; }
+        document.getElementById('when-text').textContent = when.value.replace('T', ' at ');
+        box.showModal();
+    });
+    document.getElementById('not-now').addEventListener('click', function () { box.close(); });
+})();
+</script>
 {% endblock %}

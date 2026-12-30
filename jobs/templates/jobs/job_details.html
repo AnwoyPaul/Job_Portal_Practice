@@ -130,11 +130,13 @@
                         </div>
 
                     {% elif user.role == 'worker' or user.role == 'customer' %}
-                        {% if my_application and my_application.status == 'booked' %}
+                        {% if not is_listed and my_application.status != 'pending' and my_application.status != 'booked' %}
+                            <p class="panel-note">This service is not available right now.</p>
+                        {% elif my_application and my_application.status == 'pending' %}
+                            <div class="status-box"><strong>Pending: waiting for the worker to confirm.</strong></div>
+                        {% elif my_application and my_application.status == 'booked' %}
                             <div class="status-box"><strong>You have booked this service.</strong>{% if my_application.option_label %}<br>{{ my_application.option_label }}: &#2547;{{ my_application.amount|floatformat:"-2" }}{% endif %}</div>
                             <a class="btn btn-outline" href="{% url 'my-applications' %}">See my taken services</a>
-                        {% elif not is_listed %}
-                            <p class="panel-note">This service is not available right now.</p>
                         {% elif my_application %}
                             <div class="status-box"><strong>This service is in your cart.</strong>{% if my_application.option_label %}<br>{{ my_application.option_label }}: &#2547;{{ my_application.amount|floatformat:"-2" }}{% endif %}</div>
                             <div class="btn-stack">

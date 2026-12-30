@@ -66,6 +66,15 @@
                 {{ form.lat }}
                 {{ form.lng }}
 
+                <div class="form-group">{{ form.bio.label_tag }}{{ form.bio }}{{ form.bio.errors }}</div>
+                <div class="form-group">{{ form.languages.label_tag }}{{ form.languages }}{{ form.languages.errors }}</div>
+                {% if user.role == 'worker' %}
+                <div class="form-group">{{ form.experience_years.label_tag }}{{ form.experience_years }}{{ form.experience_years.errors }}</div>
+                <fieldset class="form-group"><legend>Working days</legend><div class="day-picks">{% for day in form.work_days %}{{ day }}{% endfor %}</div></fieldset>
+                <div class="form-group">{{ form.work_from.label_tag }}{{ form.work_from }}</div>
+                <div class="form-group">{{ form.work_to.label_tag }}{{ form.work_to }}</div>
+                {% endif %}
+ 
                 <div class="form-actions">
                     <button type="submit" class="submit-btn">Save Profile</button>
                 </div>

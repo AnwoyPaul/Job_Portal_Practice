@@ -395,3 +395,8 @@ h1, h2 { letter-spacing: -.02em; }
 @media (max-width: 800px) { .dash { grid-template-columns: minmax(0, 1fr); } .dash-side { position: static; } .dash-side nav { grid-template-columns: 1fr 1fr; } }
 .dash-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .dash-chips a { padding: 4px 14px; border-radius: 999px; background: var(--color-primary-soft); color: var(--color-primary-dark); font-size: var(--text-sm); }
+
+/* ---------- booking and profile ---------- */
+.confirm-box { border: 0; border-radius: 14px; padding: var(--space-5); max-width: 360px; }
+.confirm-box::backdrop { background: rgba(12, 27, 46, .55); }
+.day-picks { display: flex; flex-wrap: wrap; gap: var(--space-3); }

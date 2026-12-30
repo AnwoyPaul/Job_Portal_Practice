@@ -24,11 +24,14 @@
                                     <span><svg class="icon"><use href="#i-pin"></use></svg>{{ application.job.location }}</span>
                                     <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ application.amount }}</span>
                                     {% if application.option_label %}<span><svg class="icon"><use href="#i-list"></use></svg>{{ application.option_label }}</span>{% endif %}
-                                    <span><svg class="icon"><use href="#i-calendar"></use></svg>Booked on {{ application.date_applied }}</span>
+                                    <span><svg class="icon"><use href="#i-calendar"></use></svg>Needed on {{ application.scheduled_for|date:"d M Y, g:i A"|default:"-" }}</span>
                                 </div>
                             </div>
                         </div>
-                        <span class="badge badge-success">Status: {{ application.get_status_display }}</span>
+                        <span class="badge {% if application.status == 'booked' %}badge-success{% elif application.status == 'pending' %}badge-warning{% endif %}">Status: {{ application.get_status_display }}</span>
+                        {% if application.status == 'pending' %}
+                        <form method="post" action="{% url 'booking-action' application.pk 'cancel' %}">{% csrf_token %}<button class="btn btn-sm btn-outline">Cancel request</button></form>
+                        {% endif %}
                     </div>
                 {% empty %}
                     <div class="card empty-state">
