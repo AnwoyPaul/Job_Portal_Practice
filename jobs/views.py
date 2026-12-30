@@ -7,8 +7,9 @@ from core.models import Notification
 from django.contrib import messages
 from django.views.generic import DetailView, ListView, UpdateView, CreateView, DeleteView
 from .forms import DeliveryAddressForm, JobForm, PriceOptionFormSet, SkillDocumentForm, UserInfoForm
-from .models import Application, DeliveryAddress, Job, SkillDocument, Userinfo
+from .models import Application, Category, DeliveryAddress, Job, SkillDocument, Userinfo
 from django.db.models import Prefetch, Q
+from django.contrib.auth import get_user_model
 
 
 
@@ -22,6 +23,65 @@ APPROVED_SKILLS = Prefetch(
 
 # a worker may keep at most this many skill documents
 MAX_SKILL_DOCS = 10
+
+
+def reviewers(worker_id):
+    """Every admin and Skill Reviewer, except the worker himself."""
+    codename = 'review_skilldocument'
+    return (
+        get_user_model().objects
+        .filter(
+            Q(is_superuser=True)
+            | Q(is_staff=True, groups__permissions__codename=codename)
+            | Q(is_staff=True, user_permissions__codename=codename),
+            is_active=True,
+        )
+        .exclude(pk=worker_id)                # nobody reviews their own work
+        .distinct()
+    )
+ 
+ 
+def notify_reviewers(skill, resent=False):
+    """Tell every admin and Skill Reviewer that a document is waiting."""
+    verb = 'sent again' if resent else 'added'
+    for person in reviewers(skill.worker_id):
+        Notification.send(
+            person, 'verification',
+            f'{skill.worker.username} {verb} a skill document for review: "{skill.title}".',
+            reverse('panel:skill_detail', args=[skill.pk]),
+        )
+
+
+def send_for_review(request, job):
+    for person in reviewers(job.posted_by_id):
+        Notification.send(
+            person, 'verification',
+            f'{job.posted_by.username} sent a service for review: "{job.title}".',
+            reverse('panel:service_detail', args=[job.pk]),
+        )
+    messages.success(request, 'Sent for review. Customers see it after a reviewer approves it.')
+ 
+ 
+def can_see_worker(viewer, worker):
+    """Who may open a worker's profile and approved documents."""
+    if not viewer.is_authenticated or worker.role != 'worker':
+        return False
+    if viewer == worker or viewer.has_perm('jobs.view_skilldocument'):
+        return True
+    return worker.is_active and (
+        Job.objects.visible().filter(posted_by=worker).exists()
+        or Application.objects.filter(
+            applicant=viewer, job__posted_by=worker, status='booked'
+        ).exists()
+    )
+
+
+def approved_documents(worker):
+    return (
+        SkillDocument.objects
+        .filter(worker=worker, status='approved', category__isnull=False)
+        .select_related('category')
+    )
 
 
 # ?sort=low / ?sort=high on the browse page (anything else = newest first)
@@ -39,9 +99,9 @@ class JobListView(ListView):
 
     def get_queryset(self):
 
-        # services of a suspended worker are not shown
+        # only verified services of active workers are shown
         jobs = (
-            Job.objects.filter(posted_by__is_active=True)
+            Job.objects.visible()
             .select_related('posted_by')
             .prefetch_related('categories', APPROVED_SKILLS)
         )
@@ -84,8 +144,14 @@ class JobDetailsView(DetailView):
     context_object_name = 'job'
 
     def get_queryset(self):
-        # a suspended worker's service gives 404, also when the address is typed by hand
-        return Job.objects.filter(posted_by__is_active=True)
+        # a hidden service gives 404, also when the address is typed by hand.
+        # Exceptions: its owner, and a customer who already booked it.
+        allowed = Q(pk__in=Job.objects.visible().values('pk'))
+        user = self.request.user
+        if user.is_authenticated:
+            booked = Application.objects.filter(applicant=user, status='booked')
+            allowed |= Q(posted_by=user) | Q(pk__in=booked.values('job_id'), posted_by__is_active=True)
+        return Job.objects.filter(allowed)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -101,17 +167,21 @@ class JobDetailsView(DetailView):
         # the sizes / packages the worker offers (empty list = one fixed price)
         context['price_options'] = self.object.options.all()
 
-        # the skills a Skill Reviewer approved for this worker (the badge and the list on the page)
-        context['verified_skills'] = (
-            SkillDocument.objects
-            .filter(worker=self.object.posted_by, status='approved')
-            .select_related('category')
+        context['is_listed'] = Job.objects.visible().filter(pk=self.object.pk).exists()
+
+        # the worker: proof for THIS kind of work, and a few facts
+        worker = self.object.posted_by
+        context['verified_skills'] = approved_documents(worker).filter(
+            category__in=self.object.categories.all()
         )
+        context['worker_info'] = Userinfo.objects.filter(users=worker).first()
+        context['can_see_worker'] = can_see_worker(user, worker)
 
         # other services that share a category with this one (shown on the left)
         context['similar_jobs'] = (
             Job.objects
-            .filter(categories__in=self.object.categories.all(), posted_by__is_active=True)
+            .visible()
+            .filter(categories__in=self.object.categories.all())
             .exclude(pk=self.object.pk)
             .distinct()[:6]
         )
@@ -187,13 +257,16 @@ class SkillListView(SkillWorkerMixin, ListView):
     context_object_name = 'skills'
 
     def get_queryset(self):
-        # only MY documents
-        return SkillDocument.objects.filter(worker=self.request.user).select_related('category')
+        # only MY documents, grouped by kind of work
+        return (SkillDocument.objects.filter(worker=self.request.user)
+                .select_related('category').order_by('category__name', '-id'))
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['is_verified'] = self.request.user.is_verified
         context['can_add'] = len(context['skills']) < MAX_SKILL_DOCS
+        context['unused'] = Category.objects.filter(is_active=True).exclude(
+            pk__in=[s.category_id for s in context['skills'] if s.category_id])
         return context
 
 
@@ -213,10 +286,19 @@ class SkillCreateView(SkillWorkerMixin, CreateView):
             return redirect('skill-list')
         return super().dispatch(request, *args, **kwargs)
 
+    def get_initial(self):
+        # "Add another" on one kind of work preselects it
+        chosen = self.request.GET.get('category', '')
+        return {'category': chosen} if chosen.isdigit() else {}
+ 
     def form_valid(self, form):
         form.instance.worker = self.request.user       # the status stays "pending" (the default)
+        response = super().form_valid(form)
+        notify_reviewers(self.object)
         messages.success(self.request, 'Document sent for review.')
-        return super().form_valid(form)
+        if 'add_another' in self.request.POST:
+            return redirect(f"{reverse('skill-add')}?category={self.object.category_id}")
+        return response
 
 
 # Fix a pending or rejected document and send it again. An approved one cannot be edited.
@@ -245,6 +327,7 @@ class SkillUpdateView(SkillWorkerMixin, UpdateView):
 
         if 'document' in form.changed_data:
             old_file.delete(save=False)                # remove the replaced file from the disk
+        notify_reviewers(self.object, resent=True)
         messages.success(self.request, 'Document sent for review again.')
         return response
 
@@ -265,19 +348,97 @@ class SkillDeleteView(SkillWorkerMixin, DeleteView):
 
 
 # The file itself. It is in a private folder, so ONLY this view can give it out:
-# to the worker who owns it, and to staff who may view skill documents.
+# to the owner, to staff who may view skill documents, and (approved ones only)
+# to users who may see the worker's profile.
 @login_required
 def skill_file(request, pk):
 
     skill = get_object_or_404(SkillDocument, pk=pk)
 
-    if skill.worker_id != request.user.pk and not request.user.has_perm('jobs.view_skilldocument'):
+    allowed = (
+        skill.worker_id == request.user.pk
+        or request.user.has_perm('jobs.view_skilldocument')
+        or (skill.status == 'approved' and skill.category_id
+            and can_see_worker(request.user, skill.worker))
+    )
+    if not allowed:
         raise Http404                                  # nobody else learns that it exists
 
     try:
         return FileResponse(skill.document.open('rb'))
     except FileNotFoundError:
         raise Http404
+
+
+# The NID: only the worker who owns it and staff who may view worker documents.
+@login_required
+def nid_file(request, pk):
+
+    info = get_object_or_404(Userinfo.objects.select_related('users'), pk=pk)
+
+    if info.users_id != request.user.pk:
+        if not request.user.has_perm('jobs.view_userinfo'):
+            raise Http404
+        if info.users.is_superuser and not request.user.is_superuser:
+            raise Http404
+
+    if not info.nid_document:
+        raise Http404
+
+    try:
+        return FileResponse(info.nid_document.open('rb'))
+    except FileNotFoundError:
+        raise Http404
+
+
+# What a customer sees about a worker. No NID, phone or home address here.
+class WorkerProfileView(LoginRequiredMixin, DetailView):
+
+    template_name = 'jobs/worker_profile.html'
+    context_object_name = 'worker'
+
+    def get_object(self, queryset=None):
+        worker = get_object_or_404(get_user_model(), pk=self.kwargs['pk'])
+        if not can_see_worker(self.request.user, worker):
+            raise Http404
+        return worker
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['info'] = Userinfo.objects.filter(users=self.object).first()
+        context['documents'] = approved_documents(self.object).order_by('category__name', '-id')
+        # "Back to the service" when the visitor came from one
+        source = self.request.GET.get('from', '')
+        context['back_job'] = (Job.objects.filter(pk=source, posted_by=self.object).first()
+                               if source.isdigit() else None)
+        context['services'] = (
+            Job.objects.visible()
+            .filter(posted_by=self.object)
+            .prefetch_related('categories', APPROVED_SKILLS)
+        )
+        return context
+
+
+# Posting and updating need at least one verified category
+class VerifiedWorkerMixin:
+
+    def dispatch(self, request, *args, **kwargs):
+        user = request.user
+        if (user.is_authenticated and user.role == 'worker'
+                and not SkillDocument.objects.filter(
+                    worker=user, status='approved', category__is_active=True
+                ).exists()):
+            messages.error(
+                request,
+                'You can post a service after a Skill Reviewer approves a skill document.',
+            )
+            return redirect('skill-list')
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['worker'] = self.request.user
+        return kwargs
 
 
 # The "price options" rows of the post / update page (1200 sq ft = 200, 1500 sq ft = 300).
@@ -323,13 +484,13 @@ class PriceOptionsMixin:
         return response
 
 
-class JobCreateView(PriceOptionsMixin, LoginRequiredMixin, UserPassesTestMixin, CreateView):
+class JobCreateView(VerifiedWorkerMixin, PriceOptionsMixin, LoginRequiredMixin, UserPassesTestMixin, CreateView):
 
     model = Job
     form_class = JobForm
     template_name = 'jobs/job_form.html'
 
-    success_url = reverse_lazy('job-list')
+    success_url = reverse_lazy('myjobs')
 
     def test_func(self):
         return self.request.user.role == 'worker'
@@ -337,17 +498,39 @@ class JobCreateView(PriceOptionsMixin, LoginRequiredMixin, UserPassesTestMixin, 
     def form_valid(self, form):
 
         form.instance.posted_by = self.request.user
+        form.instance.review_status = 'pending'
 
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        if response.status_code == 302:               # saved
+            send_for_review(self.request, self.object)
+        return response
 
 
-class JobUpdateView(PriceOptionsMixin, LoginRequiredMixin, UserPassesTestMixin, UpdateView):
+class JobUpdateView(VerifiedWorkerMixin, PriceOptionsMixin, LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
     model = Job
     form_class = JobForm
     template_name = 'jobs/job_form.html'
 
-    success_url = reverse_lazy('job-list')
+    success_url = reverse_lazy('myjobs')
+ 
+    def form_valid(self, form):
+        # what the service IS changed (or it was rejected): check it again.
+        # A new price or location alone needs no review.
+        options = self.get_options()
+        again = (
+            self.object.review_status == 'rejected'
+            or bool({'title', 'description', 'categories', 'image', 'c_name'} & set(form.changed_data))
+            or (options.is_bound and any('label' in f.changed_data for f in options.forms))
+        )
+        if again:
+            form.instance.review_status = 'pending'
+            form.instance.review_reason = ''
+ 
+        response = super().form_valid(form)
+        if again and response.status_code == 302:
+            send_for_review(self.request, self.object)
+        return response
 
     def test_func(self):
         return self.request.user.role == 'worker'
@@ -375,7 +558,7 @@ class JobUpdateView(PriceOptionsMixin, LoginRequiredMixin, UserPassesTestMixin, 
 @login_required
 def apply_for_job(request, pk):
 
-    job = get_object_or_404(Job, pk=pk, posted_by__is_active=True)
+    job = get_object_or_404(Job.objects.visible(), pk=pk)
 
     if job.posted_by == request.user:
         messages.error(request, 'You cannot apply to your own job.')
@@ -460,8 +643,8 @@ def booking(request, pk):
         messages.info(request, 'This service is already booked.')
         return redirect('my-applications')
 
-    # the worker was suspended after the service went into the cart
-    if not app.job.posted_by.is_active:
+    # the worker was suspended or lost verification after the service went into the cart
+    if not Job.objects.visible().filter(pk=app.job_id).exists():
         messages.error(request, 'This service is not available any more.')
         return redirect('cart')
 
@@ -587,6 +770,13 @@ class workerJobview(LoginRequiredMixin, ListView):
     def get_queryset(self):
         return Job.objects.filter(posted_by=self.request.user)
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['listed_ids'] = set(
+            self.get_queryset().visible().values_list('pk', flat=True)
+        )
+        return context
+
 
 class JobDeleteView(LoginRequiredMixin, DeleteView):
     model = Job
@@ -595,6 +785,7 @@ class JobDeleteView(LoginRequiredMixin, DeleteView):
 
     def get_queryset(self):
         return Job.objects.filter(posted_by=self.request.user)
+
 
 
     

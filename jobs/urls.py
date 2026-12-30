@@ -21,6 +21,8 @@ from .views import (
     SkillListView,
     SkillUpdateView,
     skill_file,
+    nid_file,
+    WorkerProfileView,
 )
 
 urlpatterns = [
@@ -46,4 +48,7 @@ urlpatterns = [
     path('skills/<int:pk>/edit/', SkillUpdateView.as_view(), name='skill-edit'),
     path('skills/<int:pk>/delete/', SkillDeleteView.as_view(), name='skill-delete'),
     path('skills/<int:pk>/file/', skill_file, name='skill-file'),
+ 
+    path('nid/<int:pk>/file/', nid_file, name='nid-file'),
+    path('workers/<int:pk>/', WorkerProfileView.as_view(), name='worker-profile'),
 ]

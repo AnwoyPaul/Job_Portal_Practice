@@ -23,6 +23,7 @@
 
                 <div class="form-actions">
                     <button type="submit" class="submit-btn">{% if object %}Send again{% else %}Send for review{% endif %}</button>
+                    {% if not object %}<button type="submit" name="add_another" class="btn btn-outline">Send and add another</button>{% endif %}
                     <a class="btn btn-ghost" href="{% url 'skill-list' %}">Cancel</a>
                 </div>
             </form>

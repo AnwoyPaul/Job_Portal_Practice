@@ -6,58 +6,52 @@
 
     {% if user.is_authenticated %}
 
-        <!-- ===== SIGNED-IN DASHBOARD ===== -->
-        <section class="dash-welcome">
-            <div class="container">
-                <span class="badge badge-primary">{{ user.get_role_display }}</span>
-                <h1 class="mt-2">Hello, {{ user.username }}!</h1>
-                <p class="text-muted">What would you like to do today?</p>
-            </div>
-        </section>
-
-        <section class="section-tight">
-            <div class="container grid grid-3">
-
-                {% if user.role == 'customer' or user.role == 'worker' %}
-                <div class="card dash-card">
-                    <span class="tile-icon"><svg class="icon"><use href="#i-user"></use></svg></span>
-                    <h3>My profile</h3>
-                    {% if profile %}
-                        <p class="text-muted mb-0"><svg class="icon"><use href="#i-phone"></use></svg> {{ profile.phone }}</p>
-                        <p class="text-muted mb-0"><svg class="icon"><use href="#i-pin"></use></svg> {{ profile.area_text }}</p>
-                        <a class="btn btn-sm btn-outline mt-2" href="{% url 'profileV' %}">View my profile</a>
-                    {% else %}
-                        <p class="text-muted">You haven't completed your profile.</p>
-                        <a class="btn btn-sm mt-2" href="{% url 'profileS' %}">Set up profile</a>
+        <!-- ===== SIGNED-IN DASHBOARD: sidebar + services ===== -->
+        <div class="container dash">
+            <aside class="card dash-side">
+                <div class="dash-me">
+                    <img class="worker-photo" src="{{ user.avatar_url }}" alt="">
+                    <div>
+                        <strong>{{ user.username }}</strong>
+                        <span class="badge badge-primary">{{ user.get_role_display }}</span>
+                    </div>
+                </div>
+                {% if profile %}
+                <p class="text-muted text-small"><svg class="icon"><use href="#i-phone"></use></svg> {{ profile.phone }}<br><svg class="icon"><use href="#i-pin"></use></svg> {{ profile.area_text }}</p>
+                {% endif %}
+                <nav aria-label="My account">
+                    {% if user.role == 'customer' or user.role == 'worker' %}
+                        {% if profile %}<a href="{% url 'profileV' %}"><svg class="icon"><use href="#i-user"></use></svg>My profile</a>
+                        {% else %}<a href="{% url 'profileS' %}"><svg class="icon"><use href="#i-user"></use></svg>Set up profile</a>{% endif %}
                     {% endif %}
+                    <a href="{% url 'job-list' %}"><svg class="icon"><use href="#i-search"></use></svg>Find services</a>
+                    {% if user.role == 'customer' %}
+                        <a href="{% url 'my-applications' %}"><svg class="icon"><use href="#i-check"></use></svg>My bookings</a>
+                        <a href="{% url 'cart' %}"><svg class="icon"><use href="#i-cart"></use></svg>Cart</a>
+                    {% elif user.role == 'worker' %}
+                        <a href="{% url 'myjobs' %}"><svg class="icon"><use href="#i-list"></use></svg>My posted jobs</a>
+                        <a href="{% url 'skill-list' %}"><svg class="icon"><use href="#i-shield"></use></svg>Skill documents</a>
+                        <a href="{% url 'job-create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Post a service</a>
+                    {% endif %}
+                    <a href="{% url 'notifications' %}"><svg class="icon"><use href="#i-bell"></use></svg>Notifications</a>
+                </nav>
+            </aside>
+ 
+            <div class="dash-main">
+                <h1>Hello, {{ user.username }}!</h1>
+                <div class="dash-chips">
+                    {% for c in nav_categories %}<a href="{% url 'job-list' %}?category={{ c.slug }}">{{ c.name }}</a>{% endfor %}
                 </div>
-                {% endif %}
-
-                <div class="card dash-card">
-                    <span class="tile-icon"><svg class="icon"><use href="#i-search"></use></svg></span>
-                    <h3>Find services</h3>
-                    <p class="text-muted">Browse everything workers are offering near you.</p>
-                    <a class="btn btn-sm btn-outline mt-2" href="{% url 'job-list' %}">View services</a>
+                <div class="section-head">
+                    <h2>Fresh services</h2>
+                    <a class="link-action" href="{% url 'job-list' %}">See all services &rarr;</a>
                 </div>
-
-                {% if user.role == 'customer' %}
-                <div class="card dash-card">
-                    <span class="tile-icon"><svg class="icon"><use href="#i-check"></use></svg></span>
-                    <h3>My bookings</h3>
-                    <p class="text-muted">See the services you have booked and their status.</p>
-                    <a class="btn btn-sm btn-outline mt-2" href="{% url 'my-applications' %}">View applications</a>
+                <div class="svc-grid">
+                    {% for job in latest_jobs %}{% include "partials/job_card.html" with job=job %}
+                    {% empty %}<p class="text-muted">No services yet.</p>{% endfor %}
                 </div>
-                {% elif user.role == 'worker' %}
-                <div class="card dash-card">
-                    <span class="tile-icon"><svg class="icon"><use href="#i-list"></use></svg></span>
-                    <h3>My posted jobs</h3>
-                    <p class="text-muted">Manage your services and see who booked them.</p>
-                    <a class="btn btn-sm btn-outline mt-2" href="{% url 'myjobs' %}">View posted jobs</a>
-                </div>
-                {% endif %}
-
             </div>
-        </section>
+        </div>
 
     {% else %}
 
@@ -135,8 +129,8 @@
 
     {% endif %}
 
-    {% if latest_jobs %}
-    <section class="section{% if user.is_authenticated %} section-tight{% endif %}">
+    {% if latest_jobs and not user.is_authenticated %}
+    <section class="section">
         <div class="container">
             <div class="section-head">
                 <div>

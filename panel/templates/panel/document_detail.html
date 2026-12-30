@@ -29,7 +29,7 @@
                     <dt class="col-sm-4">Uploaded photo</dt>
                     <dd class="col-sm-8">{% if document.profile_picture %}<a href="{{ document.profile_picture.url }}" target="_blank">Open picture</a>{% else %}-{% endif %}</dd>
                     <dt class="col-sm-4">National ID</dt>
-                    <dd class="col-sm-8">{% if document.nid_document %}<a href="{{ document.nid_document.url }}" target="_blank">Open document</a>{% else %}-{% endif %}</dd>
+                    <dd class="col-sm-8">{% if document.nid_document %}<a href="{% url 'nid-file' document.pk %}" target="_blank" rel="noopener">Open document</a>{% else %}-{% endif %}</dd>
                 </dl>
             </div>
         </div>

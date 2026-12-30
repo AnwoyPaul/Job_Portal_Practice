@@ -22,7 +22,7 @@ class HomeView(TemplateView):
         user = self.request.user
 
         # newest services, shown on the home page
-        context['latest_jobs'] = Job.objects.filter(posted_by__is_active=True).select_related('posted_by').prefetch_related('categories', APPROVED_SKILLS)[:6]
+        context['latest_jobs'] = Job.objects.visible().select_related('posted_by').prefetch_related('categories', APPROVED_SKILLS)[:6]
 
         if user.is_authenticated:
             try:

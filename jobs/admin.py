@@ -1,4 +1,7 @@
+from django import forms
 from django.contrib import admin
+from django.db import models
+from django.urls import reverse
 from django.db.models import Count
 from django.utils.html import format_html
 
@@ -77,6 +80,15 @@ class UserinfoAdmin(admin.ModelAdmin):
 
     list_display = ['users', 'firstn', 'lastn', 'age']
     search_fields = ['users__username', 'firstn', 'lastn']
+    # private files have no public address: no "Currently:" link, use our own
+    formfield_overrides = {models.FileField: {'widget': forms.FileInput}}
+    readonly_fields = ['nid_link']
+
+    @admin.display(description='Saved NID')
+    def nid_link(self, obj):
+        if not obj.pk or not obj.nid_document:
+            return '-'
+        return format_html('<a href="{}" target="_blank">Open</a>', reverse('nid-file', args=[obj.pk]))
 
 
 class SkillDocumentAdmin(admin.ModelAdmin):
@@ -84,7 +96,14 @@ class SkillDocumentAdmin(admin.ModelAdmin):
     list_display = ['worker', 'title', 'category', 'status', 'created_at']
     list_filter = ['status', 'category']
     search_fields = ['worker__username', 'title']
-    readonly_fields = ['reviewed_by', 'reviewed_at']      # filled by the panel, not typed by hand
+    formfield_overrides = {models.FileField: {'widget': forms.FileInput}}
+    readonly_fields = ['file_link', 'reviewed_by', 'reviewed_at']  # filled by the panel, not typed by hand
+
+    @admin.display(description='Saved file')
+    def file_link(self, obj):
+        if not obj.pk:
+            return '-'
+        return format_html('<a href="{}" target="_blank">Open</a>', reverse('skill-file', args=[obj.pk]))
 
 
 class DeliveryAddressAdmin(admin.ModelAdmin):

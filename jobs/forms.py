@@ -39,15 +39,21 @@ class JobForm(forms.ModelForm):
             'image': forms.FileInput(attrs={'accept': 'image/jpeg,image/png,image/webp'}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, worker=None, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.fields['categories'].queryset = (
-            Category.objects.filter(is_active=True)
-        )
-
-        self.fields['categories'].required = True
+        categories = Category.objects.filter(is_active=True)
         self.fields['categories'].help_text = 'Tick one or more categories.'
+
+        # a worker can choose only the categories a Skill Reviewer verified
+        if worker is not None:
+            categories = categories.filter(pk__in=worker.verified_category_ids)
+            self.fields['categories'].help_text = (
+                'Only categories with an approved skill document are listed.'
+            )
+ 
+        self.fields['categories'].queryset = categories
+        self.fields['categories'].required = True
         self.fields['image'].help_text = 'Optional. A clear photo of your work gets more bookings. Up to 5 MB.'
 
     def clean_image(self):
@@ -186,6 +192,11 @@ class SkillDocumentForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields['category'].queryset = Category.objects.filter(is_active=True)
         self.fields['category'].empty_label = 'Choose the kind of work'
+        self.fields['category'].required = True
+        self.fields['document'].help_text = (
+            'After approval, logged-in users can open this file from your profile. '
+            'Do not upload your NID here.'
+        )
 
     def clean_document(self):
 

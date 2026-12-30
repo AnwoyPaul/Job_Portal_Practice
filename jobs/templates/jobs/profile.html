@@ -27,19 +27,14 @@
                 <div><dt>Last Name</dt><dd>{{ profiledetails.lastn|default:"-" }}</dd></div>
                 <div><dt>Age</dt><dd>{{ profiledetails.age|default:"-" }}</dd></div>
                 <div><dt>Address</dt><dd>{{ profiledetails.add|default:"-" }}</dd></div>
-                <div><dt>Verification</dt>
-                    <dd>
-                        {% if not profiledetails.pk %}<span class="badge">Not submitted yet</span>
-                        {% elif profiledetails.status == 'approved' %}{% include "partials/verified_badge.html" %}
-                        {% elif profiledetails.status == 'rejected' %}<span class="badge badge-danger">Rejected</span>
-                        {% else %}<span class="badge badge-warning">Pending review</span>{% endif %}
-                    </dd>
-                </div>
-                {% if profiledetails.status == 'rejected' and profiledetails.reject_reason %}
-                <div class="verify-note"><dt>Why it was rejected</dt><dd>{{ profiledetails.reject_reason }}<br><span class="text-muted text-small">Fix it and press Update Profile. It will be checked again.</span></dd></div>
-                {% endif %}
                 <div><dt>NID document</dt>
                     <dd>{% if profiledetails.nid_document %}<span class="badge badge-success">Uploaded</span>{% else %}<span class="badge">Not uploaded</span>{% endif %}</dd>
+                </div>
+                <div><dt>Skill verification</dt>
+                    <dd>
+                        {% if profiledetails.users.is_verified %}{% include "partials/verified_badge.html" %}{% else %}<span class="badge">Not verified yet</span>{% endif %}
+                        <a class="link-action" href="{% url 'skill-list' %}">Manage skill documents &rarr;</a>
+                    </dd>
                 </div>
             </dl>
 

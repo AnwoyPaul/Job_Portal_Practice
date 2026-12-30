@@ -1,11 +1,12 @@
-from django.db.models import Count
+from django.db.models import Count, Q
 
-from jobs.models import Category
+from jobs.models import Category, Job
 
 def categories(request):
     return {
         'nav_categories': Category.objects.filter(is_active=True).annotate(
-            job_count=Count('jobs')      # how many services are in each category
+            # how many visible services are in each category
+            job_count=Count('jobs', filter=Q(jobs__in=Job.objects.visible()))
         )
     }
 

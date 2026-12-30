@@ -3,7 +3,8 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.models import Notification
-from jobs.models import Application, DeliveryAddress, Job
+from jobs.models import Application, Category, DeliveryAddress, Job
+from jobs.tests import verify
 
 User = get_user_model()
 
@@ -17,6 +18,9 @@ class NotificationTests(TestCase):
         cls.other = User.objects.create_user('other_c', password='pw12345!', role='customer')
         cls.job = Job.objects.create(title='Room cleaning', c_name='Self', description='d',
                                      location='Dhaka', salary=500, posted_by=cls.worker)
+        category = Category.objects.first()
+        cls.job.categories.add(category)
+        verify(cls.worker, category)
         DeliveryAddress.objects.create(
             user=cls.customer, full_name='Karim', phone='01700000000', building='1', colony='c',
             region='Dhaka', city='Dhaka', area='Uttara', address='House 1')
@@ -149,4 +153,5 @@ class NotificationTests(TestCase):
     def test_mark_all_read_is_post_only(self):
         self.client.force_login(self.worker)
         self.assertEqual(self.client.get(reverse('notifications-read-all')).status_code, 405)
+
         

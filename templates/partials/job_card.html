@@ -16,7 +16,7 @@
             <span class="svc-by">
                 <span class="avatar sm" aria-hidden="true">{{ job.posted_by.username|slice:":1"|upper }}</span>
                 {{ job.posted_by.username }}
-                {% if job.posted_by.is_verified %}{% include "partials/verified_badge.html" %}{% endif %}
+                {% if job.is_verified %}{% include "partials/verified_badge.html" %}{% endif %}
             </span>
             <span class="price"><small>From </small>&#2547;{{ job.salary|floatformat:"-2" }}</span>
         </div>

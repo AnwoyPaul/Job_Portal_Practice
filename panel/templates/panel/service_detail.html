@@ -7,6 +7,22 @@
 {% endblock %}
 
 {% block content %}
+<div class="card mb-4">
+    <div class="card-header"><h3 class="card-title">Review: does this service match its categories?</h3></div>
+    <div class="card-body">
+        <p>Status: <strong>{{ service.get_review_status_display }}</strong>{% if service.review_reason %} ({{ service.review_reason }}){% endif %}<br>
+        Categories: {% for c in service.categories.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+        <p>Approved documents: {% for p in proofs %}<a href="{% url 'skill-file' p.pk %}" target="_blank" rel="noopener">{{ p.title }}</a> ({{ p.category.name }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}</p>
+        {% if perms.jobs.review_skilldocument %}
+        <form method="post" action="{% url 'panel:service_review' service.pk %}" class="d-flex flex-wrap gap-2">
+            {% csrf_token %}
+            <button name="action" value="approve" class="btn btn-success">Approve</button>
+            <input name="reason" maxlength="300" class="form-control w-auto flex-grow-1" placeholder="Reason, if you reject">
+            <button name="action" value="reject" class="btn btn-outline-danger">Reject</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
 <div class="row">
     <div class="col-lg-6">
         <div class="card mb-4">

@@ -82,6 +82,10 @@ class DashboardView(PanelMixin, TemplateView):
             cards.append({'label': 'Skill documents to review', 'value': SkillDocument.objects.filter(status='pending').count(),
                           'url': reverse('panel:skill_list') + '?status=pending', 'color': 'secondary',
                           'icon': 'award'})
+        if user.has_perm('jobs.review_skilldocument'):
+            cards.append({'label': 'Services to review', 'value': Job.objects.filter(review_status='pending').count(),
+                          'url': reverse('panel:service_list') + '?review=pending', 'color': 'warning',
+                          'icon': 'briefcase'})
         if user.has_perm('jobs.view_application'):
             cards.append({'label': 'Bookings', 'value': Application.objects.filter(status='booked').count(),
                           'url': reverse('panel:booking_list') + '?status=booked', 'color': 'danger', 'icon': 'calendar-check-fill'})
@@ -383,6 +387,9 @@ class ServiceListView(PanelListView):
         slug = self.request.GET.get('category', '')
         if slug:
             services = services.filter(categories__slug=slug)
+        review = self.request.GET.get('review', '')
+        if review in dict(Job.REVIEW_CHOICES):
+            services = services.filter(review_status=review)
         return services
 
     def get_context_data(self, **kwargs):
@@ -401,9 +408,42 @@ class ServiceDetailView(PanelMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['bookings'] = Application.objects.filter(job=self.object).select_related('applicant')
+        context['proofs'] = SkillDocument.objects.filter(
+            worker=self.object.posted_by, status='approved',
+            category__in=self.object.categories.all()).select_related('category')
         return context
 
 
+class ServiceReviewView(PanelMixin, View):
+    """Does the service match its categories? Approve or reject. POST only."""
+    permission_required = 'jobs.review_skilldocument'
+ 
+    def post(self, request, pk):
+        job = get_object_or_404(Job.objects.select_related('posted_by'), pk=pk)
+        action = request.POST.get('action')
+        reason = request.POST.get('reason', '').strip()[:300]
+        back = redirect('panel:service_detail', pk=job.pk)
+ 
+        if job.posted_by_id == request.user.pk:
+            messages.error(request, 'You cannot review your own service.')
+            return back
+        if action == 'approve':
+            job.review_status, job.review_reason = 'approved', ''
+            note = f'Your service "{job.title}" is approved.'
+        elif action == 'reject' and reason:
+            job.review_status, job.review_reason = 'rejected', reason
+            note = f'Your service "{job.title}" was rejected. Reason: {reason}'
+        else:
+            messages.error(request, 'Write a reason to reject.')
+            return back
+ 
+        job.save(update_fields=['review_status', 'review_reason'])
+        Notification.send(job.posted_by, 'verification', note, reverse('myjobs'))
+        log(request, f'service.{job.review_status}', 'Service', job.pk, reason)
+        messages.success(request, f'{job.title}: {job.review_status}.')
+        return back
+ 
+ 
 class ServiceUpdateView(PanelFormMixin, PanelMixin, UpdateView):
     permission_required = 'jobs.change_job'
     model = Job
@@ -593,6 +633,7 @@ class SkillDocumentDetailView(PanelMixin, DetailView):
         # the worker's other documents, so the reviewer sees the whole picture
         context['others'] = (SkillDocument.objects.filter(worker=self.object.worker)
                              .exclude(pk=self.object.pk).select_related('category'))
+        context['categories'] = Category.objects.filter(is_active=True)
         return context
 
 
@@ -615,9 +656,18 @@ class SkillDocumentReviewView(PanelMixin, View):
             return back
 
         if action == 'approve':
+            # the approval is for one kind of work: older documents may not have it yet
+            if skill.category is None:
+                chosen = request.POST.get('category', '')
+                if chosen.isdigit():
+                    skill.category = Category.objects.filter(pk=chosen, is_active=True).first()
+            if skill.category is None:
+                messages.error(request, 'Choose the kind of work this document proves.')
+                return back
             skill.status = 'approved'
             skill.reject_reason = ''
-            note = f'Your skill document "{skill.title}" is approved. You now have the Verified badge.'
+            note = (f'Your skill document "{skill.title}" is approved. '
+                    f'You can now post services in {skill.category.name}.')
         elif action == 'reject':
             if not reason:
                 messages.error(request, 'Write a reason, so the worker knows what to fix.')
@@ -630,7 +680,7 @@ class SkillDocumentReviewView(PanelMixin, View):
 
         skill.reviewed_by = request.user
         skill.reviewed_at = timezone.now()
-        skill.save(update_fields=['status', 'reject_reason', 'reviewed_by', 'reviewed_at'])
+        skill.save(update_fields=['category', 'status', 'reject_reason', 'reviewed_by', 'reviewed_at'])
 
         Notification.send(skill.worker, 'verification', note, reverse('skill-list'))
         log(request, f'skill.{skill.status}', 'SkillDocument', skill.pk, reason)
@@ -707,6 +757,7 @@ class ActivityLogView(PanelListView):
         context['entity'] = self.request.GET.get('entity', '')
         context['entities'] = AuditLog.objects.order_by().values_list('entity', flat=True).distinct()
         return context
+
 
 
     

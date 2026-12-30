@@ -69,11 +69,19 @@
                 {% endif %}
 
                 {% if perms.jobs.review_skilldocument %}
+                <p class="text-secondary fs-7">Approving lets the worker post in this kind of work, and logged-in users can open the file. Reject a file that shows an NID.</p>
                 <div class="d-flex flex-wrap gap-3 align-items-start">
-                    {% if skill.status != 'approved' %}
+                    {% if skill.status != 'approved' or not skill.category %}
                     <form method="post" action="{% url 'panel:skill_review' skill.pk %}">
                         {% csrf_token %}
                         <input type="hidden" name="action" value="approve">
+                        {% if not skill.category %}
+                        <label for="category" class="form-label fs-7 mb-1">Kind of work it proves</label>
+                        <select id="category" name="category" class="form-select form-select-sm mb-2" required>
+                            <option value="">Choose...</option>
+                            {% for c in categories %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}
+                        </select>
+                        {% endif %}
                         <button type="submit" class="btn btn-success"><i class="bi bi-patch-check"></i> Approve</button>
                     </form>
                     {% endif %}

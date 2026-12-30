@@ -20,6 +20,9 @@
                     {% include "partials/job_photo.html" with job=job size="thumb" %}
                     <div>
                         <h3><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
+                        {% if not job.is_verified %}<p><span class="badge badge-warning">Hidden from customers</span> <a class="link-action" href="{% url 'skill-list' %}">Verify this kind of work</a></p>
+                        {% elif job.review_status == 'pending' %}<p><span class="badge badge-warning">Waiting for review</span></p>
+                        {% elif job.review_status == 'rejected' %}<p><span class="badge badge-danger">Rejected</span> {{ job.review_reason }} <a class="link-action" href="{% url 'job-update' job.pk %}">Fix and resend</a></p>{% endif %}
                         <div class="job-meta">
                             <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
                             <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ job.salary }}</span>

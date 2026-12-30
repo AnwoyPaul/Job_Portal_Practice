@@ -35,6 +35,13 @@ class CustomUser(AbstractUser):
     if approved is not None:
       return bool(approved)
     return self.skill_documents.filter(status='approved').exists()
+  @property
+  def verified_category_ids(self):
+    # the kinds of work this worker may post: one approved document is needed for each
+    approved = getattr(self, 'approved_skills', None)
+    if approved is None:
+      approved = self.skill_documents.filter(status='approved')
+    return {skill.category_id for skill in approved if skill.category_id}
   def __str__ (self):
     return self.username
 
@@ -64,6 +71,7 @@ class Profile(TimeStampedModel):
   )
   def __str__(self):
     return f"{self.user.username}'s Profile"
+
 
 
   

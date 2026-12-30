@@ -8,6 +8,11 @@ private_uploads = FileSystemStorage(
     location=settings.BASE_DIR / 'private_uploads',
 )
 
+def private_storage():
+    # a function, so the migration does not store a folder of YOUR computer
+    return private_uploads
+
+
 class Category(models.Model):
     name = models.CharField(max_length=80, unique=True)
     slug = models.SlugField(max_length=90, unique=True)   # used in the URL: ?category=plumbing
@@ -20,7 +25,28 @@ class Category(models.Model):
     def __str__(self):
         return self.name
 
+class JobQuerySet(models.QuerySet):
+
+    def visible(self):
+        """The services customers may see and book: the worker is active, the service
+        has a category, and the worker has an approved skill document for EVERY one of them."""
+        links = Job.categories.through.objects.filter(job_id=models.OuterRef('pk'))
+        proof = SkillDocument.objects.filter(
+            status='approved',
+            worker_id=models.OuterRef(models.OuterRef('posted_by_id')),
+            category_id=models.OuterRef('category_id'),
+        )
+        return self.filter(
+            models.Exists(links),
+            ~models.Exists(links.filter(~models.Exists(proof))),
+            review_status='approved',
+            posted_by__is_active=True,
+        )
+
+
 class Job(models.Model):
+    objects = JobQuerySet.as_manager()
+
     title = models.CharField(max_length=200)
         # one job can be in several categories (fan repair = Home + Mechanical)
     categories = models.ManyToManyField(
@@ -40,12 +66,27 @@ class Job(models.Model):
         related_name='posted_jobs',
     )
     date_posted = models.DateField(auto_now_add=True)
+    # does the service really match its categories? A reviewer decides.
+    REVIEW_CHOICES = [
+        ('pending', 'Waiting for review'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ]
+    # default "approved": services that already exist stay as they are
+    review_status = models.CharField(max_length=10, choices=REVIEW_CHOICES, default='approved')
+    review_reason = models.CharField(max_length=300, blank=True)
 
     class Meta:
         ordering = ['-date_posted']
 
     def __str__(self):
         return self.title
+
+    @property
+    def is_verified(self):
+        # the badge is per KIND OF WORK: every category of this service must be proved
+        needed = {category.pk for category in self.categories.all()}
+        return bool(needed) and needed <= self.posted_by.verified_category_ids
 
 
 class PriceOption(models.Model):
@@ -128,16 +169,12 @@ class Userinfo(models.Model):
     )
 
     nid_document = models.FileField(
-        upload_to='nid_documents/'
+        upload_to='nid_documents/',
+        storage=private_storage,       # no public address, only our file view serves it
     )
 
     def __str__(self):
         return self.users.username
-
-
-def private_storage():
-    # a function, so the migration does not store a folder of YOUR computer
-    return private_uploads
 
 
 class SkillDocument(models.Model):
@@ -228,6 +265,7 @@ class DeliveryAddress(models.Model):
 
     def __str__(self):
         return f"Address of {self.user}"    
+
 
 
         

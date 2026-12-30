@@ -37,6 +37,13 @@ def png(name='certificate.png'):
     return SimpleUploadedFile(name, buffer.getvalue(), content_type='image/png')
 
 
+def verify(worker, *categories):
+    """Give the worker an approved document for these categories (none given = all)."""
+    for category in categories or Category.objects.all():
+        SkillDocument.objects.create(worker=worker, title=f'Proof {category.name}', category=category,
+                                     status='approved', document='skill_documents/proof.pdf')
+
+
 class CategoryTests(TestCase):
 
     def setUp(self):
@@ -46,6 +53,7 @@ class CategoryTests(TestCase):
         self.home = Category.objects.get(slug='home')
         self.elec = Category.objects.get(slug='electrical')
         self.mech = Category.objects.create(name='Mechanical', slug='mechanical')
+        verify(self.worker)
 
     def post_job(self, **extra):
         data = {'title': 'Fan repair', 'c_name': '', 'location': 'Dhaka',
@@ -123,6 +131,7 @@ class OddJobPagesTests(TestCase):
         cls.worker = User.objects.create_user('w1', password='pw12345!', role='worker')
         cls.plumbing = Category.objects.create(name='Plumbing X', slug='plumbing-x')
         cls.electric = Category.objects.create(name='Electrical X', slug='electrical-x')
+        verify(cls.worker)
 
         def make(title, price, category):
             job = Job.objects.create(
@@ -179,6 +188,7 @@ class PostServiceWizardTests(TestCase):
         User = get_user_model()
         cls.worker = User.objects.create_user('wiz', password='pw12345!', role='worker')
         cls.category = Category.objects.create(name='Wizard cat', slug='wizard-cat')
+        verify(cls.worker)
 
     def data(self, **extra):
         data = {'title': 'Tap fix', 'c_name': '', 'location': 'Dhaka',
@@ -220,6 +230,7 @@ class PriceOptionTests(TestCase):
         cls.customer = User.objects.create_user('opt_c', password='pw12345!', role='customer')
         cls.other = User.objects.create_user('opt_c2', password='pw12345!', role='customer')
         cls.category = Category.objects.create(name='Cleaning X', slug='cleaning-x')
+        verify(cls.worker)
 
     def form_data(self, rows, **extra):
         """The job fields plus the price-option rows, as the browser sends them."""
@@ -351,6 +362,8 @@ class SuspendedWorkerTests(TestCase):
         cls.live = Job.objects.create(title='Live paint', c_name='Self', description='d',
                                       location='Dhaka', salary=300, posted_by=other)
         cls.live.categories.add(cat)
+        verify(cls.worker, cat)
+        verify(other, cat)
 
     def suspend(self):
         self.worker.is_active = False
@@ -511,7 +524,7 @@ class SkillDocumentTests(PrivateFilesMixin, TestCase):
         doc = self.make(status='rejected', reject_reason='Wrong title')
         name = doc.document.name
         self.client.force_login(self.worker)
-        self.client.post(reverse('skill-edit', args=[doc.pk]), {'title': 'Right title', 'category': '', 'details': ''})
+        self.client.post(reverse('skill-edit', args=[doc.pk]), {'title': 'Right title', 'category': self.cat.pk, 'details': ''})
         doc.refresh_from_db()
         self.assertEqual((doc.title, doc.document.name, doc.status), ('Right title', name, 'pending'))
 
@@ -579,15 +592,16 @@ class VerifiedBadgeTests(PrivateFilesMixin, TestCase):
 
     def doc(self, status, title='Plumber certificate'):
         return SkillDocument.objects.create(worker=self.worker, title=title, status=status,
-                                            document=pdf())
+                                            category=Category.objects.first(), document=pdf())
 
     def pages(self):
         return (reverse('job-list'), reverse('job-details', args=[self.job.pk]), reverse('home'))
 
-    def test_no_badge_without_an_approved_document(self):
+    def test_service_is_hidden_without_an_approved_document(self):
         self.doc('pending'); self.doc('rejected', 'Other')
-        for url in self.pages():
-            self.assertNotContains(self.client.get(url), 'class="verified"', msg_prefix=url)
+        self.assertNotContains(self.client.get(reverse('job-list')), 'Fix tap')
+        self.assertNotContains(self.client.get(reverse('home')), 'Fix tap')
+        self.assertEqual(self.client.get(reverse('job-details', args=[self.job.pk])).status_code, 404)
         self.assertFalse(User.objects.get(pk=self.worker.pk).is_verified)
 
     def test_one_approved_document_gives_the_badge_everywhere(self):
@@ -599,7 +613,7 @@ class VerifiedBadgeTests(PrivateFilesMixin, TestCase):
     def test_details_page_lists_the_verified_skills_only(self):
         self.doc('approved', 'Plumber certificate'); self.doc('pending', 'Secret pending paper')
         page = self.client.get(reverse('job-details', args=[self.job.pk]))
-        self.assertContains(page, 'Verified skills')
+        self.assertContains(page, 'Log in')
         self.assertContains(page, 'Plumber certificate')
         self.assertNotContains(page, 'Secret pending paper')
 
@@ -613,9 +627,10 @@ class VerifiedBadgeTests(PrivateFilesMixin, TestCase):
         self.doc('approved')
         for i in range(5):
             w = User.objects.create_user(f'w{i}', password=PW, role='worker')
-            SkillDocument.objects.create(worker=w, title='T', status='approved', document=pdf())
-            Job.objects.create(title=f'Job {i}', c_name='Self', description='d', location='Dhaka',
-                               salary=100, posted_by=w)
+            verify(w, Category.objects.first())
+            job = Job.objects.create(title=f'Job {i}', c_name='Self', description='d', location='Dhaka',
+                                     salary=100, posted_by=w)
+            job.categories.add(Category.objects.first())
         with self.assertNumQueries(4):     # categories, services + posters, their categories, approved skills
             self.client.get(reverse('job-list'))
 
@@ -624,4 +639,5 @@ class VerifiedBadgeTests(PrivateFilesMixin, TestCase):
         self.assertContains(self.client.get(reverse('profile')), 'Not verified yet')
         self.doc('approved')
         self.assertContains(self.client.get(reverse('profile')), 'class="verified"')
+
         

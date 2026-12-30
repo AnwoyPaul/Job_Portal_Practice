@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}{{ worker.username }} | ODDjobBD{% endblock %}
+
+{% block content %}
+<section class="section-tight">
+    <div class="container">
+ 
+        <p>
+            {% if back_job %}<a class="link-action" href="{% url 'job-details' back_job.pk %}">&larr; Back to {{ back_job.title }}</a>
+            {% elif worker == user %}<a class="link-action" href="{% url 'myjobs' %}">&larr; Back to my services</a>
+            {% else %}<a class="link-action" href="{% url 'job-list' %}">&larr; Back to services</a>{% endif %}
+        </p>
+ 
+        <div class="card pro-head">
+            <div class="pro-banner"></div>
+            <div class="pro-id">
+                <img src="{{ worker.avatar_url }}" alt="">
+                <div>
+                    <h1>{% if info %}{{ info.firstn }} {{ info.lastn }}{% else %}{{ worker.username }}{% endif %}</h1>
+                    <span class="text-muted">@{{ worker.username }} &middot; Member since {{ worker.date_joined|date:"M Y" }}{% if info.age %} &middot; Age {{ info.age }}{% endif %}</span>
+                </div>
+                <a class="btn" href="#services">See services</a>
+            </div>
+            <div class="pro-stats">
+                <div><strong>{{ services|length }}</strong><span>service{{ services|length|pluralize }}</span></div>
+                <div><strong>{{ documents|length }}</strong><span>verified document{{ documents|length|pluralize }}</span></div>
+            </div>
+        </div>
+
+        <h2>Verified skills</h2>
+        {% regroup documents by category as groups %}
+        <div class="pro-grid">
+            {% for group in groups %}
+            <div class="card">
+                <h3>{{ group.grouper.name }}</h3>
+                {% include "partials/verified_badge.html" %}
+                <ul class="pro-docs">
+                    {% for skill in group.list %}
+                    <li><a href="{% url 'skill-file' skill.pk %}" target="_blank" rel="noopener">{{ skill.title }}</a>
+                        {% if skill.details %}<span class="text-muted text-small">{{ skill.details }}</span>{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% empty %}
+            <p class="text-muted">No verified documents yet.</p>
+            {% endfor %}
+        </div>
+ 
+        <h2 id="services">Services</h2>
+        <div class="svc-grid">
+            {% for job in services %}
+                {% include "partials/job_card.html" with job=job %}
+            {% empty %}
+                <p class="text-muted">No services available right now.</p>
+            {% endfor %}
+        </div>
+
+    </div>
+</section>
+{% endblock %}

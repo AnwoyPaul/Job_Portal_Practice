@@ -70,13 +70,24 @@
 
                 <h1>{{ job.title }}</h1>
 
-                <div class="poster">
-                    <span class="avatar" aria-hidden="true">{{ job.posted_by.username|slice:":1"|upper }}</span>
-                    <div>
-                        <strong>{{ job.posted_by.username }}</strong>
-                        {% if verified_skills %}{% include "partials/verified_badge.html" %}{% endif %}
-                        <span class="text-muted text-small">Posted on {{ job.date_posted }}</span>
+                <div class="worker-card">
+                    <img class="worker-photo" src="{{ job.posted_by.avatar_url }}" alt="">
+                    <div class="worker-text">
+                        <div>
+                            <strong>{% if worker_info %}{{ worker_info.firstn }} {{ worker_info.lastn }}{% else %}{{ job.posted_by.username }}{% endif %}</strong>
+                            {% if job.is_verified %}{% include "partials/verified_badge.html" %}{% endif %}
+                        </div>
+                        <span class="text-muted text-small">Member since {{ job.posted_by.date_joined|date:"M Y" }} &middot; Posted on {{ job.date_posted }}</span>
+                        {% if can_see_worker %}
+                        <div class="doc-links">
+                            {% for skill in verified_skills %}<a href="{% url 'skill-file' skill.pk %}" target="_blank" rel="noopener">{{ skill.title }}</a>{% endfor %}
+                        </div>
+                        {% elif not user.is_authenticated %}
+                        <div class="doc-links">{% for skill in verified_skills %}<span>{{ skill.title }}</span>{% endfor %}</div>
+                        <span class="text-small"><a href="{% url 'login' %}">Log in</a> to see the worker's profile and documents.</span>
+                        {% endif %}
                     </div>
+                    {% if can_see_worker %}<a class="btn btn-sm btn-outline" href="{% url 'worker-profile' job.posted_by.pk %}?from={{ job.pk }}">View profile</a>{% endif %}
                 </div>
 
                 <div class="job-meta">
@@ -88,18 +99,6 @@
                     <h2>About this service</h2>
                     <div class="detail-description">{{ job.description|linebreaks }}</div>
                 </div>
-
-                {% if verified_skills %}
-                <div class="detail-section">
-                    <h2>Verified skills</h2>
-                    <p class="text-muted text-small">A Skill Reviewer checked a document for each of these.</p>
-                    <ul class="skill-chips">
-                        {% for skill in verified_skills %}
-                        <li>{% include "partials/verified_badge.html" %} {{ skill.title }}{% if skill.category %} <span class="text-muted">({{ skill.category.name }})</span>{% endif %}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-                {% endif %}
 
                 {% if price_options %}
                 <div class="detail-section">
@@ -124,6 +123,7 @@
 
                     {% if job.posted_by == user %}
                         <p class="panel-note">This is your service.</p>
+                        {% if not is_listed %}<p class="panel-note">Hidden from customers. It needs an approved <a href="{% url 'skill-list' %}">skill document</a> for each category and a reviewer's approval.</p>{% endif %}
                         <div class="btn-stack">
                             <a class="btn" href="{% url 'job-update' job.pk %}"><svg class="icon"><use href="#i-edit"></use></svg>Update Services</a>
                             <a class="btn btn-outline" href="{% url 'job-applicants' job.pk %}"><svg class="icon"><use href="#i-users"></use></svg>See Applicants</a>
@@ -133,6 +133,8 @@
                         {% if my_application and my_application.status == 'booked' %}
                             <div class="status-box"><strong>You have booked this service.</strong>{% if my_application.option_label %}<br>{{ my_application.option_label }}: &#2547;{{ my_application.amount|floatformat:"-2" }}{% endif %}</div>
                             <a class="btn btn-outline" href="{% url 'my-applications' %}">See my taken services</a>
+                        {% elif not is_listed %}
+                            <p class="panel-note">This service is not available right now.</p>
                         {% elif my_application %}
                             <div class="status-box"><strong>This service is in your cart.</strong>{% if my_application.option_label %}<br>{{ my_application.option_label }}: &#2547;{{ my_application.amount|floatformat:"-2" }}{% endif %}</div>
                             <div class="btn-stack">

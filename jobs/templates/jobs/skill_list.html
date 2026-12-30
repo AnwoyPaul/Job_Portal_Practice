@@ -4,7 +4,7 @@
 
 {% block content %}
 
-{% include "partials/page_header.html" with title="My skill documents" subtitle="Upload proof of your skills. A Skill Reviewer checks each one. After one is approved, customers see the Verified badge on your services." %}
+{% include "partials/page_header.html" with title="My skill documents" subtitle="Upload proof of your skills. A Skill Reviewer checks each one. An approval lets you post services in that kind of work, with the Verified badge." %}
 
 <section class="section-tight">
     <div class="container container-narrow">
@@ -19,7 +19,13 @@
             {% endif %}
         </div>
 
-        {% for skill in skills %}
+        {% regroup skills by category as groups %}
+        {% for group in groups %}
+        <div class="skill-group-head">
+            <h2>{{ group.grouper.name|default:"No kind of work" }}</h2>
+            {% if can_add and group.grouper %}<a class="btn btn-sm btn-outline" href="{% url 'skill-add' %}?category={{ group.grouper.pk }}">Add another document</a>{% endif %}
+        </div>
+        {% for skill in group.list %}
         <div class="card skill-item">
             <div class="skill-main">
                 <h3>{{ skill.title }}</h3>
@@ -43,6 +49,7 @@
                 </div>
             </div>
         </div>
+        {% endfor %}
         {% empty %}
         <div class="card empty-state">
             <svg class="icon"><use href="#i-check"></use></svg>
@@ -52,6 +59,12 @@
         </div>
         {% endfor %}
 
+        {% if can_add and skills and unused %}
+        <p class="mt-4">Add a new kind of work:
+            {% for c in unused %}<a class="btn btn-sm btn-ghost" href="{% url 'skill-add' %}?category={{ c.pk }}">+ {{ c.name }}</a>{% endfor %}
+        </p>
+        {% endif %}
+ 
         {% if not can_add %}<p class="text-muted text-small">You have the maximum of 10 documents. Delete one to add another.</p>{% endif %}
 
     </div>
