@@ -14,7 +14,7 @@ from django.views.generic import (
 
 from accounts.models import Profile
 from core.models import AuditLog, Notification
-from jobs.models import Application, Category, DeliveryAddress, Job, Userinfo
+from jobs.models import Application, Category, DeliveryAddress, Job, SkillDocument, Userinfo
 
 from .forms import CategoryForm, ServiceForm, UserCreateForm, UserEditForm
 
@@ -78,10 +78,10 @@ class DashboardView(PanelMixin, TemplateView):
         if user.has_perm('jobs.view_job'):
             cards.append({'label': 'Services', 'value': Job.objects.count(), 'url': reverse('panel:service_list'),
                           'color': 'warning', 'icon': 'briefcase-fill'})
-        if user.has_perm('jobs.view_userinfo'):
-            cards.append({'label': 'Documents to review', 'value': Userinfo.objects.filter(status='pending').count(),
-                          'url': reverse('panel:document_list') + '?status=pending', 'color': 'secondary',
-                          'icon': 'file-earmark-check'})
+        if user.has_perm('jobs.view_skilldocument'):
+            cards.append({'label': 'Skill documents to review', 'value': SkillDocument.objects.filter(status='pending').count(),
+                          'url': reverse('panel:skill_list') + '?status=pending', 'color': 'secondary',
+                          'icon': 'award'})
         if user.has_perm('jobs.view_application'):
             cards.append({'label': 'Bookings', 'value': Application.objects.filter(status='booked').count(),
                           'url': reverse('panel:booking_list') + '?status=booked', 'color': 'danger', 'icon': 'calendar-check-fill'})
@@ -157,6 +157,7 @@ class UserDetailView(PanelMixin, DetailView):
         context = super().get_context_data(**kwargs)
         person = self.object
         context['documents'] = Userinfo.objects.filter(users=person).first()
+        context['skills'] = SkillDocument.objects.filter(worker=person).select_related('category')
         context['jobs_posted'] = Job.objects.filter(posted_by=person).count()
         context['bookings'] = Application.objects.filter(applicant=person, status='booked').count()
         return context
@@ -527,7 +528,7 @@ class AddressDetailView(PanelMixin, DetailView):
     context_object_name = 'address'
 
 
-# ------------------------------------------------- worker documents (jobs.Userinfo) + approve / reject
+# ------------------------------------------------- worker documents (jobs.Userinfo, read only)
 class DocumentListView(PanelListView):
     permission_required = 'jobs.view_userinfo'
     template_name = 'panel/document_list.html'
@@ -537,17 +538,8 @@ class DocumentListView(PanelListView):
         documents = Userinfo.objects.select_related('users', 'users__profile').order_by('-id')
         if not self.request.user.is_superuser:
             documents = documents.filter(users__is_superuser=False)
-        status = self.request.GET.get('status', '')
-        if status in dict(Userinfo.STATUS_CHOICES):        # ignore a status typed by hand
-            documents = documents.filter(status=status)
         return search(documents, self.request.GET.get('q', '').strip(),
                       'firstn', 'lastn', 'users__username')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['status'] = self.request.GET.get('status', '')
-        context['statuses'] = Userinfo.STATUS_CHOICES
-        return context
 
 
 class DocumentDetailView(PanelMixin, DetailView):
@@ -562,45 +554,87 @@ class DocumentDetailView(PanelMixin, DetailView):
         return documents
 
 
-class DocumentReviewView(PanelMixin, View):
-    """Approve or reject one worker's documents. POST only.
-    Needs the permission jobs.review_userinfo (the Skill Reviewer group has it)."""
-    permission_required = 'jobs.review_userinfo'
+# ------------------------------------------------- skill documents (jobs.SkillDocument) + approve / reject
+class SkillDocumentListView(PanelListView):
+    permission_required = 'jobs.view_skilldocument'
+    template_name = 'panel/skill_list.html'
+    context_object_name = 'skills'
+
+    def get_queryset(self):
+        skills = SkillDocument.objects.select_related('worker', 'worker__profile', 'category')
+        if not self.request.user.is_superuser:
+            skills = skills.filter(worker__is_superuser=False)
+        status = self.request.GET.get('status', '')
+        if status in dict(SkillDocument.STATUS_CHOICES):       # ignore a status typed by hand
+            skills = skills.filter(status=status)
+        return search(skills, self.request.GET.get('q', '').strip(),
+                      'title', 'worker__username', 'category__name')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['status'] = self.request.GET.get('status', '')
+        context['statuses'] = SkillDocument.STATUS_CHOICES
+        return context
+
+
+class SkillDocumentDetailView(PanelMixin, DetailView):
+    permission_required = 'jobs.view_skilldocument'
+    template_name = 'panel/skill_detail.html'
+    context_object_name = 'skill'
+
+    def get_queryset(self):
+        skills = SkillDocument.objects.select_related('worker', 'worker__profile', 'category', 'reviewed_by')
+        if not self.request.user.is_superuser:
+            skills = skills.filter(worker__is_superuser=False)
+        return skills
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # the worker's other documents, so the reviewer sees the whole picture
+        context['others'] = (SkillDocument.objects.filter(worker=self.object.worker)
+                             .exclude(pk=self.object.pk).select_related('category'))
+        return context
+
+
+class SkillDocumentReviewView(PanelMixin, View):
+    """Approve or reject ONE skill document. POST only.
+    Needs the permission jobs.review_skilldocument (the Skill Reviewer group has it)."""
+    permission_required = 'jobs.review_skilldocument'
 
     def post(self, request, pk):
-        documents = Userinfo.objects.select_related('users')
+        skills = SkillDocument.objects.select_related('worker')
         if not request.user.is_superuser:
-            documents = documents.filter(users__is_superuser=False)      # a guessed id gives 404
-        document = get_object_or_404(documents, pk=pk)
+            skills = skills.filter(worker__is_superuser=False)           # a guessed id gives 404
+        skill = get_object_or_404(skills, pk=pk)
         action = request.POST.get('action')
         reason = request.POST.get('reason', '').strip()[:300]
-        back = redirect('panel:document_detail', pk=document.pk)
+        back = redirect('panel:skill_detail', pk=skill.pk)
 
-        if document.users_id == request.user.pk:
+        if skill.worker_id == request.user.pk:
             messages.error(request, 'You cannot review your own documents.')
             return back
 
         if action == 'approve':
-            document.status = 'approved'
-            document.reject_reason = ''
-            note = 'Your documents are approved. You now have the Verified badge.'
+            skill.status = 'approved'
+            skill.reject_reason = ''
+            note = f'Your skill document "{skill.title}" is approved. You now have the Verified badge.'
         elif action == 'reject':
             if not reason:
                 messages.error(request, 'Write a reason, so the worker knows what to fix.')
                 return back
-            document.status = 'rejected'
-            document.reject_reason = reason
-            note = f'Your documents were rejected. Reason: {reason}'
+            skill.status = 'rejected'
+            skill.reject_reason = reason
+            note = f'Your skill document "{skill.title}" was rejected. Reason: {reason}'
         else:
             return back
 
-        document.reviewed_by = request.user
-        document.reviewed_at = timezone.now()
-        document.save(update_fields=['status', 'reject_reason', 'reviewed_by', 'reviewed_at'])
+        skill.reviewed_by = request.user
+        skill.reviewed_at = timezone.now()
+        skill.save(update_fields=['status', 'reject_reason', 'reviewed_by', 'reviewed_at'])
 
-        Notification.send(document.users, 'verification', note, reverse('profile'))
-        log(request, f'document.{document.status}', 'Userinfo', document.pk, reason)
-        messages.success(request, f'{document.users.username}: documents {document.status}.')
+        Notification.send(skill.worker, 'verification', note, reverse('skill-list'))
+        log(request, f'skill.{skill.status}', 'SkillDocument', skill.pk, reason)
+        messages.success(request, f'{skill.worker.username}: "{skill.title}" {skill.status}.')
         return back
 
 

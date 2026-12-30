@@ -9,7 +9,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from core.models import AuditLog, Notification
-from jobs.models import Userinfo
+from jobs.models import Category, SkillDocument
+from jobs.tests import PrivateFilesMixin, pdf
 
 User = get_user_model()
 
@@ -265,38 +266,33 @@ class ModuleTests(PanelBase):
         self.assertEqual(self.client.get(reverse('panel:address_list')).status_code, 302)    # reviewer has no address permission
 
 
-@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
-class DocumentReviewTests(PanelBase):
-    """Skill Reviewer approves or rejects a worker's documents in the panel."""
+class SkillReviewTests(PrivateFilesMixin, PanelBase):
+    """Skill Reviewer approves or rejects ONE skill document in the panel."""
 
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
         cls.worker = User.objects.create_user('rahim_w', password='pw12345!', role='worker')
-        cls.doc = Userinfo.objects.create(
-            users=cls.worker, firstn='Rahim', lastn='Uddin', age=30, add='Dhaka',
-            nid_document=SimpleUploadedFile('nid.pdf', b'%PDF-1.4 test', content_type='application/pdf'),
-        )
-        cls.review_url = reverse('panel:document_review', args=[cls.doc.pk])
-        cls.detail_url = reverse('panel:document_detail', args=[cls.doc.pk])
-
-    def test_new_document_starts_pending(self):
-        self.assertEqual(self.doc.status, 'pending')
-        self.assertFalse(self.worker.is_verified)
+        cls.doc = SkillDocument.objects.create(
+            worker=cls.worker, title='Electrician certificate', category=Category.objects.first(),
+            document=pdf())
+        cls.review_url = reverse('panel:skill_review', args=[cls.doc.pk])
+        cls.detail_url = reverse('panel:skill_detail', args=[cls.doc.pk])
 
     def test_reviewer_approves(self):
         self.client.force_login(self.rev)
         response = self.client.post(self.review_url, {'action': 'approve'})
         self.assertRedirects(response, self.detail_url)
         self.doc.refresh_from_db()
-        self.assertEqual(self.doc.status, 'approved')
-        self.assertEqual(self.doc.reviewed_by, self.rev)
+        self.assertEqual((self.doc.status, self.doc.reviewed_by), ('approved', self.rev))
         self.assertIsNotNone(self.doc.reviewed_at)
         self.assertTrue(User.objects.get(pk=self.worker.pk).is_verified)
         note = Notification.objects.get(user=self.worker)
         self.assertEqual(note.type, 'verification')
-        self.assertIn('Verified', note.message)
-        self.assertTrue(AuditLog.objects.filter(action='document.approved', entity_id=self.doc.pk, actor=self.rev).exists())
+        self.assertIn('Electrician certificate', note.message)
+        self.assertEqual(note.link, reverse('skill-list'))
+        self.assertTrue(AuditLog.objects.filter(action='skill.approved', entity='SkillDocument',
+                                                entity_id=self.doc.pk, actor=self.rev).exists())
 
     def test_reject_needs_a_reason(self):
         self.client.force_login(self.rev)
@@ -307,13 +303,20 @@ class DocumentReviewTests(PanelBase):
 
     def test_reviewer_rejects_with_reason(self):
         self.client.force_login(self.rev)
-        self.client.post(self.review_url, {'action': 'reject', 'reason': 'NID picture is blurry'})
+        self.client.post(self.review_url, {'action': 'reject', 'reason': 'Not readable'})
         self.doc.refresh_from_db()
-        self.assertEqual(self.doc.status, 'rejected')
-        self.assertEqual(self.doc.reject_reason, 'NID picture is blurry')
+        self.assertEqual((self.doc.status, self.doc.reject_reason), ('rejected', 'Not readable'))
         self.assertFalse(User.objects.get(pk=self.worker.pk).is_verified)
-        self.assertIn('blurry', Notification.objects.get(user=self.worker).message)
-        self.assertTrue(AuditLog.objects.filter(action='document.rejected', details='NID picture is blurry').exists())
+        self.assertIn('Not readable', Notification.objects.get(user=self.worker).message)
+
+    def test_each_document_is_decided_alone(self):
+        second = SkillDocument.objects.create(worker=self.worker, title='Plumber licence', document=pdf())
+        self.client.force_login(self.rev)
+        self.client.post(self.review_url, {'action': 'approve'})
+        self.client.post(reverse('panel:skill_review', args=[second.pk]), {'action': 'reject', 'reason': 'Expired'})
+        self.doc.refresh_from_db(); second.refresh_from_db()
+        self.assertEqual((self.doc.status, second.status), ('approved', 'rejected'))
+        self.assertTrue(User.objects.get(pk=self.worker.pk).is_verified)        # one approved is enough
 
     def test_approve_after_reject_clears_the_reason(self):
         self.client.force_login(self.rev)
@@ -330,8 +333,7 @@ class DocumentReviewTests(PanelBase):
 
     def test_staff_without_review_permission_cannot(self):
         self.client.force_login(self.staff)
-        response = self.client.post(self.review_url, {'action': 'approve'})
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.client.post(self.review_url, {'action': 'approve'}).status_code, 302)
         self.doc.refresh_from_db()
         self.assertEqual(self.doc.status, 'pending')
 
@@ -342,24 +344,12 @@ class DocumentReviewTests(PanelBase):
         self.doc.refresh_from_db()
         self.assertEqual(self.doc.status, 'pending')
 
-    def test_review_url_is_post_only(self):
+    def test_review_url_is_post_only_and_unknown_action_does_nothing(self):
         self.client.force_login(self.rev)
         self.assertEqual(self.client.get(self.review_url).status_code, 405)
-
-    def test_unknown_action_changes_nothing(self):
-        self.client.force_login(self.rev)
         self.client.post(self.review_url, {'action': 'delete-everything'})
         self.doc.refresh_from_db()
         self.assertEqual(self.doc.status, 'pending')
-
-    def test_subadmin_cannot_review_a_superuser_document(self):
-        Userinfo.objects.create(
-            users=self.boss, firstn='Boss', add='x',
-            nid_document=SimpleUploadedFile('b.pdf', b'x', content_type='application/pdf'))
-        boss_doc = Userinfo.objects.get(users=self.boss)
-        self.client.force_login(self.rev)
-        url = reverse('panel:document_review', args=[boss_doc.pk])
-        self.assertEqual(self.client.post(url, {'action': 'approve'}).status_code, 404)
 
     def test_buttons_show_only_for_people_with_the_permission(self):
         self.client.force_login(self.rev)
@@ -369,26 +359,46 @@ class DocumentReviewTests(PanelBase):
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, self.review_url)
 
-    def test_list_filter_by_status(self):
+    def test_reviewer_and_staff_can_open_the_file_from_the_panel(self):
+        file_url = reverse('skill-file', args=[self.doc.pk])
+        for user in (self.rev, self.staff, self.boss):
+            self.client.force_login(user)
+            self.assertContains(self.client.get(self.detail_url), file_url)
+            self.assertEqual(self.client.get(file_url).status_code, 200, user.username)
+
+    def test_subadmin_cannot_reach_the_document_of_a_superuser(self):
+        mine = SkillDocument.objects.create(worker=self.boss, title='Boss paper', document=pdf())
+        self.client.force_login(self.rev)
+        self.assertEqual(self.client.get(reverse('panel:skill_detail', args=[mine.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('panel:skill_review', args=[mine.pk]), {'action': 'approve'}).status_code, 404)
+
+    def test_list_filter_and_search(self):
         other = User.objects.create_user('sumon_w', password='pw12345!', role='worker')
-        Userinfo.objects.create(
-            users=other, firstn='Sumon', add='y', status='approved',
-            nid_document=SimpleUploadedFile('s.pdf', b'x', content_type='application/pdf'))
+        SkillDocument.objects.create(worker=other, title='Welding licence', status='approved', document=pdf())
         self.client.force_login(self.rev)
-        url = reverse('panel:document_list')
+        url = reverse('panel:skill_list')
         pending = self.client.get(url, {'status': 'pending'})
-        self.assertContains(pending, 'rahim_w')
-        self.assertNotContains(pending, 'sumon_w')
-        self.assertContains(self.client.get(url, {'status': 'approved'}), 'sumon_w')
-        self.assertContains(self.client.get(url, {'status': 'nonsense'}), 'rahim_w')    # bad value ignored
+        self.assertContains(pending, 'Electrician certificate')
+        self.assertNotContains(pending, 'Welding licence')
+        self.assertContains(self.client.get(url, {'status': 'approved'}), 'Welding licence')
+        self.assertContains(self.client.get(url, {'q': 'sumon'}), 'Welding licence')
+        self.assertContains(self.client.get(url, {'status': 'nonsense'}), 'Electrician certificate')   # bad value ignored
 
-    def test_dashboard_shows_the_pending_card(self):
+    def test_dashboard_card_and_sidebar_link(self):
         self.client.force_login(self.rev)
-        self.assertContains(self.client.get(reverse('panel:dashboard')), 'Documents to review')
+        page = self.client.get(reverse('panel:dashboard'))
+        self.assertContains(page, 'Skill documents to review')
+        self.assertContains(page, reverse('panel:skill_list'))
 
-    def test_setup_roles_gives_review_only_to_the_reviewer_group(self):
-        self.assertTrue(self.rev.has_perm('jobs.review_userinfo'))
-        self.assertFalse(self.staff.has_perm('jobs.review_userinfo'))
+    def test_user_page_lists_the_workers_documents(self):
+        self.client.force_login(self.rev)
+        page = self.client.get(reverse('panel:user_detail', args=[self.worker.pk]))
+        self.assertContains(page, 'Electrician certificate')
+
+    def test_only_the_reviewer_group_gets_the_review_permission(self):
+        self.assertTrue(self.rev.has_perm('jobs.review_skilldocument'))
+        self.assertFalse(self.staff.has_perm('jobs.review_skilldocument'))
+        self.assertTrue(self.staff.has_perm('jobs.view_skilldocument'))
 
 
 class BookingNotificationTests(PanelBase):

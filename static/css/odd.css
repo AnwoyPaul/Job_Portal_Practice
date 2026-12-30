@@ -350,3 +350,11 @@ h1, h2 { letter-spacing: -.02em; }
     .nav-cta { margin-left: 0; }
     .nav-inner { gap: var(--space-3); }
 }
+/* ---------- skill documents ---------- */
+.skill-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-3); }
+.skill-main { flex: 1 1 260px; min-width: 0; }
+.skill-main h3 { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.skill-side { display: grid; gap: var(--space-2); justify-items: start; align-content: start; }
+.skill-reason { margin: var(--space-2) 0 0; color: var(--color-danger); font-size: var(--text-sm); }
+.skill-chips { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.skill-chips li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

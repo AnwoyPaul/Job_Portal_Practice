@@ -13,12 +13,14 @@ ROLES = {
         'jobs.application': ['view'],
         'jobs.deliveryaddress': ['view'],
         'jobs.userinfo': ['view'],
+        'jobs.skilldocument': ['view'],
     },
     'Skill Reviewer': {
         'accounts.customuser': ['view'],
         'accounts.profile': ['view'],
         'jobs.job': ['view'],
-        'jobs.userinfo': ['view', 'review'],      # review = approve / reject (Meta.permissions)
+        'jobs.userinfo': ['view'],
+        'jobs.skilldocument': ['view', 'review'], # review = approve / reject (Meta.permissions)
     },
 }
 
@@ -43,5 +45,6 @@ class Command(BaseCommand):
                     ))
             group.permissions.set(permissions)      # replaces the old list
             self.stdout.write(f'{group_name}: {len(permissions)} permissions')
+
 
             

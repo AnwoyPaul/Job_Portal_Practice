@@ -1,15 +1,27 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.auth.decorators import login_required
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from core.models import Notification
 from django.contrib import messages
 from django.views.generic import DetailView, ListView, UpdateView, CreateView, DeleteView
-from .forms import DeliveryAddressForm, JobForm, PriceOptionFormSet, UserInfoForm
-from .models import Application, DeliveryAddress, Job, Userinfo
-from django.db.models import Q
+from .forms import DeliveryAddressForm, JobForm, PriceOptionFormSet, SkillDocumentForm, UserInfoForm
+from .models import Application, DeliveryAddress, Job, SkillDocument, Userinfo
+from django.db.models import Prefetch, Q
 
 
+
+
+# the approved skill documents of each poster, loaded once for all cards (used by user.is_verified)
+APPROVED_SKILLS = Prefetch(
+    'posted_by__skill_documents',
+    queryset=SkillDocument.objects.filter(status='approved'),
+    to_attr='approved_skills',
+)
+
+# a worker may keep at most this many skill documents
+MAX_SKILL_DOCS = 10
 
 
 # ?sort=low / ?sort=high on the browse page (anything else = newest first)
@@ -28,7 +40,11 @@ class JobListView(ListView):
     def get_queryset(self):
 
         # services of a suspended worker are not shown
-        jobs = Job.objects.filter(posted_by__is_active=True).select_related('posted_by', 'posted_by__userdata').prefetch_related('categories')
+        jobs = (
+            Job.objects.filter(posted_by__is_active=True)
+            .select_related('posted_by')
+            .prefetch_related('categories', APPROVED_SKILLS)
+        )
 
         # Search
         q = self.request.GET.get('q', '').strip()
@@ -85,6 +101,13 @@ class JobDetailsView(DetailView):
         # the sizes / packages the worker offers (empty list = one fixed price)
         context['price_options'] = self.object.options.all()
 
+        # the skills a Skill Reviewer approved for this worker (the badge and the list on the page)
+        context['verified_skills'] = (
+            SkillDocument.objects
+            .filter(worker=self.object.posted_by, status='approved')
+            .select_related('category')
+        )
+
         # other services that share a category with this one (shown on the left)
         context['similar_jobs'] = (
             Job.objects
@@ -123,14 +146,6 @@ class MyProfileView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 
         form.instance.users = self.request.user
 
-        # A new NID file, or a fix after a rejection, must be checked again.
-        profile = form.instance
-        if profile.pk and (profile.status == 'rejected' or 'nid_document' in form.changed_data):
-            profile.status = 'pending'
-            profile.reject_reason = ''
-            profile.reviewed_by = None
-            profile.reviewed_at = None
-
         return super().form_valid(form)
 
 
@@ -154,6 +169,115 @@ class ProfileView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
             return Userinfo(users=self.request.user)
 
         return profiledetails
+
+
+# ------------------------------------------------------------------ skill documents
+# A worker keeps SEVERAL proofs of skill (certificates, licences) on their own page.
+# A Skill Reviewer approves or rejects each one in the admin panel.
+class SkillWorkerMixin(LoginRequiredMixin, UserPassesTestMixin):
+
+    def test_func(self):
+        return self.request.user.role == 'worker'
+
+
+# My skill documents, with the status of each one
+class SkillListView(SkillWorkerMixin, ListView):
+
+    template_name = 'jobs/skill_list.html'
+    context_object_name = 'skills'
+
+    def get_queryset(self):
+        # only MY documents
+        return SkillDocument.objects.filter(worker=self.request.user).select_related('category')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['is_verified'] = self.request.user.is_verified
+        context['can_add'] = len(context['skills']) < MAX_SKILL_DOCS
+        return context
+
+
+# Add one document. It starts as "pending".
+class SkillCreateView(SkillWorkerMixin, CreateView):
+
+    model = SkillDocument
+    form_class = SkillDocumentForm
+    template_name = 'jobs/skill_form.html'
+    success_url = reverse_lazy('skill-list')
+
+    def dispatch(self, request, *args, **kwargs):
+        # stop a worker who already has the maximum (the page is not even shown)
+        if (request.user.is_authenticated and request.user.role == 'worker'
+                and SkillDocument.objects.filter(worker=request.user).count() >= MAX_SKILL_DOCS):
+            messages.error(request, f'You can keep up to {MAX_SKILL_DOCS} skill documents. Delete one first.')
+            return redirect('skill-list')
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_valid(self, form):
+        form.instance.worker = self.request.user       # the status stays "pending" (the default)
+        messages.success(self.request, 'Document sent for review.')
+        return super().form_valid(form)
+
+
+# Fix a pending or rejected document and send it again. An approved one cannot be edited.
+class SkillUpdateView(SkillWorkerMixin, UpdateView):
+
+    model = SkillDocument
+    form_class = SkillDocumentForm
+    template_name = 'jobs/skill_form.html'
+    success_url = reverse_lazy('skill-list')
+
+    def get_queryset(self):
+        return SkillDocument.objects.filter(
+            worker=self.request.user, status__in=('pending', 'rejected')
+        )
+
+    def form_valid(self, form):
+        old_file = SkillDocument.objects.get(pk=self.object.pk).document
+
+        # it must be checked again
+        form.instance.status = 'pending'
+        form.instance.reject_reason = ''
+        form.instance.reviewed_by = None
+        form.instance.reviewed_at = None
+
+        response = super().form_valid(form)
+
+        if 'document' in form.changed_data:
+            old_file.delete(save=False)                # remove the replaced file from the disk
+        messages.success(self.request, 'Document sent for review again.')
+        return response
+
+
+class SkillDeleteView(SkillWorkerMixin, DeleteView):
+
+    model = SkillDocument
+    template_name = 'jobs/skill_delete.html'
+    success_url = reverse_lazy('skill-list')
+
+    def get_queryset(self):
+        return SkillDocument.objects.filter(worker=self.request.user)
+
+    def form_valid(self, form):
+        self.object.document.delete(save=False)        # remove the file too
+        messages.success(self.request, 'Document deleted.')
+        return super().form_valid(form)
+
+
+# The file itself. It is in a private folder, so ONLY this view can give it out:
+# to the worker who owns it, and to staff who may view skill documents.
+@login_required
+def skill_file(request, pk):
+
+    skill = get_object_or_404(SkillDocument, pk=pk)
+
+    if skill.worker_id != request.user.pk and not request.user.has_perm('jobs.view_skilldocument'):
+        raise Http404                                  # nobody else learns that it exists
+
+    try:
+        return FileResponse(skill.document.open('rb'))
+    except FileNotFoundError:
+        raise Http404
 
 
 # The "price options" rows of the post / update page (1200 sq ft = 200, 1500 sq ft = 300).

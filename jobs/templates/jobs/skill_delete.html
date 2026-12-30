@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Delete skill document | ODDJobBD{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container container-form">
+
+        <div class="card form-container text-center">
+            <h1>Delete this document?</h1>
+            <p>"{{ object.title }}" and its file will be removed.{% if object.status == 'approved' %} It is approved, so you may lose your Verified badge.{% endif %}</p>
+
+            <form method="POST" class="data-form">
+                {% csrf_token %}
+                <div class="form-actions" style="justify-content:center">
+                    <button type="submit" class="btn btn-danger">Yes, delete</button>
+                    <a class="btn btn-outline" href="{% url 'skill-list' %}">Cancel</a>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</section>
+{% endblock %}

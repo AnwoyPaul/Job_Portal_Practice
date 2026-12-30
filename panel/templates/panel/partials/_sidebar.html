@@ -56,7 +56,15 @@
                 {% if perms.jobs.view_userinfo %}
                 <li class="nav-item">
                     <a href="{% url 'panel:document_list' %}" class="nav-link {% if url_name == 'document_list' or url_name == 'document_detail' %}active{% endif %}">
-                      <i class="nav-icon bi bi-file-earmark-check"></i><p>Worker documents</p>
+                      <i class="nav-icon bi bi-file-earmark-person"></i><p>Worker documents</p>
+                    </a>
+                </li>
+                {% endif %}
+
+                {% if perms.jobs.view_skilldocument %}
+                <li class="nav-item">
+                    <a href="{% url 'panel:skill_list' %}" class="nav-link {% if url_name == 'skill_list' or url_name == 'skill_detail' %}active{% endif %}">
+                      <i class="nav-icon bi bi-award"></i><p>Skill documents</p>
                     </a>
                 </li>
                 {% endif %}

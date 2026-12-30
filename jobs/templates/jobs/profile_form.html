@@ -1,24 +1,47 @@
 {% extends "base.html" %}
 
-{% block title %}Update Profile | ODDJobBD{% endblock %}
+{% block title %}My Profile | ODDJobBD{% endblock %}
 
 {% block content %}
 <section class="section">
-    <div class="container container-form">
+    <div class="container container-narrow">
 
-        <div class="card form-container">
-            <h1>Update Your Profile</h1>
-            <p class="form-subtitle">Update your personal information.</p>
+        <div class="card profile-card">
 
-            <form method="POST" enctype="multipart/form-data" class="data-form">
-                {% csrf_token %}
-
-                {% include "partials/form_body.html" %}
-
-                <div class="form-actions">
-                    <button type="submit" class="submit-btn">Save Information</button>
+            <div class="profile-hero">
+                {% if profiledetails.profile_picture %}
+                    <img class="profile-avatar" src="{{ profiledetails.profile_picture.url }}" alt="Profile Picture">
+                {% else %}
+                    <span class="profile-avatar" aria-label="No profile picture uploaded">{{ profiledetails.users.username|slice:":1"|upper }}</span>
+                {% endif %}
+                <div>
+                    <h1 class="mb-0">{{ profiledetails.users.username }}'s Profile</h1>
+                    <p class="profile-subtitle mb-0">Worker information</p>
                 </div>
-            </form>
+            </div>
+
+            <hr>
+
+            <dl class="kv">
+                <div><dt>First Name</dt><dd>{{ profiledetails.firstn|default:"-" }}</dd></div>
+                <div><dt>Last Name</dt><dd>{{ profiledetails.lastn|default:"-" }}</dd></div>
+                <div><dt>Age</dt><dd>{{ profiledetails.age|default:"-" }}</dd></div>
+                <div><dt>Address</dt><dd>{{ profiledetails.add|default:"-" }}</dd></div>
+                <div><dt>NID document</dt>
+                    <dd>{% if profiledetails.nid_document %}<span class="badge badge-success">Uploaded</span>{% else %}<span class="badge">Not uploaded</span>{% endif %}</dd>
+                </div>
+                <div><dt>Skill verification</dt>
+                    <dd>
+                        {% if profiledetails.users.is_verified %}{% include "partials/verified_badge.html" %}{% else %}<span class="badge">Not verified yet</span>{% endif %}
+                        <a class="link-action" href="{% url 'skill-list' %}">Manage skill documents &rarr;</a>
+                    </dd>
+                </div>
+            </dl>
+
+            <div class="form-actions mt-5">
+                <a class="btn" href="{% url 'my-profile' %}"><svg class="icon"><use href="#i-edit"></use></svg>Update Profile</a>
+            </div>
+
         </div>
 
     </div>

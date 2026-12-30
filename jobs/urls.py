@@ -16,6 +16,11 @@ from .views import (
     JobApplicantsView,
     booking,
     remove_from_cart,
+    SkillCreateView,
+    SkillDeleteView,
+    SkillListView,
+    SkillUpdateView,
+    skill_file,
 )
 
 urlpatterns = [
@@ -35,4 +40,10 @@ urlpatterns = [
     path('booking/<int:pk>/', booking, name='booking'),
     path('booking/<int:pk>/address/', address_edit, name='address-edit'),
     path('cart/<int:pk>/remove/', remove_from_cart, name='cart-remove'),
+
+    path('skills/', SkillListView.as_view(), name='skill-list'),
+    path('skills/add/', SkillCreateView.as_view(), name='skill-add'),
+    path('skills/<int:pk>/edit/', SkillUpdateView.as_view(), name='skill-edit'),
+    path('skills/<int:pk>/delete/', SkillDeleteView.as_view(), name='skill-delete'),
+    path('skills/<int:pk>/file/', skill_file, name='skill-file'),
 ]

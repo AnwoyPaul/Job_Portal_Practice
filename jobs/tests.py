@@ -1,14 +1,40 @@
+import io
 import tempfile
+from unittest import mock
 
+from PIL import Image
 from django.contrib.auth import get_user_model
+from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.urls import reverse
 
-from .models import Application, Category, DeliveryAddress, Job, Userinfo
+from .models import Application, Category, DeliveryAddress, Job, SkillDocument
 
 User = get_user_model()
 PW = 'pw12345!x'
+
+
+class PrivateFilesMixin:
+    """Skill documents go to a private folder. In tests that folder is a temporary one."""
+
+    @classmethod
+    def setUpClass(cls):
+        field = SkillDocument._meta.get_field('document')
+        patcher = mock.patch.object(field, 'storage', FileSystemStorage(location=tempfile.mkdtemp()))
+        patcher.start()
+        cls.addClassCleanup(patcher.stop)
+        super().setUpClass()
+
+
+def pdf(name='certificate.pdf', body=b'%PDF-1.4 test'):
+    return SimpleUploadedFile(name, body, content_type='application/pdf')
+
+
+def png(name='certificate.png'):
+    buffer = io.BytesIO()
+    Image.new('RGB', (30, 20), 'steelblue').save(buffer, 'PNG')
+    return SimpleUploadedFile(name, buffer.getvalue(), content_type='image/png')
 
 
 class CategoryTests(TestCase):
@@ -310,105 +336,6 @@ class PriceOptionTests(TestCase):
         self.assertEqual(int(old.amount), 450)
 
 
-def nid(name='nid.pdf'):
-    return SimpleUploadedFile(name, b'%PDF-1.4 test', content_type='application/pdf')
-
-
-@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
-class VerificationTests(TestCase):
-
-    @classmethod
-    def setUpTestData(cls):
-        cls.worker = User.objects.create_user('rahim_w', password='pw12345!', role='worker')
-        cls.doc = Userinfo.objects.create(users=cls.worker, firstn='Rahim', add='Dhaka', nid_document=nid())
-        cls.job = Job.objects.create(title='Fix tap', c_name='Self', description='d',
-                                     location='Dhaka', salary=500, posted_by=cls.worker)
-
-    def approve(self):
-        self.doc.status = 'approved'
-        self.doc.save()
-
-    def test_badge_hidden_until_approved(self):
-        for url in (reverse('job-list'), reverse('job-details', args=[self.job.pk]), reverse('home')):
-            self.assertNotContains(self.client.get(url), 'class="verified"', msg_prefix=url)
-
-    def test_badge_shows_after_approval_on_list_details_and_home(self):
-        self.approve()
-        for url in (reverse('job-list'), reverse('job-details', args=[self.job.pk]), reverse('home')):
-            self.assertContains(self.client.get(url), 'class="verified"', msg_prefix=url)
-
-    def test_rejected_worker_has_no_badge(self):
-        self.doc.status = 'rejected'
-        self.doc.save()
-        self.assertNotContains(self.client.get(reverse('job-list')), 'class="verified"')
-
-    def test_worker_without_details_is_not_verified_and_pages_still_work(self):
-        other = User.objects.create_user('new_w', password='pw12345!', role='worker')
-        Job.objects.create(title='Paint wall', c_name='Self', description='d', location='Dhaka',
-                           salary=900, posted_by=other)
-        self.assertFalse(other.is_verified)
-        self.assertEqual(self.client.get(reverse('job-list')).status_code, 200)
-
-    def test_list_does_not_run_a_query_per_card(self):
-        for i in range(5):
-            w = User.objects.create_user(f'w{i}', password='pw12345!', role='worker')
-            Userinfo.objects.create(users=w, firstn='A', add='x', status='approved', nid_document=nid())
-            Job.objects.create(title=f'Job {i}', c_name='Self', description='d', location='Dhaka',
-                               salary=100, posted_by=w)
-        with self.assertNumQueries(3):          # categories + services (with poster and verification) + their categories; 6 cards, no extra query
-            self.client.get(reverse('job-list'))
-
-    def test_profile_page_shows_each_status(self):
-        self.client.force_login(self.worker)
-        url = reverse('profile')
-        self.assertContains(self.client.get(url), 'Pending review')
-        self.doc.status, self.doc.reject_reason = 'rejected', 'NID is blurry'
-        self.doc.save()
-        page = self.client.get(url)
-        self.assertContains(page, 'Rejected')
-        self.assertContains(page, 'NID is blurry')
-        self.approve()
-        self.assertContains(self.client.get(url), 'class="verified"')
-
-    def test_profile_page_before_any_details(self):
-        other = User.objects.create_user('fresh_w', password='pw12345!', role='worker')
-        self.client.force_login(other)
-        self.assertContains(self.client.get(reverse('profile')), 'Not submitted yet')
-
-    def test_worker_cannot_approve_himself_through_the_form(self):
-        self.client.force_login(self.worker)
-        self.client.post(reverse('my-profile'), {
-            'firstn': 'Rahim', 'add': 'Dhaka', 'status': 'approved', 'reviewed_by': self.worker.pk})
-        self.doc.refresh_from_db()
-        self.assertEqual(self.doc.status, 'pending')
-        self.assertIsNone(self.doc.reviewed_by)
-
-    def test_new_nid_file_sends_an_approved_worker_back_to_pending(self):
-        self.approve()
-        self.client.force_login(self.worker)
-        response = self.client.post(reverse('my-profile'), {
-            'firstn': 'Rahim', 'add': 'Dhaka', 'nid_document': nid('new.pdf')})
-        self.assertEqual(response.status_code, 302)
-        self.doc.refresh_from_db()
-        self.assertEqual(self.doc.status, 'pending')
-
-    def test_changing_only_the_address_keeps_an_approved_status(self):
-        self.approve()
-        self.client.force_login(self.worker)
-        self.client.post(reverse('my-profile'), {'firstn': 'Rahim', 'add': 'Mirpur'})
-        self.doc.refresh_from_db()
-        self.assertEqual((self.doc.add, self.doc.status), ('Mirpur', 'approved'))
-
-    def test_resubmitting_after_a_rejection_goes_back_to_pending(self):
-        self.doc.status, self.doc.reject_reason = 'rejected', 'blurry'
-        self.doc.save()
-        self.client.force_login(self.worker)
-        self.client.post(reverse('my-profile'), {
-            'firstn': 'Rahim', 'add': 'Dhaka', 'nid_document': nid('again.pdf')})
-        self.doc.refresh_from_db()
-        self.assertEqual((self.doc.status, self.doc.reject_reason), ('pending', ''))
-
-
 class SuspendedWorkerTests(TestCase):
     """A suspended worker's services are hidden and cannot be booked."""
 
@@ -468,4 +395,233 @@ class SuspendedWorkerTests(TestCase):
         self.worker.is_active = True
         self.worker.save()
         self.assertContains(self.client.get(reverse('job-list')), 'Suspended tap')
+
+
+class SkillDocumentTests(PrivateFilesMixin, TestCase):
+    """The worker's own page: several documents, add, fix, delete, and the private file."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.worker = User.objects.create_user('rahim_w', password=PW, role='worker')
+        cls.other = User.objects.create_user('sumon_w', password=PW, role='worker')
+        cls.customer = User.objects.create_user('karim_c', password=PW, role='customer')
+        cls.cat = Category.objects.first()
+
+    def make(self, worker=None, title='Electrician certificate', status='pending', **extra):
+        return SkillDocument.objects.create(worker=worker or self.worker, title=title,
+                                            document=pdf(), status=status, **extra)
+
+    def add(self, **extra):
+        data = {'title': 'Electrician certificate', 'category': self.cat.pk, 'details': 'BTEB 2024',
+                'document': pdf()}
+        data.update(extra)
+        return self.client.post(reverse('skill-add'), data)
+
+    # ---- who may open the pages
+    def test_anonymous_goes_to_login(self):
+        for name in ('skill-list', 'skill-add'):
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 302)
+            self.assertIn('login', response.url)
+
+    def test_customer_is_refused(self):
+        self.client.force_login(self.customer)
+        for name in ('skill-list', 'skill-add'):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403)
+
+    # ---- list
+    def test_list_shows_only_my_documents_and_each_status(self):
+        self.make(title='My pending one')
+        self.make(title='My rejected one', status='rejected', reject_reason='Too blurry')
+        self.make(worker=self.other, title='Somebody elses paper')
+        self.client.force_login(self.worker)
+        page = self.client.get(reverse('skill-list'))
+        self.assertContains(page, 'My pending one')
+        self.assertContains(page, 'Pending review')
+        self.assertContains(page, 'Too blurry')
+        self.assertNotContains(page, 'Somebody elses paper')
+
+    def test_empty_list_has_a_friendly_message(self):
+        self.client.force_login(self.worker)
+        self.assertContains(self.client.get(reverse('skill-list')), 'No skill document yet')
+
+    # ---- add
+    def test_worker_adds_several_documents(self):
+        self.client.force_login(self.worker)
+        self.assertRedirects(self.add(title='First'), reverse('skill-list'), fetch_redirect_response=False)
+        self.add(title='Second', document=png())
+        self.add(title='Third')
+        self.assertEqual(SkillDocument.objects.filter(worker=self.worker).count(), 3)
+        doc = SkillDocument.objects.get(title='First')
+        self.assertEqual((doc.status, doc.worker, doc.category), ('pending', self.worker, self.cat))
+        self.assertTrue(doc.document.name.startswith('skill_documents/'))
+
+    def test_form_cannot_set_status_or_worker(self):
+        self.client.force_login(self.worker)
+        self.add(status='approved', worker=self.other.pk, reviewed_by=self.worker.pk)
+        doc = SkillDocument.objects.get()
+        self.assertEqual((doc.status, doc.worker, doc.reviewed_by), ('pending', self.worker, None))
+
+    def test_wrong_files_are_refused(self):
+        self.client.force_login(self.worker)
+        bad = [
+            SimpleUploadedFile('virus.exe', b'MZ....', content_type='application/octet-stream'),
+            SimpleUploadedFile('fake.pdf', b'not really a pdf'),
+            SimpleUploadedFile('fake.png', b'%PDF-1.4 renamed'),
+            SimpleUploadedFile('big.pdf', b'%PDF-1.4' + b'0' * (5 * 1024 * 1024 + 1)),
+        ]
+        for upload in bad:
+            self.add(document=upload)
+        self.assertFalse(SkillDocument.objects.exists())
+
+    def test_title_and_file_are_required(self):
+        self.client.force_login(self.worker)
+        self.assertEqual(self.add(title='').status_code, 200)
+        self.assertEqual(self.client.post(reverse('skill-add'), {'title': 'No file'}).status_code, 200)
+        self.assertFalse(SkillDocument.objects.exists())
+
+    def test_form_page_can_upload_files(self):
+        self.client.force_login(self.worker)
+        self.assertContains(self.client.get(reverse('skill-add')), 'enctype="multipart/form-data"')
+
+    def test_a_worker_can_keep_only_ten_documents(self):
+        for i in range(10):
+            self.make(title=f'Paper {i}')
+        self.client.force_login(self.worker)
+        response = self.client.get(reverse('skill-add'))
+        self.assertRedirects(response, reverse('skill-list'), fetch_redirect_response=False)
+        self.add(title='Eleventh')
+        self.assertEqual(SkillDocument.objects.filter(worker=self.worker).count(), 10)
+
+    # ---- edit
+    def test_rejected_document_can_be_fixed_and_goes_back_to_pending(self):
+        doc = self.make(status='rejected', reject_reason='Blurry', reviewed_by=self.other)
+        old_name = doc.document.name
+        self.client.force_login(self.worker)
+        response = self.client.post(reverse('skill-edit', args=[doc.pk]), {
+            'title': 'Electrician certificate v2', 'category': self.cat.pk, 'details': '', 'document': pdf('new.pdf')})
+        self.assertRedirects(response, reverse('skill-list'), fetch_redirect_response=False)
+        doc.refresh_from_db()
+        self.assertEqual((doc.status, doc.reject_reason, doc.reviewed_by), ('pending', '', None))
+        self.assertEqual(doc.title, 'Electrician certificate v2')
+        self.assertNotEqual(doc.document.name, old_name)
+        self.assertFalse(doc.document.storage.exists(old_name))        # the replaced file is gone
+
+    def test_edit_without_a_new_file_keeps_the_old_one(self):
+        doc = self.make(status='rejected', reject_reason='Wrong title')
+        name = doc.document.name
+        self.client.force_login(self.worker)
+        self.client.post(reverse('skill-edit', args=[doc.pk]), {'title': 'Right title', 'category': '', 'details': ''})
+        doc.refresh_from_db()
+        self.assertEqual((doc.title, doc.document.name, doc.status), ('Right title', name, 'pending'))
+
+    def test_approved_document_cannot_be_edited(self):
+        doc = self.make(status='approved')
+        self.client.force_login(self.worker)
+        self.assertEqual(self.client.get(reverse('skill-edit', args=[doc.pk])).status_code, 404)
+
+    def test_cannot_edit_or_delete_somebody_elses_document(self):
+        doc = self.make(worker=self.other)
+        self.client.force_login(self.worker)
+        self.assertEqual(self.client.get(reverse('skill-edit', args=[doc.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('skill-delete', args=[doc.pk])).status_code, 404)
+        self.assertTrue(SkillDocument.objects.filter(pk=doc.pk).exists())
+
+    # ---- delete
+    def test_delete_asks_first_then_removes_row_and_file(self):
+        doc = self.make()
+        name = doc.document.name
+        storage = doc.document.storage
+        self.client.force_login(self.worker)
+        self.assertContains(self.client.get(reverse('skill-delete', args=[doc.pk])), 'Delete this document?')
+        self.assertTrue(SkillDocument.objects.filter(pk=doc.pk).exists())
+        self.client.post(reverse('skill-delete', args=[doc.pk]))
+        self.assertFalse(SkillDocument.objects.filter(pk=doc.pk).exists())
+        self.assertFalse(storage.exists(name))
+
+    # ---- the private file
+    def test_owner_opens_the_file(self):
+        doc = self.make()
+        self.client.force_login(self.worker)
+        response = self.client.get(reverse('skill-file', args=[doc.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(b''.join(response.streaming_content), b'%PDF-1.4 test')
+
+    def test_nobody_else_can_open_the_file(self):
+        doc = self.make()
+        url = reverse('skill-file', args=[doc.pk])
+        self.assertEqual(self.client.get(url).status_code, 302)             # anonymous: login page
+        for user in (self.other, self.customer):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(url).status_code, 404, user.username)
+
+    def test_file_has_no_public_address(self):
+        doc = self.make()
+        self.assertFalse(doc.document.name.startswith('http'))
+        self.assertEqual(self.client.get('/media/' + doc.document.name).status_code, 404)
+
+    def test_missing_file_on_disk_is_404_not_500(self):
+        doc = self.make()
+        doc.document.storage.delete(doc.document.name)
+        self.client.force_login(self.worker)
+        self.assertEqual(self.client.get(reverse('skill-file', args=[doc.pk])).status_code, 404)
+
+
+class VerifiedBadgeTests(PrivateFilesMixin, TestCase):
+    """The Verified badge comes from approved skill documents."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.worker = User.objects.create_user('rahim_w', password=PW, role='worker')
+        cls.job = Job.objects.create(title='Fix tap', c_name='Self', description='d',
+                                     location='Dhaka', salary=500, posted_by=cls.worker)
+        cls.job.categories.add(Category.objects.first())
+
+    def doc(self, status, title='Plumber certificate'):
+        return SkillDocument.objects.create(worker=self.worker, title=title, status=status,
+                                            document=pdf())
+
+    def pages(self):
+        return (reverse('job-list'), reverse('job-details', args=[self.job.pk]), reverse('home'))
+
+    def test_no_badge_without_an_approved_document(self):
+        self.doc('pending'); self.doc('rejected', 'Other')
+        for url in self.pages():
+            self.assertNotContains(self.client.get(url), 'class="verified"', msg_prefix=url)
+        self.assertFalse(User.objects.get(pk=self.worker.pk).is_verified)
+
+    def test_one_approved_document_gives_the_badge_everywhere(self):
+        self.doc('pending'); self.doc('approved')
+        for url in self.pages():
+            self.assertContains(self.client.get(url), 'class="verified"', msg_prefix=url)
+        self.assertTrue(User.objects.get(pk=self.worker.pk).is_verified)
+
+    def test_details_page_lists_the_verified_skills_only(self):
+        self.doc('approved', 'Plumber certificate'); self.doc('pending', 'Secret pending paper')
+        page = self.client.get(reverse('job-details', args=[self.job.pk]))
+        self.assertContains(page, 'Verified skills')
+        self.assertContains(page, 'Plumber certificate')
+        self.assertNotContains(page, 'Secret pending paper')
+
+    def test_deleting_the_approved_document_removes_the_badge(self):
+        approved = self.doc('approved')
+        self.client.force_login(self.worker)
+        self.client.post(reverse('skill-delete', args=[approved.pk]))
+        self.assertNotContains(self.client.get(reverse('job-list')), 'class="verified"')
+
+    def test_list_runs_the_same_number_of_queries_for_many_cards(self):
+        self.doc('approved')
+        for i in range(5):
+            w = User.objects.create_user(f'w{i}', password=PW, role='worker')
+            SkillDocument.objects.create(worker=w, title='T', status='approved', document=pdf())
+            Job.objects.create(title=f'Job {i}', c_name='Self', description='d', location='Dhaka',
+                               salary=100, posted_by=w)
+        with self.assertNumQueries(4):     # categories, services + posters, their categories, approved skills
+            self.client.get(reverse('job-list'))
+
+    def test_profile_page_shows_the_state(self):
+        self.client.force_login(self.worker)
+        self.assertContains(self.client.get(reverse('profile')), 'Not verified yet')
+        self.doc('approved')
+        self.assertContains(self.client.get(reverse('profile')), 'class="verified"')
         

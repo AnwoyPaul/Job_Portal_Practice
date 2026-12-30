@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}My skill documents | ODDJobBD{% endblock %}
+
+{% block content %}
+
+{% include "partials/page_header.html" with title="My skill documents" subtitle="Upload proof of your skills. A Skill Reviewer checks each one. After one is approved, customers see the Verified badge on your services." %}
+
+<section class="section-tight">
+    <div class="container container-narrow">
+
+        <div class="list-toolbar">
+            <span class="result-count">
+                {% if is_verified %}{% include "partials/verified_badge.html" %}{% else %}Not verified yet{% endif %}
+                &middot; {{ skills|length }} document{{ skills|length|pluralize }}
+            </span>
+            {% if can_add %}
+            <a class="btn btn-sm" href="{% url 'skill-add' %}"><svg class="icon"><use href="#i-plus"></use></svg>Add a document</a>
+            {% endif %}
+        </div>
+
+        {% for skill in skills %}
+        <div class="card skill-item">
+            <div class="skill-main">
+                <h3>{{ skill.title }}</h3>
+                <div class="job-meta">
+                    {% if skill.category %}<span><svg class="icon"><use href="#i-tag"></use></svg>{{ skill.category.name }}</span>{% endif %}
+                    <span><svg class="icon"><use href="#i-calendar"></use></svg>Sent {{ skill.created_at|date:"d M Y" }}</span>
+                </div>
+                {% if skill.details %}<p class="text-muted text-small">{{ skill.details }}</p>{% endif %}
+                {% if skill.status == 'rejected' and skill.reject_reason %}
+                <p class="skill-reason"><strong>Why it was rejected:</strong> {{ skill.reject_reason }}</p>
+                {% endif %}
+            </div>
+            <div class="skill-side">
+                {% if skill.status == 'approved' %}<span class="badge badge-success">Approved</span>
+                {% elif skill.status == 'rejected' %}<span class="badge badge-danger">Rejected</span>
+                {% else %}<span class="badge badge-warning">Pending review</span>{% endif %}
+                <div class="row">
+                    <a class="btn btn-sm btn-ghost" href="{% url 'skill-file' skill.pk %}" target="_blank" rel="noopener">Open file</a>
+                    {% if skill.status != 'approved' %}<a class="btn btn-sm btn-ghost" href="{% url 'skill-edit' skill.pk %}">{% if skill.status == 'rejected' %}Fix and resend{% else %}Edit{% endif %}</a>{% endif %}
+                    <a class="btn btn-sm btn-ghost" style="color:var(--color-danger)" href="{% url 'skill-delete' skill.pk %}">Delete</a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="card empty-state">
+            <svg class="icon"><use href="#i-check"></use></svg>
+            <h3>No skill document yet</h3>
+            <p>Add a certificate, a training paper or a licence. You can add more than one.</p>
+            <a class="btn" href="{% url 'skill-add' %}">Add your first document</a>
+        </div>
+        {% endfor %}
+
+        {% if not can_add %}<p class="text-muted text-small">You have the maximum of 10 documents. Delete one to add another.</p>{% endif %}
+
+    </div>
+</section>
+{% endblock %}

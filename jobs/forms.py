@@ -3,11 +3,7 @@ from pathlib import Path
 from django import forms
 from django.forms import inlineformset_factory
 
-from .models import DeliveryAddress, Job, PriceOption, Userinfo,Category
-
-
-
-from .models import Userinfo, Job
+from .models import Category, DeliveryAddress, Job, PriceOption, SkillDocument, Userinfo
 
 BD_LAT_MIN, BD_LAT_MAX = 20.5, 26.7
 BD_LNG_MIN, BD_LNG_MAX = 88.0, 92.8
@@ -164,6 +160,53 @@ class UserInfoForm(forms.ModelForm):
                 raise forms.ValidationError(
                     'Choose a PDF or PNG file for the NID.'
                 )
+
+        return document
+
+
+class SkillDocumentForm(forms.ModelForm):
+    """The worker adds one skill document: what skill, which kind of work, the file."""
+
+    class Meta:
+        model = SkillDocument
+        fields = ['title', 'category', 'details', 'document']
+        labels = {
+            'title': 'What does it prove?',
+            'category': 'Kind of work',
+            'details': 'Details (school, year, licence number)',
+            'document': 'Document (PDF, PNG or JPEG, up to 5 MB)',
+        }
+        widgets = {
+            'title': forms.TextInput(attrs={'placeholder': 'Example: Electrician training certificate'}),
+            'details': forms.Textarea(attrs={'rows': 3}),
+            'document': forms.FileInput(attrs={'accept': '.pdf,.png,.jpg,.jpeg'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].queryset = Category.objects.filter(is_active=True)
+        self.fields['category'].empty_label = 'Choose the kind of work'
+
+    def clean_document(self):
+
+        document = self.cleaned_data.get('document')
+
+        # check only a file that was just uploaded (an old saved file passes)
+        if 'document' in self.files:
+
+            if document.size > 5 * 1024 * 1024:
+                raise forms.ValidationError('The file must be 5 MB or smaller.')
+
+            extension = Path(document.name).suffix.lower()
+            header = document.read(8)
+            document.seek(0)
+
+            is_pdf = extension == '.pdf' and header.startswith(b'%PDF-')
+            is_png = extension == '.png' and header == b'\x89PNG\r\n\x1a\n'
+            is_jpeg = extension in ('.jpg', '.jpeg') and header.startswith(b'\xff\xd8\xff')
+
+            if not (is_pdf or is_png or is_jpeg):
+                raise forms.ValidationError('Choose a real PDF, PNG or JPEG file.')
 
         return document
 

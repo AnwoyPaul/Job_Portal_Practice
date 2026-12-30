@@ -1,0 +1,60 @@
+{% extends "panel/base.html" %}
+{% block title %}Skill documents{% endblock %}
+{% block page_title %}Skill documents{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active" aria-current="page">Skill documents</li>{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search worker, title or kind of work">
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <select name="status" class="form-select form-select-sm" aria-label="Status">
+                    <option value="">All statuses</option>
+                    {% for value, label in statuses %}<option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-2 d-grid"><button type="submit" class="btn btn-sm btn-primary">Filter</button></div>
+        </form>
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Worker</th><th>Document</th><th>Kind of work</th><th>Sent</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            {% for s in skills %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <span class="me-3">{% include "panel/partials/_avatar.html" with u=s.worker size=40 %}</span>
+                            <div class="fw-semibold">@{{ s.worker.username }}</div>
+                        </div>
+                    </td>
+                    <td>{{ s.title }}</td>
+                    <td>{{ s.category.name|default:"-" }}</td>
+                    <td>{{ s.created_at|date:"d M Y" }}</td>
+                    <td>
+                        {% if s.status == 'approved' %}<span class="badge text-bg-success">Approved</span>
+                        {% elif s.status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>
+                        {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
+                    </td>
+                    <td class="text-end"><a href="{% url 'panel:skill_detail' s.pk %}" class="btn btn-sm btn-outline-secondary" title="Review"><i class="bi bi-eye"></i></a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-secondary py-4">No skill documents found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer clearfix">
+        <span class="float-start pt-1 fs-7 text-body-secondary">
+            {% if page_obj.paginator.count %}Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }}{% else %}Nothing found{% endif %}
+        </span>
+        {% include "panel/partials/_pagination.html" %}
+    </div>
+</div>
+{% endblock %}

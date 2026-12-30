@@ -74,7 +74,7 @@
                     <span class="avatar" aria-hidden="true">{{ job.posted_by.username|slice:":1"|upper }}</span>
                     <div>
                         <strong>{{ job.posted_by.username }}</strong>
-                        {% if job.posted_by.is_verified %}{% include "partials/verified_badge.html" %}{% endif %}
+                        {% if verified_skills %}{% include "partials/verified_badge.html" %}{% endif %}
                         <span class="text-muted text-small">Posted on {{ job.date_posted }}</span>
                     </div>
                 </div>
@@ -88,6 +88,18 @@
                     <h2>About this service</h2>
                     <div class="detail-description">{{ job.description|linebreaks }}</div>
                 </div>
+
+                {% if verified_skills %}
+                <div class="detail-section">
+                    <h2>Verified skills</h2>
+                    <p class="text-muted text-small">A Skill Reviewer checked a document for each of these.</p>
+                    <ul class="skill-chips">
+                        {% for skill in verified_skills %}
+                        <li>{% include "partials/verified_badge.html" %} {{ skill.title }}{% if skill.category %} <span class="text-muted">({{ skill.category.name }})</span>{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
 
                 {% if price_options %}
                 <div class="detail-section">

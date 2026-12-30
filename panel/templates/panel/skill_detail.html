@@ -1,0 +1,95 @@
+{% extends "panel/base.html" %}
+{% block title %}Skill document{% endblock %}
+{% block page_title %}{{ skill.title }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'panel:skill_list' %}">Skill documents</a></li>
+<li class="breadcrumb-item active" aria-current="page">Review</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-5">
+        <div class="card mb-4">
+            <div class="card-body text-center">
+                {% include "panel/partials/_avatar.html" with u=skill.worker size=120 %}
+                <h5 class="mt-3 mb-0">{{ skill.worker.get_full_name|default:skill.worker.username }}</h5>
+                <div class="text-secondary">@{{ skill.worker.username }}</div>
+            </div>
+            <div class="card-footer">
+                <a href="{% url 'panel:user_detail' skill.worker.pk %}" class="btn btn-sm btn-outline-secondary">Open user</a>
+            </div>
+        </div>
+
+        {% if others %}
+        <div class="card mb-4">
+            <div class="card-header"><h3 class="card-title">Other documents of this worker</h3></div>
+            <table class="table mb-0">
+                {% for o in others %}
+                <tr>
+                    <td><a href="{% url 'panel:skill_detail' o.pk %}">{{ o.title }}</a></td>
+                    <td>
+                        {% if o.status == 'approved' %}<span class="badge text-bg-success">Approved</span>
+                        {% elif o.status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>
+                        {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Document</dt><dd class="col-sm-8">{{ skill.title }}</dd>
+                    <dt class="col-sm-4">Kind of work</dt><dd class="col-sm-8">{{ skill.category.name|default:"-" }}</dd>
+                    <dt class="col-sm-4">Details</dt><dd class="col-sm-8">{{ skill.details|default:"-"|linebreaksbr }}</dd>
+                    <dt class="col-sm-4">Sent</dt><dd class="col-sm-8">{{ skill.created_at|date:"d M Y, H:i" }}</dd>
+                    <dt class="col-sm-4">File</dt>
+                    <dd class="col-sm-8"><a href="{% url 'skill-file' skill.pk %}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Open the file</a></dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><h3 class="card-title">Decision</h3></div>
+            <div class="card-body">
+                <p class="mb-2">Status:
+                    {% if skill.status == 'approved' %}<span class="badge text-bg-success">Approved</span>
+                    {% elif skill.status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>
+                    {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
+                </p>
+                {% if skill.reviewed_by %}
+                <p class="text-secondary fs-7">Reviewed by {{ skill.reviewed_by.username }} on {{ skill.reviewed_at|date:"d M Y, H:i" }}</p>
+                {% endif %}
+                {% if skill.status == 'rejected' and skill.reject_reason %}
+                <div class="alert alert-danger py-2">Reason: {{ skill.reject_reason }}</div>
+                {% endif %}
+
+                {% if perms.jobs.review_skilldocument %}
+                <div class="d-flex flex-wrap gap-3 align-items-start">
+                    {% if skill.status != 'approved' %}
+                    <form method="post" action="{% url 'panel:skill_review' skill.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="approve">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-patch-check"></i> Approve</button>
+                    </form>
+                    {% endif %}
+                    <form method="post" action="{% url 'panel:skill_review' skill.pk %}" class="flex-grow-1" style="min-width:240px">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="reject">
+                        <label for="reason" class="form-label fs-7 mb-1">Reason (the worker will read this)</label>
+                        <textarea id="reason" name="reason" rows="2" maxlength="300" class="form-control form-control-sm mb-2" placeholder="Example: the certificate is not readable. Please upload a clearer picture."></textarea>
+                        <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle"></i> Reject</button>
+                    </form>
+                </div>
+                {% else %}
+                <p class="text-secondary mb-0">Only a Skill Reviewer or the main admin can approve or reject.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

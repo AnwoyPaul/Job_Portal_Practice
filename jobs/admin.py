@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.db.models import Count
 from django.utils.html import format_html
 
-from .models import Application, Category, DeliveryAddress, Job, PriceOption, Userinfo
+from .models import Application, Category, DeliveryAddress, Job, PriceOption, SkillDocument, Userinfo
 
 
 class CategoryAdmin(admin.ModelAdmin):
@@ -75,9 +75,15 @@ class ApplicationAdmin(admin.ModelAdmin):
 
 class UserinfoAdmin(admin.ModelAdmin):
 
-    list_display = ['users', 'firstn', 'lastn', 'age', 'status']
-    list_filter = ['status']
+    list_display = ['users', 'firstn', 'lastn', 'age']
     search_fields = ['users__username', 'firstn', 'lastn']
+
+
+class SkillDocumentAdmin(admin.ModelAdmin):
+
+    list_display = ['worker', 'title', 'category', 'status', 'created_at']
+    list_filter = ['status', 'category']
+    search_fields = ['worker__username', 'title']
     readonly_fields = ['reviewed_by', 'reviewed_at']      # filled by the panel, not typed by hand
 
 
@@ -90,4 +96,5 @@ admin.site.register(Category, CategoryAdmin)
 admin.site.register(Job, JobAdmin)
 admin.site.register(Application, ApplicationAdmin)
 admin.site.register(Userinfo, UserinfoAdmin)
+admin.site.register(SkillDocument, SkillDocumentAdmin)
 admin.site.register(DeliveryAddress, DeliveryAddressAdmin)

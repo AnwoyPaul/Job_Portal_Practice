@@ -131,12 +131,49 @@ class Userinfo(models.Model):
         upload_to='nid_documents/'
     )
 
-    # ---- verification: a Skill Reviewer checks the NID and approves or rejects ----
+    def __str__(self):
+        return self.users.username
+
+
+def private_storage():
+    # a function, so the migration does not store a folder of YOUR computer
+    return private_uploads
+
+
+class SkillDocument(models.Model):
+    """One proof of a skill: a certificate, a training paper, a licence.
+    A worker can upload many. A Skill Reviewer approves or rejects each one."""
+
     STATUS_CHOICES = [
         ('pending', 'Pending'),
         ('approved', 'Approved'),
         ('rejected', 'Rejected'),
     ]
+
+    worker = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='skill_documents'
+    )
+
+    title = models.CharField(max_length=120)
+
+    # which kind of work this proves (optional)
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='skill_documents'
+    )
+
+    details = models.TextField(max_length=300, blank=True)
+
+    # saved in the PRIVATE folder: it has no public address, only our file view serves it
+    document = models.FileField(
+        upload_to='skill_documents/',
+        storage=private_storage
+    )
 
     status = models.CharField(
         max_length=10,
@@ -149,21 +186,24 @@ class Userinfo(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='reviewed_documents'
+        related_name='reviewed_skill_documents'
     )
 
     reviewed_at = models.DateTimeField(null=True, blank=True)
 
     reject_reason = models.TextField(blank=True)
 
+    created_at = models.DateTimeField(auto_now_add=True)
+
     class Meta:
+        ordering = ['-id']
         # one extra permission: only people who hold it may approve / reject
         permissions = [
-            ('review_userinfo', 'Can approve or reject worker documents'),
+            ('review_skilldocument', 'Can approve or reject skill documents'),
         ]
 
     def __str__(self):
-        return self.users.username
+        return f'{self.worker} - {self.title}'
 
 class DeliveryAddress(models.Model):
     """Where the service must be done. One address for each application."""
@@ -188,5 +228,6 @@ class DeliveryAddress(models.Model):
 
     def __str__(self):
         return f"Address of {self.user}"    
+
 
         

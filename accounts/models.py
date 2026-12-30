@@ -28,9 +28,13 @@ class CustomUser(AbstractUser):
     return static('assets/img/default-avatar.svg')
   @property
   def is_verified(self):
-    # True only for a worker whose documents a Skill Reviewer approved
-    userdata = getattr(self, 'userdata', None)
-    return bool(userdata and userdata.status == 'approved')
+    # True when a Skill Reviewer approved at least ONE of the worker's skill documents.
+    # The browse and home pages load the approved ones for all cards at once
+    # (see Prefetch in the views) and put them in approved_skills: no query per card.
+    approved = getattr(self, 'approved_skills', None)
+    if approved is not None:
+      return bool(approved)
+    return self.skill_documents.filter(status='approved').exists()
   def __str__ (self):
     return self.username
 
@@ -60,5 +64,6 @@ class Profile(TimeStampedModel):
   )
   def __str__(self):
     return f"{self.user.username}'s Profile"
+
 
   
