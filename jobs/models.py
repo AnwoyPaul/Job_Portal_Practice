@@ -1,4 +1,7 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.core.files.storage import FileSystemStorage
 from django.db import models
 
@@ -27,9 +30,10 @@ class Category(models.Model):
 
 class JobQuerySet(models.QuerySet):
 
-    def visible(self):
-        """The services customers may see and book: the worker is active, the service
-        has a category, and the worker has an approved skill document for EVERY one of them."""
+    def public(self):
+        """The services customers may SEE: the worker is active, the service has a category,
+        a reviewer approved it, and the worker has an approved skill document for EVERY category.
+        Open, assigned and completed services are all public (the list shows a status for each)."""
         links = Job.categories.through.objects.filter(job_id=models.OuterRef('pk'))
         proof = SkillDocument.objects.filter(
             status='approved',
@@ -40,9 +44,12 @@ class JobQuerySet(models.QuerySet):
             models.Exists(links),
             ~models.Exists(links.filter(~models.Exists(proof))),
             review_status='approved',
-            status='open',                  # pending, booked and done are not listed
             posted_by__is_active=True,
         )
+
+    def visible(self):
+        """The services a customer may BOOK right now: public AND still open."""
+        return self.public().filter(status='open')
 
 
 class Job(models.Model):
@@ -84,7 +91,7 @@ class Job(models.Model):
         ('done', 'Done'),                # finished, the worker can repost it
     ]
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='open')
- 
+
     def sync_status(self):
         """Set the status from the bookings. "done" stays until the worker reposts."""
         found = set(self.application_set_statuses())
@@ -97,10 +104,19 @@ class Job(models.Model):
         if new != self.status:
             self.status = new
             self.save(update_fields=['status'])
- 
+
     def application_set_statuses(self):
         return Application.objects.filter(job=self).values_list('status', flat=True)
- 
+
+    @property
+    def status_key(self):
+        # what customers see: open / assigned (a request is waiting or confirmed) / completed
+        return {'open': 'open', 'pending': 'assigned', 'booked': 'assigned', 'done': 'completed'}[self.status]
+
+    @property
+    def status_label(self):
+        return self.status_key.capitalize()
+
     class Meta:
         ordering = ['-date_posted']
 
@@ -150,6 +166,8 @@ class Application(models.Model):
     ACTIVE = ('cart', 'pending', 'booked')
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='cart')
     scheduled_for = models.DateTimeField(null=True, blank=True)   # when the customer needs it
+    # the price the customer offered instead of the listed one (the worker accepts it by confirming)
+    offer_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     # what the customer chose, copied at the time of booking, so a later change
     # of the worker's prices never changes an old booking
     option_label = models.CharField(max_length=100, blank=True)
@@ -172,6 +190,78 @@ class Application(models.Model):
     def amount(self):
         # old rows have no copied price: they use the service price, as before
         return self.price if self.price is not None else self.job.salary
+
+    # ---- money. The customer pays 20% (advance) after the worker confirms, the rest after the work is done.
+    ADVANCE_PERCENT = 20
+
+    @property
+    def paid_total(self):
+        # .all() (not .filter) so prefetch_related('payments') on a list is used: no extra query per row
+        return sum((p.amount for p in self.payments.all() if p.status == 'paid'), Decimal('0'))
+
+    @property
+    def advance_due(self):
+        return (self.amount * self.ADVANCE_PERCENT / 100).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+    @property
+    def advance_paid(self):
+        return self.paid_total >= self.advance_due
+
+    @property
+    def balance(self):
+        return max(self.amount - self.paid_total, Decimal('0'))
+
+    @property
+    def is_paid(self):
+        # fully paid
+        return self.balance == 0 and self.paid_total > 0
+
+
+class Payment(models.Model):
+    """One online payment try for one booking. A booking can have several tries
+    (for example the first card failed and the second one worked)."""
+
+    STATUS_CHOICES = [
+        ('pending', 'Waiting for the bank'),
+        ('paid', 'Paid'),
+        ('failed', 'Failed'),
+        ('cancelled', 'Cancelled'),
+    ]
+
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name='payments')
+    KIND_CHOICES = [('advance', '20% advance'), ('final', 'Remaining amount')]
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default='advance')
+    tran_id = models.CharField(max_length=60, unique=True)     # OUR number for this try
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')
+    # the bank side, filled after a successful payment
+    val_id = models.CharField(max_length=80, blank=True)
+    bank_tran_id = models.CharField(max_length=80, blank=True)
+    card_type = models.CharField(max_length=80, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-id']
+
+    def __str__(self):
+        return f'{self.tran_id} ({self.status})'
+
+
+class BookingReview(models.Model):
+    """The customer's stars and words about a finished booking. One per booking."""
+
+    application = models.OneToOneField(Application, on_delete=models.CASCADE, related_name='review')
+    rating = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)])
+    comment = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-id']
+
+    def __str__(self):
+        return f'{self.rating} stars for {self.application}'
 
 
 

@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.db.models import Count
 from django.utils.html import format_html
 
-from .models import Application, Category, DeliveryAddress, Job, PriceOption, SkillDocument, Userinfo
+from .models import Application, BookingReview, Category, DeliveryAddress, Job, Payment, PriceOption, SkillDocument, Userinfo
 
 
 class CategoryAdmin(admin.ModelAdmin):
@@ -111,9 +111,38 @@ class DeliveryAddressAdmin(admin.ModelAdmin):
     list_display = ['user', 'full_name', 'phone', 'city', 'area']
 
 
+class PaymentAdmin(admin.ModelAdmin):
+    # payments are a record of money: look, do not edit
+    list_display = ['tran_id', 'application', 'kind', 'amount', 'status', 'card_type', 'created_at', 'paid_at']
+    list_filter = ['status', 'kind']
+    search_fields = ['tran_id', 'bank_tran_id', 'application__applicant__username']
+    readonly_fields = [f.name for f in Payment._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 admin.site.register(Category, CategoryAdmin)
 admin.site.register(Job, JobAdmin)
 admin.site.register(Application, ApplicationAdmin)
 admin.site.register(Userinfo, UserinfoAdmin)
 admin.site.register(SkillDocument, SkillDocumentAdmin)
 admin.site.register(DeliveryAddress, DeliveryAddressAdmin)
+admin.site.register(Payment, PaymentAdmin)
+
+
+class BookingReviewAdmin(admin.ModelAdmin):
+    # a customer's review: an admin can read it, and delete an abusive one
+    list_display = ['application', 'rating', 'comment', 'created_at']
+    list_filter = ['rating']
+    readonly_fields = [f.name for f in BookingReview._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+
+admin.site.register(BookingReview, BookingReviewAdmin)
+

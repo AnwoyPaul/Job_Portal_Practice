@@ -1,9 +1,10 @@
 from pathlib import Path
 
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
 from django.forms import inlineformset_factory
 
-from .models import Category, DeliveryAddress, Job, PriceOption, SkillDocument, Userinfo
+from .models import BookingReview, Category, DeliveryAddress, Job, PriceOption, SkillDocument, Userinfo
 
 BD_LAT_MIN, BD_LAT_MAX = 20.5, 26.7
 BD_LNG_MIN, BD_LNG_MAX = 88.0, 92.8
@@ -51,7 +52,7 @@ class JobForm(forms.ModelForm):
             self.fields['categories'].help_text = (
                 'Only categories with an approved skill document are listed.'
             )
- 
+
         self.fields['categories'].queryset = categories
         self.fields['categories'].required = True
         self.fields['image'].help_text = 'Optional. A clear photo of your work gets more bookings. Up to 5 MB.'
@@ -202,8 +203,9 @@ class SkillDocumentForm(forms.ModelForm):
 
         document = self.cleaned_data.get('document')
 
-        # check only a file that was just uploaded (an old saved file passes)
-        if 'document' in self.files:
+        # check only a file that was just uploaded (an old saved file passes).
+        # (not "'document' in self.files": on the add page the field is called form-0-document)
+        if isinstance(document, UploadedFile):
 
             if document.size > 5 * 1024 * 1024:
                 raise forms.ValidationError('The file must be 5 MB or smaller.')
@@ -220,6 +222,33 @@ class SkillDocumentForm(forms.ModelForm):
                 raise forms.ValidationError('Choose a real PDF, PNG or JPEG file.')
 
         return document
+
+
+def skill_formset(slots):
+    """A page with several document rows. "slots" = how many more documents this worker may still add."""
+    return forms.modelformset_factory(
+        SkillDocument, form=SkillDocumentForm,
+        extra=1, max_num=slots, validate_max=True,
+    )
+
+
+class BookingReviewForm(forms.ModelForm):
+    """Stars and a few words about a finished booking."""
+
+    rating = forms.TypedChoiceField(
+        label='Your rating',
+        choices=[(5, '5 stars: excellent'), (4, '4 stars: good'), (3, '3 stars: okay'),
+                 (2, '2 stars: poor'), (1, '1 star: bad')],
+        coerce=int,
+        widget=forms.RadioSelect,
+    )
+
+    class Meta:
+        model = BookingReview
+        fields = ['rating', 'comment']
+        labels = {'comment': 'Your review (optional)'}
+        widgets = {'comment': forms.Textarea(attrs={'rows': 3, 'maxlength': 500,
+                                                    'placeholder': 'How was the work? Was the worker on time?'})}
 
 
 class DeliveryAddressForm(forms.ModelForm):

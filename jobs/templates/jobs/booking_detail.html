@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}My booking | ODDjobBD{% endblock %}
+
+{% block content %}
+
+{% include "partials/page_header.html" with title="My booking" subtitle="Follow your booking, pay and review here." %}
+
+<section class="section-tight">
+    <div class="container">
+
+        {% if app.status == 'cancelled' %}
+        <div class="status-box mb-4"><strong>This booking was declined or cancelled.</strong></div>
+        {% endif %}
+
+        <ol class="tracker">
+            {% for label, done in steps %}
+            <li class="{% if done %}done{% endif %}"><span>{% if done %}&#10003;{% else %}{{ forloop.counter }}{% endif %}</span>{{ label }}</li>
+            {% endfor %}
+        </ol>
+
+        <div class="checkout-layout">
+
+            <div class="stack">
+
+                <div class="card">
+                    <div class="cart-item-main">
+                        {% include "partials/job_photo.html" with job=job size="thumb" %}
+                        <div>
+                            <h2 class="mb-0"><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h2>
+                            <div class="job-meta mt-2">
+                                <span><svg class="icon"><use href="#i-user"></use></svg>{{ job.posted_by.username }}</span>
+                                <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
+                                {% if app.option_label %}<span><svg class="icon"><use href="#i-list"></use></svg>{{ app.option_label }}</span>{% endif %}
+                                <span><svg class="icon"><use href="#i-calendar"></use></svg>Needed on {{ app.scheduled_for|date:"d M Y, g:i A"|default:"time not set" }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% if address %}
+                    <div class="address-box mt-4">
+                        <p><strong>{{ address.full_name }}</strong> &nbsp; {{ address.phone }}</p>
+                        <p class="mb-0">{{ address.building }}, {{ address.colony }}, {{ address.area }}, {{ address.city }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- work -->
+                <div class="card">
+                    <h2>Work</h2>
+                    {% if app.status == 'completed' %}
+                        <p><span class="badge badge-success">Work done</span> The worker finished the work.</p>
+                    {% elif app.status == 'booked' %}
+                        <p><span class="badge badge-warning">Not done yet</span> The worker will mark it as done when the work is finished.</p>
+                    {% elif app.status == 'pending' %}
+                        <p><span class="badge badge-warning">Waiting</span> The worker has not answered yet.</p>
+                        <form method="post" action="{% url 'booking-action' app.pk 'cancel' %}">{% csrf_token %}<button class="btn btn-sm btn-outline">Cancel request</button></form>
+                    {% endif %}
+                </div>
+
+                <!-- review -->
+                {% if review or form %}
+                <div class="card">
+                    <h2>Your review</h2>
+                    {% if review %}
+                        <p>{% include "partials/stars.html" with rating=review.rating %} <strong>{{ review.rating }}</strong> out of 5</p>
+                        {% if review.comment %}<p class="mb-0">{{ review.comment }}</p>{% endif %}
+                        <p class="text-muted text-small mb-0">It is shown on the service page and on the worker's dashboard.</p>
+                    {% else %}
+                        <form method="post" class="data-form">
+                            {% csrf_token %}
+                            {% include "partials/form_body.html" %}
+                            <button type="submit" class="btn">Send review</button>
+                        </form>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+            </div>
+
+            <aside class="stack">
+
+                <div class="card">
+                    <h3>Price</h3>
+                    {% if app.offer_price and app.status == 'pending' %}
+                    <div class="summary-row"><span>Listed price</span><span>&#2547;{{ app.amount|floatformat:"-2" }}</span></div>
+                    <div class="summary-row"><span>Your offer</span><span>&#2547;{{ app.offer_price|floatformat:"-2" }}</span></div>
+                    <p class="text-muted text-small">The worker accepts your offer by confirming.</p>
+                    {% else %}
+                    <div class="summary-row total"><span>{% if app.offer_price %}Agreed price (your offer){% else %}Total{% endif %}</span><span>&#2547;{{ app.amount|floatformat:"-2" }}</span></div>
+                    {% endif %}
+                </div>
+
+                {% if app.status == 'booked' or app.status == 'completed' %}
+                <div class="card">
+                    <h3>Payment</h3>
+                    <div class="summary-row"><span>{{ app.ADVANCE_PERCENT }}% advance</span><span>&#2547;{{ app.advance_due|floatformat:"-2" }}</span></div>
+                    <div class="summary-row"><span>Paid so far</span><span>&#2547;{{ app.paid_total|floatformat:"-2" }}</span></div>
+                    <div class="summary-row total"><span>Still to pay</span><span>&#2547;{{ app.balance|floatformat:"-2" }}</span></div>
+
+                    {% if can_pay_advance %}
+                    <form method="post" action="{% url 'booking-pay' app.pk 'advance' %}" class="btn-stack mt-4">{% csrf_token %}
+                        <button class="btn btn-lg">Pay {{ app.ADVANCE_PERCENT }}% advance&nbsp;&#2547;{{ advance_left|floatformat:"-2" }}</button>
+                    </form>
+                    <p class="text-muted text-small">Pay the advance before the work starts. Test money only (SSLCommerz sandbox).</p>
+                    {% elif can_pay_final %}
+                    <form method="post" action="{% url 'booking-pay' app.pk 'final' %}" class="btn-stack mt-4">{% csrf_token %}
+                        <button class="btn btn-lg">Pay the rest&nbsp;&#2547;{{ app.balance|floatformat:"-2" }}</button>
+                    </form>
+                    {% elif app.is_paid %}
+                    <p><span class="badge badge-success">Fully paid</span></p>
+                    {% elif app.status == 'booked' %}
+                    <p class="text-muted text-small">Advance paid. You pay the rest after the work is done.</p>
+                    {% endif %}
+
+                    {% if payments %}
+                    <h4 class="mt-4">Payment history</h4>
+                    <ul class="pay-list">
+                        {% for p in payments %}
+                        <li><span>{{ p.get_kind_display }} &middot; &#2547;{{ p.amount|floatformat:"-2" }}</span>
+                            <span class="badge {% if p.status == 'paid' %}badge-success{% elif p.status == 'pending' %}badge-warning{% endif %}">{{ p.get_status_display }}</span></li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <a class="link-action text-center" href="{% url 'my-applications' %}">&larr; All my bookings</a>
+            </aside>
+
+        </div>
+    </div>
+</section>
+{% endblock %}
+

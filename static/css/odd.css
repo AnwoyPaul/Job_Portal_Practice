@@ -400,3 +400,36 @@ h1, h2 { letter-spacing: -.02em; }
 .confirm-box { border: 0; border-radius: 14px; padding: var(--space-5); max-width: 360px; }
 .confirm-box::backdrop { background: rgba(12, 27, 46, .55); }
 .day-picks { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* ---------- job status, stars, reviews, booking page, document rows ---------- */
+.svc-card .svc-photo { position: relative; }
+.job-status { display: inline-block; font-size: var(--text-xs); font-weight: 700; padding: 3px 10px; border-radius: 999px; line-height: 1.4; vertical-align: middle; }
+.job-status.open { background: #e3f6ee; color: #006b47; }
+.job-status.assigned { background: #fff1d6; color: #8a5a00; }
+.job-status.completed { background: #e7ebf0; color: #3d4b5c; }
+.svc-photo > .job-status { position: absolute; top: 10px; right: 10px; box-shadow: 0 1px 3px rgba(12, 27, 46, .2); }
+.detail-main h1 .job-status { font-size: .8rem; margin-left: 8px; }
+
+/* the price and the Verified badge no longer overlap on a narrow card */
+.svc-foot { flex-wrap: wrap; row-gap: 6px; }
+.svc-by { flex-wrap: wrap; row-gap: 2px; min-width: 0; }
+.svc-card .price { margin-left: auto; }
+
+.stars { color: #c9d1da; letter-spacing: 2px; white-space: nowrap; }
+.stars .on { color: #f5a300; }
+.rating-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.review { border-top: 1px solid var(--color-border); padding: 10px 0; }
+.review:first-of-type { border-top: 0; }
+
+.tracker { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0 0 var(--space-5); padding: 0; }
+.tracker li { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); color: var(--color-muted); font-weight: 600; }
+.tracker li span { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--color-border); color: var(--color-muted); font-size: .8rem; }
+.tracker li.done { color: var(--color-ink); }
+.tracker li.done span { background: var(--color-primary); color: #fff; }
+.pay-list { list-style: none; margin: 0; padding: 0; }
+.pay-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--color-border); font-size: var(--text-sm); }
+
+/* a hidden button or row really disappears (the .btn rule would otherwise show it) */
+[hidden] { display: none !important; }
+.doc-row { margin-bottom: var(--space-4); }
+

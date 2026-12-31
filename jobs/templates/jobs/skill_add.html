@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Add skill documents | ODDJobBD{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container container-form">
+
+        <div class="card form-container">
+            <h1>Add skill documents</h1>
+            <p class="form-subtitle">
+                Fill in one document. Press <strong>Add another document</strong> for each extra one
+                (you can still add {{ slots }}, the limit is {{ max_docs }} documents), then send them all with one button.
+            </p>
+
+            <form method="POST" enctype="multipart/form-data" class="data-form" id="skill-form">
+                {% csrf_token %}
+                {{ formset.management_form }}
+                {% if formset.non_form_errors %}<div class="form-errors">{{ formset.non_form_errors }}</div>{% endif %}
+
+                <div id="rows" data-max="{{ slots }}">
+                    {% for form in formset %}{% include "jobs/_skill_row.html" %}{% endfor %}
+                </div>
+
+                <template id="row-tpl">{% include "jobs/_skill_row.html" with form=formset.empty_form %}</template>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" id="add-row"><svg class="icon"><use href="#i-plus"></use></svg>Add another document</button>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="submit-btn">Send for review</button>
+                    <a class="btn btn-ghost" href="{% url 'skill-list' %}">Cancel</a>
+                </div>
+            </form>
+        </div>
+
+    </div>
+</section>
+<script>
+(function () {
+    var rows = document.getElementById('rows');
+    var total = document.getElementById('id_form-TOTAL_FORMS');
+    var add = document.getElementById('add-row');
+    var template = document.getElementById('row-tpl');
+    var max = parseInt(rows.dataset.max, 10);
+
+    function all() { return rows.querySelectorAll('[data-row]'); }
+
+    // number the rows 1, 2, 3 and give every field its own form-N- name (Django needs this)
+    function refresh() {
+        var list = all();
+        list.forEach(function (row, i) {
+            row.querySelector('[data-no]').textContent = i + 1;
+            row.querySelectorAll('[name], [id], label[for]').forEach(function (el) {
+                ['name', 'id', 'for'].forEach(function (attr) {
+                    var value = el.getAttribute(attr);
+                    if (value) { el.setAttribute(attr, value.replace(/form-(\d+|__prefix__)-/, 'form-' + i + '-')); }
+                });
+            });
+            row.querySelector('[data-remove]').hidden = (list.length === 1);
+        });
+        total.value = list.length;
+        add.hidden = (list.length >= max);
+    }
+
+    add.addEventListener('click', function () {
+        if (all().length >= max) { return; }
+        var holder = document.createElement('div');
+        holder.innerHTML = template.innerHTML;
+        rows.appendChild(holder.firstElementChild);
+        refresh();
+        all()[all().length - 1].querySelector('input[type=text]').focus();
+    });
+
+    rows.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-remove]');
+        if (button) { button.closest('[data-row]').remove(); refresh(); }
+    });
+
+    refresh();
+})();
+</script>
+{% endblock %}

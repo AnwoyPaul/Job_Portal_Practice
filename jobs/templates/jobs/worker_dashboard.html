@@ -6,6 +6,10 @@
 {% include "partials/page_header.html" with title="My dashboard" subtitle="Booking requests for your services." %}
 <section class="section-tight">
     <div class="container">
+        <p class="rating-line">
+            {% if rating.total %}Your rating: {% include "partials/stars.html" with rating=rating.average %} <strong>{{ rating.average|floatformat:1 }}</strong> out of 5 ({{ rating.total }} review{{ rating.total|pluralize }})
+            {% else %}No reviews yet. Customers can review you after a finished booking.{% endif %}
+        </p>
         {% for title, key, rows in groups %}
         <h2>{{ title }} ({{ rows|length }})</h2>
         <div class="pro-grid">
@@ -15,9 +19,21 @@
                 <p><strong>{{ a.scheduled_for|date:"D, d M Y, g:i A"|default:"No time given" }}</strong><br>
                    {{ a.applicant.address.full_name|default:a.applicant.username }}, {{ a.applicant.address.phone }}<br>
                    {{ a.applicant.address.building }}, {{ a.applicant.address.area }}, {{ a.applicant.address.city }}<br>
-                   {% if a.option_label %}{{ a.option_label }} &middot; {% endif %}&#2547;{{ a.amount|floatformat:"-2" }}</p>
+                   {% if a.option_label %}{{ a.option_label }} &middot; {% endif %}
+                   {% if key == 'pending' and a.offer_price %}Listed &#2547;{{ a.amount|floatformat:"-2" }} &middot; <strong>Offer &#2547;{{ a.offer_price|floatformat:"-2" }}</strong>
+                   {% elif a.offer_price %}Agreed &#2547;{{ a.amount|floatformat:"-2" }} (offer accepted)
+                   {% else %}&#2547;{{ a.amount|floatformat:"-2" }}{% endif %}</p>
+                {% if key != 'pending' %}
+                <p>{% if a.is_paid %}<span class="badge badge-success">Fully paid</span>
+                   {% elif a.advance_paid %}<span class="badge badge-success">Advance paid</span> <span class="badge badge-warning">Balance &#2547;{{ a.balance|floatformat:"-2" }}</span>
+                   {% else %}<span class="badge badge-warning">Advance not paid yet</span>{% endif %}</p>
+                {% endif %}
+                {% if key == 'completed' and a.review %}
+                <div class="review">{% include "partials/stars.html" with rating=a.review.rating %} <strong>{{ a.review.rating }}/5</strong>
+                    {% if a.review.comment %}<p class="mb-0">{{ a.review.comment }}</p>{% endif %}</div>
+                {% elif key == 'completed' %}<p class="text-muted text-small">No review yet.</p>{% endif %}
                 {% if key == 'pending' %}
-                <form method="post" action="{% url 'booking-action' a.pk 'confirm' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm">Confirm</button></form>
+                <form method="post" action="{% url 'booking-action' a.pk 'confirm' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm">{% if a.offer_price %}Accept offer and confirm{% else %}Confirm{% endif %}</button></form>
                 <form method="post" action="{% url 'booking-action' a.pk 'decline' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline">Decline</button></form>
                 {% elif key == 'booked' %}
                 <form method="post" action="{% url 'booking-action' a.pk 'done' %}">{% csrf_token %}<button class="btn btn-sm">Mark work done</button></form>
@@ -38,3 +54,4 @@
     </div>
 </section>
 {% endblock %}
+

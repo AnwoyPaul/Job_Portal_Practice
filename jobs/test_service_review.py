@@ -4,7 +4,7 @@ from core.models import Notification
 
 from .models import Job
 from .test_verification import Base
-from .tests import pdf, verify
+from .tests import verify
 
 
 class ServiceReviewTests(Base):
@@ -37,9 +37,8 @@ class ServiceReviewTests(Base):
         self.client.post(url, {**data, 'categories': [self.electric.pk]})
         self.assertNotIn(job, Job.objects.visible())
 
-    def test_send_and_add_another_keeps_the_category(self):
-        response = self.client.post(reverse('skill-add'), {
-            'title': 'Second', 'category': self.plumbing.pk, 'details': '', 'document': pdf(),
-            'add_another': ''})
-        self.assertEqual(response.url, f"{reverse('skill-add')}?category={self.plumbing.pk}")
+    def test_add_page_can_preselect_the_category(self):
+        page = self.client.get(f"{reverse('skill-add')}?category={self.plumbing.pk}")
+        self.assertContains(page, f'<option value="{self.plumbing.pk}" selected>')
         
+

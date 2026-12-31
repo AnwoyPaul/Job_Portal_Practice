@@ -68,7 +68,7 @@
                     {% endfor %}
                 </div>
 
-                <h1>{{ job.title }}</h1>
+                <h1>{{ job.title }} <span class="job-status {{ job.status_key }}">{{ job.status_label }}</span></h1>
 
                 <div class="worker-card">
                     <img class="worker-photo" src="{{ job.posted_by.avatar_url }}" alt="">
@@ -110,6 +110,22 @@
                     </table>
                 </div>
                 {% endif %}
+
+                <div class="detail-section">
+                    <h2>Reviews{% if rating.total %} <span class="text-muted">({{ rating.total }})</span>{% endif %}</h2>
+                    {% if rating.total %}
+                    <p class="rating-line">{% include "partials/stars.html" with rating=rating.average %} <strong>{{ rating.average|floatformat:1 }}</strong> out of 5</p>
+                    {% for r in reviews %}
+                    <div class="review">
+                        <div>{% include "partials/stars.html" with rating=r.rating %} <strong>{{ r.application.applicant.username }}</strong>
+                            <span class="text-muted text-small">&middot; {{ r.created_at|date:"d M Y" }}</span></div>
+                        {% if r.comment %}<p class="mb-0">{{ r.comment }}</p>{% endif %}
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <p class="text-muted">No reviews yet.</p>
+                    {% endif %}
+                </div>
             </article>
 
             <!-- ===== right: booking panel ===== -->
@@ -131,12 +147,19 @@
 
                     {% elif user.role == 'worker' or user.role == 'customer' %}
                         {% if not is_listed and my_application.status != 'pending' and my_application.status != 'booked' %}
+                            {% if job.status == 'open' %}
                             <p class="panel-note">This service is not available right now.</p>
+                            {% elif job.status == 'done' %}
+                            <p class="panel-note">This service is <strong>Completed</strong>. The worker can open it again for new customers.</p>
+                            {% else %}
+                            <p class="panel-note">This service is <strong>Assigned</strong> to a customer right now. Please check again later.</p>
+                            {% endif %}
                         {% elif my_application and my_application.status == 'pending' %}
                             <div class="status-box"><strong>Pending: waiting for the worker to confirm.</strong></div>
+                            <a class="btn btn-outline" href="{% url 'booking-detail' my_application.pk %}">Open my booking</a>
                         {% elif my_application and my_application.status == 'booked' %}
                             <div class="status-box"><strong>You have booked this service.</strong>{% if my_application.option_label %}<br>{{ my_application.option_label }}: &#2547;{{ my_application.amount|floatformat:"-2" }}{% endif %}</div>
-                            <a class="btn btn-outline" href="{% url 'my-applications' %}">See my taken services</a>
+                            <a class="btn" href="{% url 'booking-detail' my_application.pk %}">Open my booking</a>
                         {% elif my_application %}
                             <div class="status-box"><strong>This service is in your cart.</strong>{% if my_application.option_label %}<br>{{ my_application.option_label }}: &#2547;{{ my_application.amount|floatformat:"-2" }}{% endif %}</div>
                             <div class="btn-stack">
@@ -180,3 +203,4 @@
     </div>
 </section>
 {% endblock %}
+

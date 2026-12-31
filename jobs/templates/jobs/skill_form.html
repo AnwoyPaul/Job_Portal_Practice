@@ -1,17 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}{% if object %}Edit skill document{% else %}Add skill document{% endif %} | ODDJobBD{% endblock %}
+{% block title %}Edit skill document | ODDJobBD{% endblock %}
 
 {% block content %}
 <section class="section">
     <div class="container container-form">
 
         <div class="card form-container">
-            <h1>{% if object %}Edit skill document{% else %}Add a skill document{% endif %}</h1>
-            <p class="form-subtitle">
-                {% if object %}Change what is wrong and send it again. It will be checked again.
-                {% else %}Upload one proof of your skill. To add another, come back to this page.{% endif %}
-            </p>
+            <h1>Edit skill document</h1>
+            <p class="form-subtitle">Change what is wrong and send it again. It will be checked again.</p>
 
             <form method="POST" enctype="multipart/form-data" class="data-form">
                 {% csrf_token %}
@@ -22,8 +19,7 @@
                 {% endif %}
 
                 <div class="form-actions">
-                    <button type="submit" class="submit-btn">{% if object %}Send again{% else %}Send for review{% endif %}</button>
-                    {% if not object %}<button type="submit" name="add_another" class="btn btn-outline">Send and add another</button>{% endif %}
+                    <button type="submit" class="submit-btn">Send again</button>
                     <a class="btn btn-ghost" href="{% url 'skill-list' %}">Cancel</a>
                 </div>
             </form>

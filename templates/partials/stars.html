@@ -1,0 +1,3 @@
+{% comment %} Five stars, filled up to "rating". Use: include "partials/stars.html" with rating=review.rating {% endcomment %}
+<span class="stars" role="img" aria-label="{{ rating|floatformat:1 }} out of 5">{% for n in "12345" %}<span class="{% if forloop.counter <= rating %}on{% endif %}">&#9733;</span>{% endfor %}</span>
+

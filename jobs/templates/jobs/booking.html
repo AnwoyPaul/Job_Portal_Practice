@@ -68,14 +68,18 @@
                     {% if worker_profile.work_days or worker_profile.work_from %}
                     <p class="text-muted text-small">Works: {{ worker_profile.work_days_text }}{% if worker_profile.work_from %}, {{ worker_profile.work_from|time:"g:i A" }} to {{ worker_profile.work_to|time:"g:i A" }}{% endif %}</p>
                     {% endif %}
+                    <label for="offer">Your offer (optional)</label>
+                    <input type="number" id="offer" name="offer" step="0.01" min="0" inputmode="decimal" placeholder="Listed price: {{ application.amount|floatformat:'-2' }}">
+                    <p class="text-muted text-small">Want a different price? Write it here (at least half of the listed price). The worker accepts it by confirming.</p>
                     <button type="button" class="btn btn-lg" id="ask">Book now</button>
                     <dialog id="confirm-book" class="confirm-box">
                         <h3>Do you want to book now?</h3>
-                        <p>{{ job.title }}<br><strong id="when-text"></strong></p>
+                        <p>{{ job.title }}<br><strong id="when-text"></strong><br><span id="offer-text"></span></p>
                         <button type="submit" name="action" value="book" class="btn">Yes, book now</button>
                         <button type="button" class="btn btn-outline" id="not-now">No</button>
                     </dialog>
-                    <button type="submit" name="action" value="pay" class="btn btn-lg btn-outline">Proceed to pay</button>
+                    <button type="submit" name="action" value="pay" class="btn btn-lg btn-outline">How do I pay?</button>
+                    <p class="text-muted text-small">You pay <strong>20%</strong> as an advance after the worker confirms, and the rest after the work is done.</p>
                 </form>
 
                 <a class="link-action text-center" href="{% url 'cart' %}">&larr; Back to cart</a>
@@ -91,9 +95,12 @@
         when.required = true;
         if (!when.reportValidity()) { return; }
         document.getElementById('when-text').textContent = when.value.replace('T', ' at ');
+        var offer = document.getElementById('offer').value;
+        document.getElementById('offer-text').textContent = offer ? 'Your offer: ' + offer + ' BDT' : '';
         box.showModal();
     });
     document.getElementById('not-now').addEventListener('click', function () { box.close(); });
 })();
 </script>
 {% endblock %}
+

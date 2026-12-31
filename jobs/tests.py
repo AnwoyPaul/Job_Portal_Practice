@@ -37,6 +37,16 @@ def png(name='certificate.png'):
     return SimpleUploadedFile(name, buffer.getvalue(), content_type='image/png')
 
 
+def skill_data(*rows):
+    """The POST data of the "add skill documents" page: one dict per document row."""
+    data = {'form-TOTAL_FORMS': len(rows), 'form-INITIAL_FORMS': 0,
+            'form-MIN_NUM_FORMS': 0, 'form-MAX_NUM_FORMS': 1000}
+    for number, row in enumerate(rows):
+        for name, value in row.items():
+            data[f'form-{number}-{name}'] = value
+    return data
+
+
 def verify(worker, *categories):
     """Give the worker an approved document for these categories (none given = all)."""
     for category in categories or Category.objects.all():
@@ -428,7 +438,7 @@ class SkillDocumentTests(PrivateFilesMixin, TestCase):
         data = {'title': 'Electrician certificate', 'category': self.cat.pk, 'details': 'BTEB 2024',
                 'document': pdf()}
         data.update(extra)
-        return self.client.post(reverse('skill-add'), data)
+        return self.client.post(reverse('skill-add'), skill_data(data))
 
     # ---- who may open the pages
     def test_anonymous_goes_to_login(self):
@@ -490,7 +500,7 @@ class SkillDocumentTests(PrivateFilesMixin, TestCase):
     def test_title_and_file_are_required(self):
         self.client.force_login(self.worker)
         self.assertEqual(self.add(title='').status_code, 200)
-        self.assertEqual(self.client.post(reverse('skill-add'), {'title': 'No file'}).status_code, 200)
+        self.assertEqual(self.client.post(reverse('skill-add'), skill_data({'title': 'No file'})).status_code, 200)
         self.assertFalse(SkillDocument.objects.exists())
 
     def test_form_page_can_upload_files(self):
@@ -641,3 +651,4 @@ class VerifiedBadgeTests(PrivateFilesMixin, TestCase):
         self.assertContains(self.client.get(reverse('profile'), follow=True), 'class="verified"')
 
         
+

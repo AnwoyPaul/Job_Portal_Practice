@@ -24,11 +24,17 @@
                                     <span><svg class="icon"><use href="#i-pin"></use></svg>{{ application.job.location }}</span>
                                     <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ application.amount }}</span>
                                     {% if application.option_label %}<span><svg class="icon"><use href="#i-list"></use></svg>{{ application.option_label }}</span>{% endif %}
-                                    <span><svg class="icon"><use href="#i-calendar"></use></svg>Needed on {{ application.scheduled_for|date:"d M Y, g:i A"|default:"-" }}</span>
+                                    <span><svg class="icon"><use href="#i-calendar"></use></svg>Needed on {{ application.scheduled_for|date:"d M Y, g:i A"|default:"time not set" }}</span>
                                 </div>
                             </div>
                         </div>
                         <span class="badge {% if application.status == 'booked' %}badge-success{% elif application.status == 'pending' %}badge-warning{% endif %}">Status: {{ application.get_status_display }}</span>
+                        {% if application.is_paid %}<span class="badge badge-success">Fully paid</span>{% elif application.status == 'booked' or application.status == 'completed' %}<span class="badge badge-warning">Paid &#2547;{{ application.paid_total|floatformat:"-2" }} of &#2547;{{ application.amount|floatformat:"-2" }}</span>{% endif %}
+                        {% if application.status == 'booked' or application.status == 'completed' %}
+                        <a class="btn btn-sm" href="{% url 'booking-detail' application.pk %}">{% if application.status == 'booked' %}Open booking: pay and details{% else %}Open booking: pay and review{% endif %}</a>
+                        {% elif application.status == 'pending' %}
+                        <a class="btn btn-sm btn-outline" href="{% url 'booking-detail' application.pk %}">Details</a>
+                        {% endif %}
                         {% if application.status == 'pending' %}
                         <form method="post" action="{% url 'booking-action' application.pk 'cancel' %}">{% csrf_token %}<button class="btn btn-sm btn-outline">Cancel request</button></form>
                         {% endif %}

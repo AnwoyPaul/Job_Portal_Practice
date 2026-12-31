@@ -25,6 +25,11 @@ from .views import (
     WorkerProfileView,
     WorkerDashboardView,
     booking_action,
+    booking_detail,
+    pay_booking,
+    payment_success,
+    payment_fail,
+    payment_cancel,
     repost_job,
 )
 
@@ -54,8 +59,14 @@ urlpatterns = [
 
     path('nid/<int:pk>/file/', nid_file, name='nid-file'),
     path('workers/<int:pk>/', WorkerProfileView.as_view(), name='worker-profile'),
- 
+
     path('dashboard/', WorkerDashboardView.as_view(), name='worker-dashboard'),
+
+    path('bookings/<int:pk>/', booking_detail, name='booking-detail'),
+    path('requests/<int:pk>/pay/<slug:kind>/', pay_booking, name='booking-pay'),
+    path('payment/success/', payment_success, name='payment-success'),
+    path('payment/fail/', payment_fail, name='payment-fail'),
+    path('payment/cancel/', payment_cancel, name='payment-cancel'),
     path('requests/<int:pk>/<slug:action>/', booking_action, name='booking-action'),
     path('<int:pk>/repost/', repost_job, name='job-repost'),
 ]

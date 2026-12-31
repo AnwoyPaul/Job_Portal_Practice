@@ -5,6 +5,7 @@
         {% with first=job.categories.all.first %}
             {% if first %}<span class="svc-chip">{{ first.name }}</span>{% endif %}
         {% endwith %}
+        <span class="job-status {{ job.status_key }}">{{ job.status_label }}</span>
     </div>
 
     <div class="svc-body">

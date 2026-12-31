@@ -1,0 +1,11 @@
+{% comment %} One document row on the "add skill documents" page. Needs: form {% endcomment %}
+<div class="card doc-row" data-row>
+    <div class="flex-between">
+        <h3 class="mb-0">Document <span data-no></span></h3>
+        <button type="button" class="btn btn-sm btn-ghost" data-remove>Remove</button>
+    </div>
+    <div class="mt-4">
+        {% include "partials/form_body.html" %}
+    </div>
+</div>
+

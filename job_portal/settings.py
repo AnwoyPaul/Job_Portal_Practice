@@ -165,3 +165,4 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 # Lets the browser tell OpenStreetMap which site is asking for map tiles
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+

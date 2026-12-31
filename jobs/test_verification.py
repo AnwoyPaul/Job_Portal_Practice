@@ -16,7 +16,7 @@ from django.urls import reverse
 from core.models import Notification
 
 from .models import Application, Category, Job, SkillDocument, Userinfo
-from .tests import PW, PrivateFilesMixin, pdf, verify
+from .tests import PW, PrivateFilesMixin, pdf, skill_data, verify
 
 User = get_user_model()
 
@@ -133,8 +133,8 @@ class NotifyAndProfileTests(Base):
 
     def test_reviewer_and_admin_are_told_about_a_new_document(self):
         self.client.force_login(self.worker)
-        self.client.post(reverse('skill-add'), {
-            'title': 'Cert', 'category': self.plumbing.pk, 'details': '', 'document': pdf()})
+        self.client.post(reverse('skill-add'), skill_data({
+            'title': 'Cert', 'category': self.plumbing.pk, 'details': '', 'document': pdf()}))
         told = set(Notification.objects.values_list('user__username', flat=True))
         self.assertEqual(told, {'boss', 'rev'})
         doc = SkillDocument.objects.get()
@@ -183,3 +183,4 @@ class NotifyAndProfileTests(Base):
         self.assertEqual(self.client.get(reverse('job-details', args=[job.pk])).status_code, 200)
         self.assertEqual(self.client.get(reverse('worker-profile', args=[self.worker.pk])).status_code, 200)
         
+

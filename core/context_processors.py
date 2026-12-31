@@ -5,8 +5,8 @@ from jobs.models import Category, Job
 def categories(request):
     return {
         'nav_categories': Category.objects.filter(is_active=True).annotate(
-            # how many visible services are in each category
-            job_count=Count('jobs', filter=Q(jobs__in=Job.objects.visible()))
+            # how many public services are in each category
+            job_count=Count('jobs', filter=Q(jobs__in=Job.objects.public()))
         )
     }
 
