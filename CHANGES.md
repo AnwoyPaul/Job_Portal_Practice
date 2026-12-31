@@ -1,5 +1,26 @@
 # Change log
 
+## Chat (31 December 2026)
+
+Run on every database (already done on the local one): `python manage.py migrate`, then
+`python manage.py setup_roles` (lets the Staff group read and answer support chats).
+
+- **Booking chat**: the customer and the worker of one booking. Opens when the booking is confirmed,
+  read only after "Mark work done". Nobody else can open it, not even staff.
+- **Support chat**: every customer or worker with our staff. Always open. The user sees "Support", not the staff name.
+- No extra server or library: the page asks for new messages every 5 seconds.
+
+| File | What |
+|---|---|
+| `chat/` (new app) | `ChatMessage` model, both chats in `views.py`, page, tests |
+| `static/js/chat.js`, `static/css/chat.css` | send without reload, look of the chat |
+| `panel/views.py` | `SupportListView` (inbox, waiting chats first), `SupportChatView`, dashboard card |
+| `panel` templates | `support_list.html`, `support_chat.html`, sidebar link, Chat button on a user's page |
+| `core/models.py` | notification type `chat` (migration `0003`) |
+| `setup_roles.py` | chat permissions for Staff |
+| `jobs/views/bookings.py` | only the message after confirming changed |
+| `booking_detail.html`, `_worker_booking.html`, `templates/base.html` | chat buttons and links |
+
 ## Views split and reviewer checklist (31 December 2026)
 
 Run `python manage.py migrate` on every database (already done on the local one): migration `0023`.

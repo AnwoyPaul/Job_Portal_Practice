@@ -309,7 +309,10 @@ def booking_action(request, pk, action):
             tell(app.applicant, app, words[action], 'booking-detail', (app.pk,))
         else:
             tell(app.applicant, app, words[action], 'my-applications')
-    messages.success(request, 'Saved.')
+    if after == 'booked':
+        messages.success(request, 'Confirmed. The chat for this booking is open now.')
+    else:
+        messages.success(request, 'Saved.')
     return redirect(back)
 
 

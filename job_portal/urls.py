@@ -28,6 +28,8 @@ urlpatterns = [
     
     
     path('panel/', include('panel.urls')),
+
+    path('chat/', include('chat.urls')),
     
     path('', include('core.urls')),
 

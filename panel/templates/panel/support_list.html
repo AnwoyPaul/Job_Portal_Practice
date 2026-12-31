@@ -1,0 +1,50 @@
+{% extends "panel/base.html" %}
+{% block title %}Support chats{% endblock %}
+{% block page_title %}Support chats{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active" aria-current="page">Support chats</li>{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search username or name" aria-label="Search">
+                </div>
+            </div>
+            <div class="col-6 col-md-2 d-grid"><button type="submit" class="btn btn-sm btn-primary">Filter</button></div>
+        </form>
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>User</th><th>Role</th><th>Last message</th><th>Time</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            {% for person in people %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <span class="me-3">{% include "panel/partials/_avatar.html" with u=person size=40 %}</span>
+                            <div class="fw-semibold">@{{ person.username }}</div>
+                        </div>
+                    </td>
+                    <td>{{ person.get_role_display }}</td>
+                    <td>{{ person.last_text|truncatechars:60 }}</td>
+                    <td>{{ person.last_time|date:"d M, g:i A" }}</td>
+                    <td>{% if person.waiting %}<span class="badge text-bg-warning">Waiting for an answer</span>{% else %}<span class="badge text-bg-success">Answered</span>{% endif %}</td>
+                    <td class="text-end"><a href="{% url 'panel:support_chat' person.pk %}" class="btn btn-sm btn-outline-primary">Open chat</a></td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6" class="text-center text-secondary py-4">No support chats.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer clearfix">
+        <span class="float-start pt-1 fs-7 text-body-secondary">
+            {% if page_obj.paginator.count %}Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }}{% else %}Nothing found{% endif %}
+        </span>
+        {% include "panel/partials/_pagination.html" %}
+    </div>
+</div>
+{% endblock %}

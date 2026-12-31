@@ -138,7 +138,15 @@
                 </li>
                 {% endif %}
 
-                {% if request.user.is_superuser or perms.core.view_notification %}<li class="nav-header">COMMUNICATION</li>{% endif %}
+                {% if request.user.is_superuser or perms.core.view_notification or perms.chat.view_chatmessage %}<li class="nav-header">COMMUNICATION</li>{% endif %}
+
+                {% if perms.chat.view_chatmessage %}
+                <li class="nav-item">
+                    <a href="{% url 'panel:support_list' %}" class="nav-link {% if url_name == 'support_list' or url_name == 'support_chat' %}active{% endif %}">
+                      <i class="nav-icon bi bi-chat-dots"></i><p>Support chats</p>
+                    </a>
+                </li>
+                {% endif %}
 
                 {% if request.user.is_superuser %}
                 <li class="nav-item">

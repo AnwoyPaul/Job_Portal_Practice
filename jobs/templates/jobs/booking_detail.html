@@ -61,8 +61,10 @@
                     <h2>Work</h2>
                     {% if app.status == 'completed' %}
                         <p><span class="badge badge-success">Work done</span> The worker finished the work.</p>
+                        <p class="mb-0"><a class="link-action" href="{% url 'booking-chat' app.pk %}">Read the old chat</a> &middot; <a class="link-action" href="{% url 'support-chat' %}">Chat with our staff</a></p>
                     {% elif app.status == 'booked' %}
                         <p><span class="badge badge-warning">Not done yet</span> The worker will mark it as done when the work is finished.</p>
+                        <a class="btn" href="{% url 'booking-chat' app.pk %}"><svg class="icon"><use href="#i-chat"></use></svg>Chat with {{ job.posted_by.username }}</a>
                     {% elif app.status == 'pending' %}
                         <p><span class="badge badge-warning">Waiting</span> The worker has not answered yet.</p>
                         <form method="post" action="{% url 'booking-action' app.pk 'cancel' %}">{% csrf_token %}<button class="btn btn-sm btn-outline">Cancel request</button></form>

@@ -91,6 +91,7 @@
                                                         {% if user.role == 'customer' or user.role == 'worker' %}
                             <a href="{% url 'cart' %}"><svg class="icon"><use href="#i-cart"></use></svg>My Cart</a>
                             <a href="{% url 'my-applications' %}"><svg class="icon"><use href="#i-check"></use></svg>View Taken Services</a>
+                            <a href="{% url 'support-chat' %}"><svg class="icon"><use href="#i-chat"></use></svg>Chat with our staff</a>
                             {% endif %}
 
                             {% if user.role == 'worker' %}
@@ -163,6 +164,7 @@
                     {% if user.role == 'customer' or user.role == 'worker' %}
                     <a href="{% url 'cart' %}">My cart</a>
                     <a href="{% url 'my-applications' %}">Taken services</a>
+                    <a href="{% url 'support-chat' %}">Chat with our staff</a>
                     {% endif %}
                 {% else %}
                     <a href="{% url 'signup' %}">Create account</a>

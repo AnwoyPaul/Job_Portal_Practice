@@ -1,0 +1,11 @@
+{% comment %} The messages of one chat. chat.js loads this part again every 5 seconds. {% endcomment %}
+<div data-messages data-open="{{ is_open|yesno:'yes,no' }}" data-problem="{{ problem }}">
+    {% for m in rows %}
+    <div class="chat-msg{% if m.mine %} is-mine{% endif %}" data-id="{{ m.pk }}">
+        <p>{{ m.text }}</p>
+        <small>{{ m.name }} &middot; {{ m.created_at|date:"d M, g:i A" }}</small>
+    </div>
+    {% empty %}
+    <p class="chat-empty">No messages yet.</p>
+    {% endfor %}
+</div>

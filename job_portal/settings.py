@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'marketplace',
     'workers',
     'panel',
+    'chat',
 ]
 
 MIDDLEWARE = [

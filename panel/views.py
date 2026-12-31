@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db import transaction
-from django.db.models import Case, Count, F, IntegerField, Q, Sum, When
+from django.db.models import BooleanField, Case, Count, F, IntegerField, OuterRef, Q, Subquery, Sum, When
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -14,6 +14,8 @@ from django.views.generic import (
 )
 
 from accounts.models import Profile
+from chat.models import ChatMessage
+from chat.views import run_chat
 from core.models import AuditLog, Notification
 from jobs.models import Application, Category, DeliveryAddress, Job, Payment, SkillDocument, SkillReview, Userinfo
 
@@ -103,6 +105,9 @@ class DashboardView(PanelMixin, TemplateView):
         if user.has_perm('jobs.view_application'):
             cards.append({'label': 'Bookings', 'value': Application.objects.filter(status='booked').count(),
                           'url': reverse('panel:booking_list') + '?status=booked', 'color': 'danger', 'icon': 'calendar-check-fill'})
+        if user.has_perm('chat.view_chatmessage'):
+            cards.append({'label': 'Support chats waiting', 'value': support_people().filter(waiting=True).count(),
+                          'url': reverse('panel:support_list'), 'color': 'primary', 'icon': 'chat-dots'})
         context['recent_payments'] = []
         if user.has_perm('jobs.view_payment'):
             money = payment_totals()
@@ -859,5 +864,38 @@ class ActivityLogView(PanelListView):
         return context
 
 
+# ---------------------------------------------------- support chats (chat app)
+def support_people():
+    """Users who have a support chat, each with its last message.
+    waiting = the user wrote last, so nobody has answered yet."""
+    last = ChatMessage.objects.filter(member=OuterRef('pk')).order_by('-id')
+    return User.objects.filter(support_messages__isnull=False).distinct().annotate(
+        last_id=Subquery(last.values('id')[:1]),
+        last_text=Subquery(last.values('text')[:1]),
+        last_time=Subquery(last.values('created_at')[:1]),
+        last_sender=Subquery(last.values('sender')[:1]),
+        waiting=Case(When(last_sender=F('pk'), then=True), default=False, output_field=BooleanField()),
+    )
 
-    
+
+class SupportListView(PanelListView):
+    """The inbox: chats that wait for an answer come first."""
+    permission_required = 'chat.view_chatmessage'
+    template_name = 'panel/support_list.html'
+    context_object_name = 'people'
+
+    def get_queryset(self):
+        people = support_people().select_related('profile').order_by('-waiting', '-last_id')
+        return search(people, self.request.GET.get('q', '').strip(), 'username', 'first_name', 'last_name')
+
+
+class SupportChatView(PanelMixin, View):
+    """The staff side of one support chat. The work is done by run_chat() in chat/views.py."""
+    permission_required = ('chat.view_chatmessage', 'chat.add_chatmessage')
+
+    def get(self, request, pk):
+        person = get_object_or_404(User, pk=pk, is_staff=False, is_superuser=False)
+        tell = [(person, 'Our staff answered you in the support chat.', reverse('support-chat'))]
+        return run_chat(request, {'member': person}, True, tell, 'panel/support_chat.html', {'person': person})
+
+    post = get          # run_chat() looks at request.method itself

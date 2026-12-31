@@ -19,6 +19,7 @@ class Notification(TimeStampedModel):# it inherit property from "TimeStampedMode
       ('review', 'Review'),
       ('payment', 'Payment'),
       ('verification', 'Verification'),
+      ('chat', 'Message'),
   ]
   
   

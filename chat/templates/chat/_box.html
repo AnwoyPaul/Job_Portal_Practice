@@ -1,0 +1,15 @@
+{% comment %} The chat box, used on the website and in the admin panel. {% endcomment %}
+<div class="chat" data-chat>
+    <div class="chat-log" role="log" aria-label="Messages" tabindex="0">{% include "chat/_messages.html" %}</div>
+
+    <form method="post" class="chat-form"{% if not is_open %} hidden{% endif %}>
+        {% csrf_token %}
+        <label class="chat-label" for="chat-text">Your message</label>
+        <textarea id="chat-text" name="text" rows="2" maxlength="{{ max_length }}" required placeholder="Write a message"></textarea>
+        <button type="submit" class="btn btn-primary">Send</button>
+    </form>
+    <p class="chat-problem" role="alert" hidden></p>
+
+    <p class="chat-closed"{% if is_open %} hidden{% endif %}>The work is done, so this chat is closed. You can still read it.
+        <a href="{% url 'support-chat' %}">Chat with our staff</a> if you need help.</p>
+</div>

@@ -47,5 +47,8 @@ urlpatterns = [
     path('notifications/', views.NotificationListView.as_view(), name='notification_list'),
     path('notifications/<int:pk>/delete/', views.NotificationDeleteView.as_view(), name='notification_delete'),
 
+    path('support/', views.SupportListView.as_view(), name='support_list'),
+    path('support/<int:pk>/', views.SupportChatView.as_view(), name='support_chat'),
+
     path('activity/', views.ActivityLogView.as_view(), name='activity_list'),
 ]

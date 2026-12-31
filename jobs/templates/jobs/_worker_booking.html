@@ -72,6 +72,8 @@
             <strong class="wd-price">&#2547;{{ a.amount|floatformat:"-2" }}</strong>
             <form method="post" action="{% url 'booking-action' a.pk 'done' %}">{% csrf_token %}<button class="btn btn-sm">Mark work done</button></form>
             {% else %}<strong class="wd-price">&#2547;{{ a.amount|floatformat:"-2" }}</strong>{% endif %}
+            {% if a.status == 'booked' %}<a class="btn btn-sm btn-outline" href="{% url 'booking-chat' a.pk %}"><svg class="icon"><use href="#i-chat"></use></svg>Chat</a>
+            {% else %}<a class="link-action" href="{% url 'booking-chat' a.pk %}">Read the old chat</a>{% endif %}
             <a class="link-action" href="{% url 'invoice' a.pk %}">Invoice &rarr;</a>
         {% endif %}
     </div>

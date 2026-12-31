@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | ODDjobBD{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/chat.css' %}">{% endblock %}
+
+{% block content %}
+{% include "partials/page_header.html" with title=title subtitle=subtitle %}
+
+<section class="section-tight">
+    <div class="container container-narrow">
+        <div class="card">{% include "chat/_box.html" %}</div>
+        {% if back %}<p class="mt-4"><a class="link-action" href="{{ back }}">&larr; Back to the booking</a></p>{% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/chat.js' %}"></script>{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block title %}Chat with {{ person.username }}{% endblock %}
+{% block page_title %}Chat with {{ person.username }}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/chat.css' %}">{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'panel:support_list' %}">Support chats</a></li>
+<li class="breadcrumb-item active" aria-current="page">{{ person.username }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header d-flex align-items-center gap-2">
+        {% include "panel/partials/_avatar.html" with u=person size=40 %}
+        <span class="fw-semibold">@{{ person.username }}</span> <span class="badge text-bg-secondary">{{ person.get_role_display }}</span>
+        {% if perms.accounts.view_customuser %}<a href="{% url 'panel:user_detail' person.pk %}" class="btn btn-sm btn-outline-secondary ms-auto">Open user</a>{% endif %}
+    </div>
+    <div class="card-body">{% include "chat/_box.html" %}</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/chat.js' %}"></script>{% endblock %}

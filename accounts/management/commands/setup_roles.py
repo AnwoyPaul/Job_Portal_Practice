@@ -15,6 +15,7 @@ ROLES = {
         'jobs.deliveryaddress': ['view'],
         'jobs.userinfo': ['view'],
         'jobs.skilldocument': ['view'],
+        'chat.chatmessage': ['view', 'add'],      # read and answer the support chats
     },
     'Skill Reviewer': {
         'accounts.customuser': ['view'],
