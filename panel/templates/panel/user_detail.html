@@ -83,9 +83,7 @@
                 <tr>
                     <td><a href="{% url 'panel:skill_detail' s.pk %}">{{ s.title }}</a></td>
                     <td>
-                        {% if s.status == 'approved' %}<span class="badge text-bg-success">Approved</span>
-                        {% elif s.status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>
-                        {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
+                        {% include "panel/partials/_skill_badge.html" %}
                     </td>
                 </tr>
                 {% endfor %}

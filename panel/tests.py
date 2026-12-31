@@ -9,10 +9,11 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from core.models import AuditLog, Notification
-from jobs.models import Category, SkillDocument
+from jobs.models import Category, SkillDocument, SkillReview
 from jobs.tests import PrivateFilesMixin, pdf
 
 User = get_user_model()
+TICKS = {name: 'on' for name in SkillReview.CHECKS}        # the whole checklist
 
 
 class PanelBase(TestCase):
@@ -281,7 +282,7 @@ class SkillReviewTests(PrivateFilesMixin, PanelBase):
 
     def test_reviewer_approves(self):
         self.client.force_login(self.rev)
-        response = self.client.post(self.review_url, {'action': 'approve'})
+        response = self.client.post(self.review_url, {**TICKS, 'action': 'approve'})
         self.assertRedirects(response, self.detail_url)
         self.doc.refresh_from_db()
         self.assertEqual((self.doc.status, self.doc.reviewed_by), ('approved', self.rev))
@@ -312,7 +313,7 @@ class SkillReviewTests(PrivateFilesMixin, PanelBase):
     def test_each_document_is_decided_alone(self):
         second = SkillDocument.objects.create(worker=self.worker, title='Plumber licence', document=pdf())
         self.client.force_login(self.rev)
-        self.client.post(self.review_url, {'action': 'approve'})
+        self.client.post(self.review_url, {**TICKS, 'action': 'approve'})
         self.client.post(reverse('panel:skill_review', args=[second.pk]), {'action': 'reject', 'reason': 'Expired'})
         self.doc.refresh_from_db(); second.refresh_from_db()
         self.assertEqual((self.doc.status, second.status), ('approved', 'rejected'))
@@ -321,26 +322,26 @@ class SkillReviewTests(PrivateFilesMixin, PanelBase):
     def test_approve_after_reject_clears_the_reason(self):
         self.client.force_login(self.rev)
         self.client.post(self.review_url, {'action': 'reject', 'reason': 'blurry'})
-        self.client.post(self.review_url, {'action': 'approve'})
+        self.client.post(self.review_url, {**TICKS, 'action': 'approve'})
         self.doc.refresh_from_db()
         self.assertEqual((self.doc.status, self.doc.reject_reason), ('approved', ''))
 
     def test_main_admin_can_review(self):
         self.client.force_login(self.boss)
-        self.client.post(self.review_url, {'action': 'approve'})
+        self.client.post(self.review_url, {**TICKS, 'action': 'approve'})
         self.doc.refresh_from_db()
         self.assertEqual(self.doc.status, 'approved')
 
     def test_staff_without_review_permission_cannot(self):
         self.client.force_login(self.staff)
-        self.assertEqual(self.client.post(self.review_url, {'action': 'approve'}).status_code, 302)
+        self.assertEqual(self.client.post(self.review_url, {**TICKS, 'action': 'approve'}).status_code, 302)
         self.doc.refresh_from_db()
         self.assertEqual(self.doc.status, 'pending')
 
     def test_customer_and_anonymous_cannot(self):
-        self.assertEqual(self.client.post(self.review_url, {'action': 'approve'}).status_code, 302)
+        self.assertEqual(self.client.post(self.review_url, {**TICKS, 'action': 'approve'}).status_code, 302)
         self.client.force_login(self.customer)
-        self.client.post(self.review_url, {'action': 'approve'})
+        self.client.post(self.review_url, {**TICKS, 'action': 'approve'})
         self.doc.refresh_from_db()
         self.assertEqual(self.doc.status, 'pending')
 
@@ -370,7 +371,7 @@ class SkillReviewTests(PrivateFilesMixin, PanelBase):
         mine = SkillDocument.objects.create(worker=self.boss, title='Boss paper', document=pdf())
         self.client.force_login(self.rev)
         self.assertEqual(self.client.get(reverse('panel:skill_detail', args=[mine.pk])).status_code, 404)
-        self.assertEqual(self.client.post(reverse('panel:skill_review', args=[mine.pk]), {'action': 'approve'}).status_code, 404)
+        self.assertEqual(self.client.post(reverse('panel:skill_review', args=[mine.pk]), {**TICKS, 'action': 'approve'}).status_code, 404)
 
     def test_list_filter_and_search(self):
         other = User.objects.create_user('sumon_w', password='pw12345!', role='worker')

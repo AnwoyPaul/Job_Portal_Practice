@@ -15,10 +15,11 @@ from django.urls import reverse
 
 from core.models import Notification
 
-from .models import Application, Category, Job, SkillDocument, Userinfo
+from .models import Application, Category, Job, SkillDocument, SkillReview, Userinfo
 from .tests import PW, PrivateFilesMixin, pdf, skill_data, verify
 
 User = get_user_model()
+TICKS = {name: 'on' for name in SkillReview.CHECKS}        # the reviewer's whole checklist
 
 
 class Base(PrivateFilesMixin, TestCase):
@@ -147,10 +148,10 @@ class NotifyAndProfileTests(Base):
         doc = SkillDocument.objects.create(worker=self.worker, title='Old', document=pdf())
         self.client.force_login(self.rev)
         url = reverse('panel:skill_review', args=[doc.pk])
-        self.client.post(url, {'action': 'approve'})
+        self.client.post(url, {**TICKS, 'action': 'approve'})
         doc.refresh_from_db()
         self.assertEqual(doc.status, 'pending')
-        self.client.post(url, {'action': 'approve', 'category': self.plumbing.pk})
+        self.client.post(url, {**TICKS, 'action': 'approve', 'category': self.plumbing.pk})
         doc.refresh_from_db()
         self.assertEqual((doc.status, doc.category), ('approved', self.plumbing))
 

@@ -36,15 +36,18 @@
                 {% if skill.details %}<p class="text-muted text-small">{{ skill.details }}</p>{% endif %}
                 {% if skill.status == 'rejected' and skill.reject_reason %}
                 <p class="skill-reason"><strong>Why it was rejected:</strong> {{ skill.reject_reason }}</p>
+                {% elif skill.status == 'more_info' %}
+                <p class="skill-reason"><strong>The reviewer asks:</strong> {{ skill.reject_reason }}</p>
                 {% endif %}
             </div>
             <div class="skill-side">
                 {% if skill.status == 'approved' %}<span class="badge badge-success">Approved</span>
                 {% elif skill.status == 'rejected' %}<span class="badge badge-danger">Rejected</span>
+                {% elif skill.status == 'more_info' %}<span class="badge badge-warning">More information needed</span>
                 {% else %}<span class="badge badge-warning">Pending review</span>{% endif %}
                 <div class="row">
                     <a class="btn btn-sm btn-ghost" href="{% url 'skill-file' skill.pk %}" target="_blank" rel="noopener">Open file</a>
-                    {% if skill.status != 'approved' %}<a class="btn btn-sm btn-ghost" href="{% url 'skill-edit' skill.pk %}">{% if skill.status == 'rejected' %}Fix and resend{% else %}Edit{% endif %}</a>{% endif %}
+                    {% if skill.status != 'approved' %}<a class="btn btn-sm btn-ghost" href="{% url 'skill-edit' skill.pk %}">{% if skill.status == 'rejected' or skill.status == 'more_info' %}Fix and resend{% else %}Edit{% endif %}</a>{% endif %}
                     <a class="btn btn-sm btn-ghost" style="color:var(--color-danger)" href="{% url 'skill-delete' skill.pk %}">Delete</a>
                 </div>
             </div>

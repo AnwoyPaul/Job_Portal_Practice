@@ -2,7 +2,7 @@ from django.urls import reverse
 
 from jobs.models import Application, Category, Job, SkillDocument
 
-from .tests import PanelBase, User
+from .tests import TICKS, PanelBase, User
 
 
 class RoleTests(PanelBase):
@@ -79,7 +79,7 @@ class RoleTests(PanelBase):
                                              document='skill_documents/x.pdf')
         for user, result in ((self.staff, 'pending'), (self.rev, 'approved')):
             self.client.force_login(user)
-            self.client.post(reverse('panel:skill_review', args=[skill.pk]), {'action': 'approve'})
+            self.client.post(reverse('panel:skill_review', args=[skill.pk]), {**TICKS, 'action': 'approve'})
             self.client.post(reverse('panel:service_review', args=[job.pk]), {'action': 'approve'})
             skill.refresh_from_db(); job.refresh_from_db()
             self.assertEqual((skill.status, job.review_status), (result, result))

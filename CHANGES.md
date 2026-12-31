@@ -1,5 +1,31 @@
 # Change log
 
+## Views split and reviewer checklist (31 December 2026)
+
+Run `python manage.py migrate` on every database (already done on the local one): migration `0023`.
+
+### `jobs/views.py` is now a folder
+The code was moved, not rewritten. `from jobs.views import ...` works as before.
+
+| File in `jobs/views/` | Topic |
+|---|---|
+| `common.py` | helpers used by more than one file |
+| `services.py` | browse, details, post, edit, delete, repost |
+| `skills.py` | skill documents and private files |
+| `bookings.py` | cart, booking page, address, offers, confirm |
+| `payments.py` | SSLCommerz, cash, invoice |
+| `workers.py` | worker details, profile, dashboard |
+| `__init__.py` | the list of all views |
+
+Older entries below that say `jobs/views.py` now mean one of these files.
+
+### Reviewer
+- `jobs/models.py`: status `more_info`, new model `SkillReview` (checklist and note, one row for each decision).
+- `panel/views.py` `SkillDocumentReviewView`: approving needs all three ticks; "Ask for more" needs a message.
+- `skill_detail.html` (panel): checklist, three buttons, history. `partials/_skill_badge.html`: new.
+- `jobs/views/skills.py`, `skill_list.html`: the worker reads the message, fixes the document and sends it again.
+- `panel/test_checklist.py`: new. Older tests that approve a document now send the ticks.
+
 ## Staff and Skill Reviewer, steps 1-4 (31 December 2026)
 
 No migration. Run `python manage.py setup_roles` once on every database (already done on the local one).

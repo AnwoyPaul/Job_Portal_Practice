@@ -1,0 +1,4 @@
+{% if s.status == 'approved' %}<span class="badge text-bg-success">Approved</span>
+{% elif s.status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>
+{% elif s.status == 'more_info' %}<span class="badge text-bg-info">More info needed</span>
+{% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}

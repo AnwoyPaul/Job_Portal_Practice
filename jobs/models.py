@@ -376,6 +376,7 @@ class SkillDocument(models.Model):
 
     STATUS_CHOICES = [
         ('pending', 'Pending'),
+        ('more_info', 'More information needed'),   # the worker must add something and send it again
         ('approved', 'Approved'),
         ('rejected', 'Rejected'),
     ]
@@ -434,6 +435,39 @@ class SkillDocument(models.Model):
 
     def __str__(self):
         return f'{self.worker} - {self.title}'
+
+
+class SkillReview(models.Model):
+    """One decision of a reviewer about one skill document, with the checklist.
+    A new row is added every time, never changed, so the rows together are the history."""
+
+    # the checklist: field name -> the text on the page (also used by the review view)
+    CHECKS = {
+        'file_readable': 'The file opens and is easy to read',
+        'name_matches': "The name on the file is the worker's name",
+        'skill_matches': 'The file proves this kind of work',
+    }
+
+    document = models.ForeignKey(SkillDocument, on_delete=models.CASCADE, related_name='reviews')
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True,
+                                 related_name='skill_reviews')
+    decision = models.CharField(max_length=10, choices=SkillDocument.STATUS_CHOICES)
+    file_readable = models.BooleanField(default=False)
+    name_matches = models.BooleanField(default=False)
+    skill_matches = models.BooleanField(default=False)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-id']
+
+    @property
+    def not_ticked(self):
+        return [text for name, text in self.CHECKS.items() if not getattr(self, name)]
+
+    def __str__(self):
+        return f'{self.document} - {self.decision}'
+
 
 class DeliveryAddress(models.Model):
     """Where the service must be done. One address for each application."""

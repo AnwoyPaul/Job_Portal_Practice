@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.db import transaction
 from django.db.models import Case, Count, F, IntegerField, Q, Sum, When
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
@@ -14,7 +15,7 @@ from django.views.generic import (
 
 from accounts.models import Profile
 from core.models import AuditLog, Notification
-from jobs.models import Application, Category, DeliveryAddress, Job, Payment, SkillDocument, Userinfo
+from jobs.models import Application, Category, DeliveryAddress, Job, Payment, SkillDocument, SkillReview, Userinfo
 
 from .forms import CategoryForm, ServiceForm, UserCreateForm, UserEditForm
 
@@ -713,11 +714,15 @@ class SkillDocumentDetailView(PanelMixin, DetailView):
         context['others'] = (SkillDocument.objects.filter(worker=self.object.worker)
                              .exclude(pk=self.object.pk).select_related('category'))
         context['categories'] = Category.objects.filter(is_active=True)
+        context['checks'] = SkillReview.CHECKS.items()
+        context['history'] = self.object.reviews.select_related('reviewer')
+        # the name to compare with the name on the file
+        context['details'] = Userinfo.objects.filter(users=self.object.worker).first()
         return context
 
 
 class SkillDocumentReviewView(PanelMixin, View):
-    """Approve or reject ONE skill document. POST only.
+    """Approve, reject or ask more about ONE skill document. POST only.
     Needs the permission jobs.review_skilldocument (the Skill Reviewer group has it)."""
     permission_required = 'jobs.review_skilldocument'
 
@@ -734,7 +739,13 @@ class SkillDocumentReviewView(PanelMixin, View):
             messages.error(request, 'You cannot review your own documents.')
             return back
 
+        # the ticked boxes of the checklist, like {'file_readable': True, 'name_matches': False, ...}
+        checks = {name: name in request.POST for name in SkillReview.CHECKS}
+
         if action == 'approve':
+            if not all(checks.values()):
+                messages.error(request, 'Tick every point of the checklist before you approve.')
+                return back
             # the approval is for one kind of work: older documents may not have it yet
             if skill.category is None:
                 chosen = request.POST.get('category', '')
@@ -754,16 +765,26 @@ class SkillDocumentReviewView(PanelMixin, View):
             skill.status = 'rejected'
             skill.reject_reason = reason
             note = f'Your skill document "{skill.title}" was rejected. Reason: {reason}'
+        elif action == 'more_info':
+            if not reason:
+                messages.error(request, 'Write what is missing, so the worker knows what to add.')
+                return back
+            skill.status = 'more_info'
+            skill.reject_reason = reason          # the same box: the message for the worker
+            note = f'We need more information about "{skill.title}": {reason}'
         else:
             return back
 
         skill.reviewed_by = request.user
         skill.reviewed_at = timezone.now()
-        skill.save(update_fields=['category', 'status', 'reject_reason', 'reviewed_by', 'reviewed_at'])
+        with transaction.atomic():                # the document and its history row: both or none
+            skill.save(update_fields=['category', 'status', 'reject_reason', 'reviewed_by', 'reviewed_at'])
+            SkillReview.objects.create(document=skill, reviewer=request.user, decision=skill.status,
+                                       note=reason, **checks)
 
         Notification.send(skill.worker, 'verification', note, reverse('skill-list'))
         log(request, f'skill.{skill.status}', 'SkillDocument', skill.pk, reason)
-        messages.success(request, f'{skill.worker.username}: "{skill.title}" {skill.status}.')
+        messages.success(request, f'{skill.worker.username}: "{skill.title}" - {skill.get_status_display().lower()}.')
         return back
 
 

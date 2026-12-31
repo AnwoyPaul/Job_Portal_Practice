@@ -38,9 +38,7 @@
                     <td>{{ s.category.name|default:"-" }}</td>
                     <td>{{ s.created_at|date:"d M Y" }}</td>
                     <td>
-                        {% if s.status == 'approved' %}<span class="badge text-bg-success">Approved</span>
-                        {% elif s.status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>
-                        {% else %}<span class="badge text-bg-warning">Pending</span>{% endif %}
+                        {% include "panel/partials/_skill_badge.html" %}
                     </td>
                     <td class="text-end"><a href="{% url 'panel:skill_detail' s.pk %}" class="btn btn-sm btn-outline-secondary" title="Review"><i class="bi bi-eye"></i></a></td>
                 </tr>
