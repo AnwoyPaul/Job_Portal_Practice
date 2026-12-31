@@ -44,6 +44,18 @@
                     {% endif %}
                 </div>
 
+                {% if app.status == 'pending' and app.counter_price or app.status == 'pending' and app.worker_reply %}
+                <div class="card reply-card">
+                    <h2>Reply from {{ job.posted_by.username }}</h2>
+                    {% if app.worker_reply %}<p>{{ app.worker_reply }}</p>{% endif %}
+                    {% if app.counter_price %}
+                    <p>New price: <strong class="price">&#2547;{{ app.counter_price|floatformat:"-2" }}</strong></p>
+                    <form method="post" action="{% url 'booking-action' app.pk 'accept-counter' %}" class="d-inline">{% csrf_token %}<button class="btn">Accept &#2547;{{ app.counter_price|floatformat:"-2" }} and book</button></form>
+                    <form method="post" action="{% url 'booking-action' app.pk 'cancel' %}" class="d-inline">{% csrf_token %}<button class="btn btn-outline">Decline and cancel request</button></form>
+                    {% endif %}
+                </div>
+                {% endif %}
+
                 <!-- work -->
                 <div class="card">
                     <h2>Work</h2>
@@ -86,7 +98,7 @@
                     <div class="summary-row"><span>Your offer</span><span>&#2547;{{ app.offer_price|floatformat:"-2" }}</span></div>
                     <p class="text-muted text-small">The worker accepts your offer by confirming.</p>
                     {% else %}
-                    <div class="summary-row total"><span>{% if app.offer_price %}Agreed price (your offer){% else %}Total{% endif %}</span><span>&#2547;{{ app.amount|floatformat:"-2" }}</span></div>
+                    <div class="summary-row total"><span>{% if app.status != 'pending' and app.counter_price %}Agreed price (worker's offer){% elif app.offer_price %}Agreed price (your offer){% else %}Total{% endif %}</span><span>&#2547;{{ app.amount|floatformat:"-2" }}</span></div>
                     {% endif %}
                 </div>
 
@@ -124,6 +136,9 @@
                 </div>
                 {% endif %}
 
+                {% if app.status == 'booked' or app.status == 'completed' %}
+                <a class="btn btn-outline" href="{% url 'invoice' app.pk %}">View invoice</a>
+                {% endif %}
                 <a class="link-action text-center" href="{% url 'my-applications' %}">&larr; All my bookings</a>
             </aside>
 

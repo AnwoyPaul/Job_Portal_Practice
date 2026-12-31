@@ -9,7 +9,7 @@
         <div class="card form-container">
             <h1>Add skill documents</h1>
             <p class="form-subtitle">
-                Fill in one document. Press <strong>Add another document</strong> for each extra one
+                Choose the kind of work once, then fill in one document. Press <strong>Add another document</strong> for each extra one
                 (you can still add {{ slots }}, the limit is {{ max_docs }} documents), then send them all with one button.
             </p>
 
@@ -17,6 +17,16 @@
                 {% csrf_token %}
                 {{ formset.management_form }}
                 {% if formset.non_form_errors %}<div class="form-errors">{{ formset.non_form_errors }}</div>{% endif %}
+
+                <div class="field">
+                    <label for="skill-category">Kind of work <span class="text-muted">*</span></label>
+                    <select id="skill-category" name="category" required>
+                        <option value="">Choose the kind of work</option>
+                        {% for c in categories %}<option value="{{ c.pk }}" {% if chosen == c.pk|stringformat:"d" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+                    </select>
+                    <div class="field-help">Every document on this page proves this kind of work.</div>
+                    {% for form in formset %}{% if form.category.errors %}{{ form.category.errors }}{% endif %}{% endfor %}
+                </div>
 
                 <div id="rows" data-max="{{ slots }}">
                     {% for form in formset %}{% include "jobs/_skill_row.html" %}{% endfor %}

@@ -5,7 +5,11 @@
         <button type="button" class="btn btn-sm btn-ghost" data-remove>Remove</button>
     </div>
     <div class="mt-4">
-        {% include "partials/form_body.html" %}
+        {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+        {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+        {% for field in form.visible_fields %}{% if field.name != 'category' %}
+            {% include "partials/form_field.html" with field=field %}
+        {% endif %}{% endfor %}
     </div>
 </div>
 

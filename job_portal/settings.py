@@ -166,3 +166,7 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 # Lets the browser tell OpenStreetMap which site is asking for map tiles
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
+# Online payment (SSLCommerz). The keys live in .env, never in the code.
+SSLCOMMERZ_STORE_ID = os.getenv('SSLCOMMERZ_STORE_ID', '')
+SSLCOMMERZ_STORE_PASSWORD = os.getenv('SSLCOMMERZ_STORE_PASSWORD', '')
+SSLCOMMERZ_SANDBOX = os.getenv('SSLCOMMERZ_SANDBOX', 'True').lower() == 'true'

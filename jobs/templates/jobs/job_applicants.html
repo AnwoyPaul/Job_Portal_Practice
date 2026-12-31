@@ -25,6 +25,7 @@
                 <tbody>
                 {% for application in applications %}
                 <tr>
+                    {% if application.status == 'booked' or application.status == 'completed' %}
                     <td><strong>{{ application.applicant.address.full_name|default:application.applicant.username }}</strong></td>
                     <td>{% if application.option_label %}{{ application.option_label }}<br>{% endif %}&#2547;{{ application.amount|floatformat:"-2" }}</td>
                     <td>{{ application.applicant.address.phone }}</td>
@@ -42,6 +43,13 @@
                         </a>
                         {% endif %}
                     </td>
+                    {% else %}
+                    <td><strong>{{ application.applicant.username }}</strong></td>
+                    <td>{% if application.option_label %}{{ application.option_label }}<br>{% endif %}&#2547;{{ application.amount|floatformat:"-2" }}</td>
+                    <td>-</td>
+                    <td>{{ application.applicant.address.area }}, {{ application.applicant.address.city }}</td>
+                    <td>-</td>
+                    {% endif %}
                     <td>{{ application.date_applied }}</td>
                 </tr>
                 {% empty %}

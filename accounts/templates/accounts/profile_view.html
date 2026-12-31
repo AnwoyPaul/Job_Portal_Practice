@@ -6,7 +6,7 @@
 <section class="section-tight">
     <div class="container">
 
-        <div class="card pro-head">
+        <div class="card pro-head pro-me">
             <div class="pro-banner"></div>
             <div class="pro-id">
                 <img src="{{ user.avatar_url }}" alt="">
@@ -24,7 +24,7 @@
             </div>
         </div>
 
-        <div class="pro-grid">
+        <div class="pro-grid pro-info">
             <div class="card">
                 <h3>About me</h3>
                 <p>{{ profileview.bio|default:"Tell people about yourself with Edit profile."|linebreaksbr }}</p>

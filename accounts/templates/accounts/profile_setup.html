@@ -70,9 +70,27 @@
                 <div class="form-group">{{ form.languages.label_tag }}{{ form.languages }}{{ form.languages.errors }}</div>
                 {% if user.role == 'worker' %}
                 <div class="form-group">{{ form.experience_years.label_tag }}{{ form.experience_years }}{{ form.experience_years.errors }}</div>
-                <fieldset class="form-group"><legend>Working days</legend><div class="day-picks">{% for day in form.work_days %}{{ day }}{% endfor %}</div></fieldset>
-                <div class="form-group">{{ form.work_from.label_tag }}{{ form.work_from }}</div>
-                <div class="form-group">{{ form.work_to.label_tag }}{{ form.work_to }}</div>
+                <fieldset class="form-group avail">
+                    <legend>Working days</legend>
+                    <div class="day-picks">{% for day in form.work_days %}{{ day }}{% endfor %}</div>
+                    <div class="quick-row">
+                        <button type="button" class="link-action" data-days="sat,sun,mon,tue,wed,thu">Saturday to Thursday</button>
+                        <button type="button" class="link-action" data-days="sat,sun,mon,tue,wed,thu,fri">Every day</button>
+                        <button type="button" class="link-action" data-days="">Clear</button>
+                    </div>
+                </fieldset>
+                <fieldset class="form-group avail">
+                    <legend>Working hours</legend>
+                    <div class="pick-grid" id="hour-presets">
+                        <button type="button" class="pick" data-from="09:00" data-to="13:00">Morning<small>9 AM - 1 PM</small></button>
+                        <button type="button" class="pick" data-from="09:00" data-to="18:00">Full day<small>9 AM - 6 PM</small></button>
+                        <button type="button" class="pick" data-from="16:00" data-to="21:00">Evening<small>4 PM - 9 PM</small></button>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">{{ form.work_from.label_tag }}{{ form.work_from }}</div>
+                        <div class="form-group">{{ form.work_to.label_tag }}{{ form.work_to }}</div>
+                    </div>
+                </fieldset>
                 {% endif %}
  
                 <div class="form-actions">
@@ -95,6 +113,42 @@
 
 
 {% block extra_js %}
+{% if user.role == 'worker' %}
+<script>
+(function () {
+    var from = document.getElementById('id_work_from'), to = document.getElementById('id_work_to');
+    // turn the two time boxes into lists with 30-minute steps ("9:00 AM")
+    function toSelect(input, empty) {
+        var list = document.createElement('select');
+        list.name = input.name; list.id = input.id;
+        list.add(new Option(empty, ''));
+        var times = [];
+        for (var m = 0; m < 24 * 60; m += 30) { times.push(('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2)); }
+        if (input.value && times.indexOf(input.value) < 0) { times.push(input.value); times.sort(); }
+        times.forEach(function (t) {
+            var h = +t.slice(0, 2);
+            list.add(new Option(((h % 12) || 12) + ':' + t.slice(3) + (h < 12 ? ' AM' : ' PM'), t));
+        });
+        list.value = input.value;
+        input.replaceWith(list);
+        return list;
+    }
+    from = toSelect(from, 'Start time');
+    to = toSelect(to, 'End time');
+    document.getElementById('hour-presets').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-from]');
+        if (b) { from.value = b.dataset.from; to.value = b.dataset.to; }
+    });
+    document.querySelector('.quick-row').addEventListener('click', function (e) {
+        var days = e.target.getAttribute('data-days');
+        if (days === null) { return; }
+        document.querySelectorAll('input[name="work_days"]').forEach(function (box) {
+            box.checked = days.split(',').indexOf(box.value) > -1;
+        });
+    });
+})();
+</script>
+{% endif %}
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
         crossorigin=""></script>

@@ -17,10 +17,13 @@
             <div class="card">
                 <h3><a href="{% url 'job-details' a.job.pk %}">{{ a.job.title }}</a></h3>
                 <p><strong>{{ a.scheduled_for|date:"D, d M Y, g:i A"|default:"No time given" }}</strong><br>
-                   {{ a.applicant.address.full_name|default:a.applicant.username }}, {{ a.applicant.address.phone }}<br>
-                   {{ a.applicant.address.building }}, {{ a.applicant.address.area }}, {{ a.applicant.address.city }}<br>
+                   {% if key == 'pending' %}{{ a.applicant.username }} &middot; {{ a.applicant.address.area }}, {{ a.applicant.address.city }}<br>
+                   <span class="text-muted text-small">Phone and full address appear after you confirm.</span><br>
+                   {% else %}{{ a.applicant.address.full_name|default:a.applicant.username }}, {{ a.applicant.address.phone }}<br>
+                   {{ a.applicant.address.building }}, {{ a.applicant.address.area }}, {{ a.applicant.address.city }}<br>{% endif %}
                    {% if a.option_label %}{{ a.option_label }} &middot; {% endif %}
                    {% if key == 'pending' and a.offer_price %}Listed &#2547;{{ a.amount|floatformat:"-2" }} &middot; <strong>Offer &#2547;{{ a.offer_price|floatformat:"-2" }}</strong>
+                   {% elif key != 'pending' and a.counter_price %}Agreed &#2547;{{ a.amount|floatformat:"-2" }} (your price accepted)
                    {% elif a.offer_price %}Agreed &#2547;{{ a.amount|floatformat:"-2" }} (offer accepted)
                    {% else %}&#2547;{{ a.amount|floatformat:"-2" }}{% endif %}</p>
                 {% if key != 'pending' %}
@@ -35,9 +38,25 @@
                 {% if key == 'pending' %}
                 <form method="post" action="{% url 'booking-action' a.pk 'confirm' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm">{% if a.offer_price %}Accept offer and confirm{% else %}Confirm{% endif %}</button></form>
                 <form method="post" action="{% url 'booking-action' a.pk 'decline' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline">Decline</button></form>
+                {% if a.counter_price or a.worker_reply %}
+                <div class="reply-box"><strong>You replied</strong>{% if a.counter_price %}: &#2547;{{ a.counter_price|floatformat:"-2" }}{% endif %}
+                    {% if a.worker_reply %}<p class="mb-0">{{ a.worker_reply }}</p>{% endif %}
+                    <span class="text-muted text-small">Waiting for the customer.</span></div>
+                {% endif %}
+                <details class="counter">
+                    <summary>Reply or send your own price</summary>
+                    <form method="post" action="{% url 'booking-counter' a.pk %}" class="data-form">{% csrf_token %}
+                        <div class="field"><label for="price-{{ a.pk }}">Your price (&#2547;, optional)</label>
+                            <input type="number" id="price-{{ a.pk }}" name="price" min="1" step="0.01" value="{{ a.counter_price|default_if_none:''|floatformat:'-2' }}"></div>
+                        <div class="field"><label for="reply-{{ a.pk }}">Message (optional)</label>
+                            <textarea id="reply-{{ a.pk }}" name="reply" rows="2" maxlength="300" placeholder="Why this price, or a question">{{ a.worker_reply }}</textarea></div>
+                        <button class="btn btn-sm">Send to customer</button>
+                    </form>
+                </details>
                 {% elif key == 'booked' %}
                 <form method="post" action="{% url 'booking-action' a.pk 'done' %}">{% csrf_token %}<button class="btn btn-sm">Mark work done</button></form>
                 {% endif %}
+                {% if key != 'pending' %}<a class="link-action" href="{% url 'invoice' a.pk %}">Invoice &rarr;</a>{% endif %}
             </div>
             {% empty %}
             <p class="text-muted">Nothing here.</p>

@@ -11,6 +11,16 @@
             <a class="link-action" href="{% url 'job-list' %}">Cancel</a>
         </div>
 
+        {% with p=user.profile %}
+        <div class="card hours-box">
+            <div>
+                <strong>Your available days and time</strong>
+                <p class="mb-0 text-muted">{% if p.work_days or p.work_from %}{{ p.work_days_text|default:"Any day" }}{% if p.work_from %} &middot; {{ p.work_from|time:"g:i A" }} to {{ p.work_to|time:"g:i A" }}{% endif %}{% else %}Not set yet. Customers can ask for any day and time.{% endif %}</p>
+            </div>
+            <a class="btn btn-sm btn-outline" href="{% url 'profileS' %}">Change</a>
+        </div>
+        {% endwith %}
+
         <!-- the step list and the bar are drawn by the script below -->
         <ol class="wiz-progress" id="wizProgress" aria-label="Steps"></ol>
         <div class="wiz-bar" aria-hidden="true"><span id="wizBar"></span></div>

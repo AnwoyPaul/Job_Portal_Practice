@@ -52,12 +52,12 @@ class JobStatusTests(Flow):
         self.assertContains(page, 'job-status assigned')
         self.step(self.worker, app, 'confirm')
         self.client.logout()
-        self.assertContains(self.client.get(reverse('job-list')), 'Assigned')
+        self.assertContains(self.client.get(reverse('job-list')), 'Closed')
         self.step(self.worker, app, 'done')
         self.client.logout()
         page = self.client.get(reverse('job-list'))
-        self.assertContains(page, 'job-status completed')
-        self.assertContains(page, 'Completed')
+        self.assertContains(page, 'job-status closed')
+        self.assertContains(page, 'Closed')
         self.client.post(reverse('job-repost', args=[self.tap.pk]))     # the worker is logged out here: nothing happens
         self.client.force_login(self.worker)
         self.client.post(reverse('job-repost', args=[self.tap.pk]))
@@ -83,7 +83,7 @@ class JobStatusTests(Flow):
         self.step(self.worker, app, 'done')
         self.client.logout()
         page = self.client.get(reverse('job-details', args=[self.tap.pk]))
-        self.assertContains(page, 'Completed')
+        self.assertContains(page, 'Closed')
         self.assertNotContains(page, 'Add to cart')
 
 

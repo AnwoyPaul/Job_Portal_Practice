@@ -110,8 +110,8 @@ class Job(models.Model):
 
     @property
     def status_key(self):
-        # what customers see: open / assigned (a request is waiting or confirmed) / completed
-        return {'open': 'open', 'pending': 'assigned', 'booked': 'assigned', 'done': 'completed'}[self.status]
+        # what customers see: open / assigned (waiting for the worker) / closed (accepted or finished)
+        return {'open': 'open', 'pending': 'assigned', 'booked': 'closed', 'done': 'closed'}[self.status]
 
     @property
     def status_label(self):
@@ -168,6 +168,9 @@ class Application(models.Model):
     scheduled_for = models.DateTimeField(null=True, blank=True)   # when the customer needs it
     # the price the customer offered instead of the listed one (the worker accepts it by confirming)
     offer_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # the worker's answer to a pending request: a message, a different price, or both
+    counter_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    worker_reply = models.CharField(max_length=300, blank=True)
     # what the customer chose, copied at the time of booking, so a later change
     # of the worker's prices never changes an old booking
     option_label = models.CharField(max_length=100, blank=True)

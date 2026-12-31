@@ -4,17 +4,53 @@
 
 {% block content %}
 
-{% include "partials/page_header.html" with title="Booking" subtitle="Check your address and the price, then confirm." %}
+{% include "partials/page_header.html" with title="Booking" subtitle="Pick a day and time, make an offer if you like, then confirm." %}
 
 <section class="section-tight">
     <div class="container">
-        <div class="checkout-layout">
+        <form method="POST" class="checkout-layout" id="book-form">
+            {% csrf_token %}
 
             <div class="stack">
 
                 <div class="card">
+                    <h2><span class="step-tag">1</span> Choose the date and time</h2>
+                    {% if worker_profile.work_days or worker_profile.work_from %}
+                    <p class="text-muted text-small">{{ job.posted_by.username }} works {{ worker_profile.work_days_text|default:"any day" }}{% if worker_profile.work_from %}, {{ worker_profile.work_from|time:"g:i A" }} to {{ worker_profile.work_to|time:"g:i A" }}{% endif %}.</p>
+                    {% endif %}
+                    <h4>Day</h4>
+                    <div class="pick-grid" id="days"></div>
+                    <label class="pick-other" for="other-day">Or another date
+                        <input type="date" id="other-day">
+                    </label>
+                    <h4>Time</h4>
+                    <div class="pick-grid times" id="times"></div>
+                    <p class="picked" id="picked" aria-live="polite">No day and time chosen yet.</p>
+                    <input type="hidden" id="when" name="scheduled_for">
+                </div>
+
+                <div class="card">
+                    <h2><span class="step-tag">2</span> Your offer <span class="text-muted text-small">(optional)</span></h2>
+                    <p class="text-muted">Want a different price? Offer at least half of the listed price. The worker can accept it, decline it, or send back another price.</p>
+                    <div class="offer-row">
+                        <div><span class="text-muted text-small">Listed price</span><strong>&#2547;{{ application.amount|floatformat:"-2" }}</strong></div>
+                        <div class="field">
+                            <label for="offer">Your offer (&#2547;)</label>
+                            <input type="number" id="offer" name="offer" step="0.01" min="0" inputmode="decimal" placeholder="Leave empty to pay the listed price">
+                        </div>
+                    </div>
+                    <div class="pick-grid" id="quick">
+                        <button type="button" class="pick" data-off="0">Listed price</button>
+                        <button type="button" class="pick" data-off="10">10% less</button>
+                        <button type="button" class="pick" data-off="20">20% less</button>
+                        <button type="button" class="pick" data-off="30">30% less</button>
+                    </div>
+                    <p class="text-small" id="offer-note" aria-live="polite"></p>
+                </div>
+
+                <div class="card">
                     <div class="flex-between">
-                        <h2 class="mb-0">Shipping &amp; Service Address</h2>
+                        <h2 class="mb-0"><span class="step-tag">3</span> Service address</h2>
                         {% if address %}
                             <a class="link-action" href="{% url 'address-edit' application.pk %}">Edit address</a>
                         {% endif %}
@@ -28,6 +64,7 @@
                                {{ address.city }}, {{ address.region }}</p>
                             <p class="mb-0">{{ address.address }}</p>
                         </div>
+                        <p class="text-muted text-small mb-0 mt-2">The worker sees your phone and full address only after confirming.</p>
                     {% else %}
                         <div class="address-box">
                             <p>You have not added an address yet.</p>
@@ -37,40 +74,24 @@
                     </div>
                 </div>
 
-                <div class="card">
-                    <h2>Service</h2>
-                    <div class="cart-item-main">
-                        {% include "partials/job_photo.html" with job=job size="thumb" %}
-                        <div>
-                            <h3 class="mb-0"><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
-                            <div class="job-meta mt-2">
-                                <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
-                                <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ application.amount }}</span>
-                                {% if application.option_label %}<span><svg class="icon"><use href="#i-list"></use></svg>{{ application.option_label }}</span>{% endif %}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
             </div>
 
             <aside class="card sticky-panel">
-                <h3>Order Summary</h3>
+                <div class="cart-item-main">
+                    {% include "partials/job_photo.html" with job=job size="thumb" %}
+                    <div>
+                        <h3 class="mb-0"><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
+                        <span class="text-muted text-small">{{ job.location }}{% if application.option_label %} &middot; {{ application.option_label }}{% endif %}</span>
+                    </div>
+                </div>
                 <div>
-                    <div class="summary-row"><span>Items total (1 item)</span><span>{{ application.amount }}</span></div>
-                    <div class="summary-row total"><span>Total</span><span>{{ application.amount }}</span></div>
+                    <div class="summary-row"><span>Listed price</span><span>&#2547;{{ application.amount|floatformat:"-2" }}</span></div>
+                    <div class="summary-row"><span>Date and time</span><span id="sum-when">Not chosen</span></div>
+                    <div class="summary-row total"><span id="sum-label">Total</span><span id="sum-total">&#2547;{{ application.amount|floatformat:"-2" }}</span></div>
+                    <div class="summary-row"><span>20% advance after confirmation</span><span id="sum-advance"></span></div>
                 </div>
 
-                <form method="POST" class="btn-stack" id="book-form">
-                    {% csrf_token %}
-                    <label for="when">When do you need it?</label>
-                    <input type="datetime-local" id="when" name="scheduled_for" min="{{ earliest }}">
-                    {% if worker_profile.work_days or worker_profile.work_from %}
-                    <p class="text-muted text-small">Works: {{ worker_profile.work_days_text }}{% if worker_profile.work_from %}, {{ worker_profile.work_from|time:"g:i A" }} to {{ worker_profile.work_to|time:"g:i A" }}{% endif %}</p>
-                    {% endif %}
-                    <label for="offer">Your offer (optional)</label>
-                    <input type="number" id="offer" name="offer" step="0.01" min="0" inputmode="decimal" placeholder="Listed price: {{ application.amount|floatformat:'-2' }}">
-                    <p class="text-muted text-small">Want a different price? Write it here (at least half of the listed price). The worker accepts it by confirming.</p>
+                <div class="btn-stack">
                     <button type="button" class="btn btn-lg" id="ask">Book now</button>
                     <dialog id="confirm-book" class="confirm-box">
                         <h3>Do you want to book now?</h3>
@@ -78,29 +99,112 @@
                         <button type="submit" name="action" value="book" class="btn">Yes, book now</button>
                         <button type="button" class="btn btn-outline" id="not-now">No</button>
                     </dialog>
-                    <button type="submit" name="action" value="pay" class="btn btn-lg btn-outline">How do I pay?</button>
-                    <p class="text-muted text-small">You pay <strong>20%</strong> as an advance after the worker confirms, and the rest after the work is done.</p>
-                </form>
+                    <button type="submit" name="action" value="pay" class="btn btn-outline">How do I pay?</button>
+                </div>
+                <p class="text-muted text-small mb-0">You pay <strong>20%</strong> as an advance after the worker confirms, and the rest after the work is done.</p>
 
                 <a class="link-action text-center" href="{% url 'cart' %}">&larr; Back to cart</a>
             </aside>
 
-        </div>
+        </form>
     </div>
 </section>
+{{ worker_profile.day_keys|default_if_none:""|json_script:"work-days" }}
 <script>
 (function () {
-    var when = document.getElementById('when'), box = document.getElementById('confirm-book');
-    document.getElementById('ask').addEventListener('click', function () {
-        when.required = true;
-        if (!when.reportValidity()) { return; }
-        document.getElementById('when-text').textContent = when.value.replace('T', ' at ');
-        var offer = document.getElementById('offer').value;
-        document.getElementById('offer-text').textContent = offer ? 'Your offer: ' + offer + ' BDT' : '';
-        box.showModal();
+    var listed = parseFloat("{{ application.amount|stringformat:'s' }}");
+    var earliest = "{{ earliest }}";                       // now, in the site's time zone
+    var workFrom = "{{ worker_profile.work_from|time:'H:i' }}" || "08:00";
+    var workTo = "{{ worker_profile.work_to|time:'H:i' }}" || "20:00";
+    var workDays = JSON.parse(document.getElementById('work-days').textContent) || [];
+    var KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    var DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function $(id) { return document.getElementById(id); }
+    var day = '', time = '';
+
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function iso(d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+    function date(text) { return new Date(text + 'T00:00:00Z'); }
+    function works(text) { return !workDays.length || workDays.indexOf(KEYS[date(text).getUTCDay()]) > -1; }
+    function nice(text) { var d = date(text); return DAY[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + MONTH[d.getUTCMonth()]; }
+    function clock(t) { var h = +t.slice(0, 2); return ((h % 12) || 12) + ':' + t.slice(3) + (h < 12 ? ' AM' : ' PM'); }
+    function chip(box, label, on, off, click) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'pick' + (on ? ' is-on' : ''); b.textContent = label;
+        b.disabled = off; b.addEventListener('click', click); box.appendChild(b);
+    }
+    function slots() {                                     // every 30 minutes inside the working hours
+        var list = [], from = +workFrom.slice(0, 2) * 60 + +workFrom.slice(3), to = +workTo.slice(0, 2) * 60 + +workTo.slice(3);
+        for (var m = from; m <= to; m += 30) { list.push(pad(Math.floor(m / 60)) + ':' + pad(m % 60)); }
+        return list;
+    }
+    function free(d, t) { return d + 'T' + t > earliest; }
+
+    function draw() {
+        var box = $('days'), d = date(earliest.slice(0, 10));
+        box.innerHTML = '';
+        for (var i = 0; i < 14; i++) {
+            (function (text) {
+                var usable = works(text) && slots().some(function (t) { return free(text, t); });
+                chip(box, nice(text), text === day, !usable, function () { day = text; $('other-day').value = ''; draw(); });
+            })(iso(d));
+            d.setUTCDate(d.getUTCDate() + 1);
+        }
+        box = $('times');
+        box.innerHTML = '';
+        slots().forEach(function (t) {
+            chip(box, clock(t), t === time, !!day && !free(day, t), function () { time = t; draw(); });
+        });
+        if (day && time && !free(day, time)) { time = ''; }
+        var chosen = day && time ? nice(day) + ' at ' + clock(time) : '';
+        $('when').value = chosen ? day + 'T' + time : '';
+        $('picked').textContent = chosen ? 'You chose ' + chosen + '.' : (day ? 'Now choose a time.' : 'Choose a day, then a time.');
+        $('sum-when').textContent = chosen || 'Not chosen';
+    }
+
+    $('other-day').min = earliest.slice(0, 10);
+    $('other-day').addEventListener('change', function () {
+        var text = this.value;
+        day = text && works(text) ? text : '';
+        draw();
+        if (text && !day) { $('picked').textContent = 'The worker does not work on that day.'; }
     });
-    document.getElementById('not-now').addEventListener('click', function () { box.close(); });
+
+    function money(n) { return '\u09F3' + (Math.round(n * 100) / 100); }
+    function price() {
+        var offer = parseFloat($('offer').value), total = offer > 0 ? offer : listed;
+        $('sum-label').textContent = offer > 0 && offer !== listed ? 'Your offer' : 'Total';
+        $('sum-total').textContent = money(total);
+        $('sum-advance').textContent = money(total * 0.2);
+        var note = '';
+        if (offer > 0 && offer < listed / 2) { note = 'The offer must be at least ' + money(listed / 2) + '.'; }
+        else if (offer > 0 && offer < listed) { note = 'You offer ' + money(listed - offer) + ' less than the listed price.'; }
+        else if (offer > listed) { note = 'You offer ' + money(offer - listed) + ' more than the listed price.'; }
+        $('offer-note').textContent = note;
+    }
+    $('offer').addEventListener('input', price);
+    $('quick').addEventListener('click', function (e) {
+        var off = e.target.getAttribute('data-off');
+        if (off === null) { return; }
+        $('offer').value = off === '0' ? '' : (Math.round(listed * (100 - off)) / 100);
+        price();
+    });
+
+    $('ask').addEventListener('click', function () {
+        if (!$('when').value) {
+            $('picked').textContent = 'Please choose a day and a time first.';
+            $('days').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+        $('when-text').textContent = $('sum-when').textContent;
+        var offer = $('offer').value;
+        $('offer-text').textContent = offer ? 'Your offer: ' + offer + ' BDT' : '';
+        $('confirm-book').showModal();
+    });
+    $('not-now').addEventListener('click', function () { $('confirm-book').close(); });
+    draw();
+    price();
 })();
 </script>
 {% endblock %}
-

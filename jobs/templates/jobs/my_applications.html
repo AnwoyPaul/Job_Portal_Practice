@@ -35,6 +35,17 @@
                         {% elif application.status == 'pending' %}
                         <a class="btn btn-sm btn-outline" href="{% url 'booking-detail' application.pk %}">Details</a>
                         {% endif %}
+                        {% if application.status == 'pending' and application.counter_price %}
+                        <a class="btn btn-sm" href="{% url 'booking-detail' application.pk %}">Worker offers &#2547;{{ application.counter_price|floatformat:"-2" }} &ndash; answer</a>
+                        {% elif application.status == 'pending' and application.worker_reply %}
+                        <a class="btn btn-sm" href="{% url 'booking-detail' application.pk %}">Read the worker's reply</a>
+                        {% endif %}
+                        {% if application.status == 'completed' and not application.review %}
+                        <a class="btn btn-sm" href="{% url 'booking-detail' application.pk %}">&#9733; Rate this service</a>
+                        {% endif %}
+                        {% if application.status == 'booked' or application.status == 'completed' %}
+                        <a class="link-action" href="{% url 'invoice' application.pk %}">Invoice</a>
+                        {% endif %}
                         {% if application.status == 'pending' %}
                         <form method="post" action="{% url 'booking-action' application.pk 'cancel' %}">{% csrf_token %}<button class="btn btn-sm btn-outline">Cancel request</button></form>
                         {% endif %}

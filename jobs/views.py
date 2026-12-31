@@ -315,6 +315,8 @@ class SkillCreateView(SkillWorkerMixin, View):
             'formset': formset,
             'slots': self.slots,
             'max_docs': MAX_SKILL_DOCS,
+            'categories': Category.objects.filter(is_active=True),
+            'chosen': request.POST.get('category') or request.GET.get('category', ''),
         })
 
     def get(self, request):
@@ -326,7 +328,14 @@ class SkillCreateView(SkillWorkerMixin, View):
 
     def post(self, request):
         FormSet = skill_formset(self.slots)
-        formset = FormSet(request.POST, request.FILES, queryset=SkillDocument.objects.none())
+        data = request.POST.copy()
+        category = data.get('category', '')
+        if category:                                  # chosen once, used by every filled row
+            for i in range(self.slots):
+                row = f'form-{i}-'
+                if data.get(row + 'title') or data.get(row + 'details') or request.FILES.get(row + 'document'):
+                    data[row + 'category'] = category
+        formset = FormSet(data, request.FILES, queryset=SkillDocument.objects.none())
 
         if not formset.is_valid():
             return self.page(request, formset)
@@ -809,6 +818,7 @@ BOOKING_STEPS = {
     'decline': ('pending', 'cancelled'),
     'done': ('booked', 'completed'),
     'cancel': ('pending', 'cancelled'),
+    'accept-counter': ('pending', 'booked'),       # the customer accepts the worker's price
 }
 
 
@@ -818,9 +828,10 @@ def booking_action(request, pk, action):
     if action not in BOOKING_STEPS:
         raise Http404
     before, after = BOOKING_STEPS[action]
-    # "cancel" belongs to the customer, the other three to the owner of the service
-    owner = {'applicant': request.user} if action == 'cancel' else {'job__posted_by': request.user}
-    back = 'my-applications' if action == 'cancel' else 'worker-dashboard'
+    # "cancel" and "accept-counter" belong to the customer, the others to the owner of the service
+    by_customer = action in ('cancel', 'accept-counter')
+    owner = {'applicant': request.user} if by_customer else {'job__posted_by': request.user}
+    back = 'my-applications' if by_customer else 'worker-dashboard'
 
     with transaction.atomic():
         app = get_object_or_404(Application.objects.select_related('job'), pk=pk, **owner)
@@ -829,10 +840,17 @@ def booking_action(request, pk, action):
         if app.status != before:
             messages.error(request, 'This booking has already changed.')
             return redirect(back)
+        if action == 'accept-counter':
+            if not app.counter_price:
+                messages.error(request, 'The worker has not sent a new price.')
+                return redirect(back)
+            app.price = app.counter_price
         app.status = after
-        if action == 'confirm' and app.offer_price:
-            app.price = app.offer_price          # confirming = accepting the offer: this is now the agreed price
-        app.save(update_fields=['status', 'price'])
+        if action == 'confirm':
+            app.counter_price = None             # the worker took the customer's side of the deal
+            if app.offer_price:
+                app.price = app.offer_price      # confirming = accepting the offer: this is now the agreed price
+        app.save(update_fields=['status', 'price', 'counter_price'])
         if action == 'done':
             job.status = 'done'
             job.save(update_fields=['status'])
@@ -840,6 +858,8 @@ def booking_action(request, pk, action):
 
     if action == 'cancel':
         tell(job.posted_by, app, f'{request.user.username} cancelled the request', 'worker-dashboard')
+    elif action == 'accept-counter':
+        tell(job.posted_by, app, f'{request.user.username} accepted your price', 'worker-dashboard')
     else:
         words = {'confirm': 'Your booking is confirmed',
                  'decline': 'The worker declined your request',
@@ -854,6 +874,60 @@ def booking_action(request, pk, action):
             tell(app.applicant, app, words[action], 'my-applications')
     messages.success(request, 'Saved.')
     return redirect(back)
+
+
+# The worker answers a pending request with a message and / or a different price.
+@login_required
+@require_POST
+def counter_offer(request, pk):
+    with transaction.atomic():
+        app = get_object_or_404(
+            Application.objects.select_for_update().select_related('job', 'applicant'),
+            pk=pk, job__posted_by=request.user,
+        )
+        if app.status != 'pending':
+            messages.error(request, 'This booking has already changed.')
+            return redirect('worker-dashboard')
+
+        reply = request.POST.get('reply', '').strip()[:300]
+        text = request.POST.get('price', '').strip()
+        price = None
+        if text:
+            try:
+                price = Decimal(text).quantize(Decimal('0.01'))
+                if not 0 < price <= Decimal('99999999'):
+                    raise InvalidOperation
+            except InvalidOperation:
+                messages.error(request, 'Write your price as a number above zero.')
+                return redirect('worker-dashboard')
+        if not reply and price is None:
+            messages.error(request, 'Write a message or a new price.')
+            return redirect('worker-dashboard')
+
+        app.worker_reply, app.counter_price = reply, price
+        app.save(update_fields=['worker_reply', 'counter_price'])
+
+    what = f'offers a new price of ৳{price.normalize():f}' if price is not None else 'replied to your request'
+    Notification.send(app.applicant, 'offer', f'{request.user.username} {what}: {app.job.title}.',
+                      reverse('booking-detail', args=[app.pk]))
+    messages.success(request, 'Your reply was sent to the customer.')
+    return redirect('worker-dashboard')
+
+
+# Printable invoice: only the customer and the worker of an accepted booking.
+@login_required
+def invoice(request, pk):
+    app = get_object_or_404(
+        Application.objects.select_related('job__posted_by', 'applicant').prefetch_related('payments'),
+        Q(applicant=request.user) | Q(job__posted_by=request.user),
+        pk=pk, status__in=('booked', 'completed'),
+    )
+    return render(request, 'jobs/invoice.html', {
+        'app': app,
+        'job': app.job,
+        'address': DeliveryAddress.objects.filter(user=app.applicant).first(),
+        'payments': [p for p in app.payments.all() if p.status == 'paid'],
+    })
 
 
 @login_required
@@ -1023,8 +1097,9 @@ def pay_booking(request, pk, kind):
         'success_url': request.build_absolute_uri(reverse('payment-success')),
         'fail_url': request.build_absolute_uri(reverse('payment-fail')),
         'cancel_url': request.build_absolute_uri(reverse('payment-cancel')),
-        'cus_name': address.full_name if address else request.user.username,
-        'cus_email': request.user.email or 'customer@example.com',
+        'cus_name': (address.full_name if address else request.user.username)[:50],
+        # SSLCommerz refuses an email longer than 50 characters
+        'cus_email': request.user.email if 0 < len(request.user.email) <= 50 else 'customer@example.com',
         'cus_add1': (address.address[:50] if address else '') or 'Dhaka',
         'cus_city': address.city if address else 'Dhaka',
         'cus_postcode': '1000',
@@ -1253,6 +1328,13 @@ class JobDeleteView(LoginRequiredMixin, DeleteView):
         if self.object.status in ('pending', 'booked'):
             messages.error(self.request, 'Answer or finish the booking before you delete this service.')
             return redirect('worker-dashboard')
+        # deleting a service deletes its bookings, payments and reviews: keep that history
+        if Application.objects.filter(
+            Q(status__in=('pending', 'booked', 'completed')) | Q(payments__isnull=False),
+            job=self.object,
+        ).exists():
+            messages.error(self.request, 'This service has booking history, so it cannot be deleted.')
+            return redirect('myjobs')
         return super().form_valid(form)
 
 

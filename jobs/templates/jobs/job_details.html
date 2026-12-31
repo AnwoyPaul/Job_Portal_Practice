@@ -150,9 +150,9 @@
                             {% if job.status == 'open' %}
                             <p class="panel-note">This service is not available right now.</p>
                             {% elif job.status == 'done' %}
-                            <p class="panel-note">This service is <strong>Completed</strong>. The worker can open it again for new customers.</p>
+                            <p class="panel-note">This service is <strong>Closed</strong>. The work is finished; the worker can open it again for new customers.</p>
                             {% else %}
-                            <p class="panel-note">This service is <strong>Assigned</strong> to a customer right now. Please check again later.</p>
+                            <p class="panel-note">{% if job.status == 'booked' %}This service is <strong>Closed</strong>. A customer's booking was accepted.{% else %}This service is <strong>Assigned</strong> to a customer right now. Please check again later.{% endif %}</p>
                             {% endif %}
                         {% elif my_application and my_application.status == 'pending' %}
                             <div class="status-box"><strong>Pending: waiting for the worker to confirm.</strong></div>

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Invoice INV-{{ app.pk }} | ODDjobBD{% endblock %}
+
+{% block content %}
+<section class="section-tight">
+    <div class="container container-narrow">
+        <div class="card invoice">
+            <div class="flex-between">
+                <div><h1 class="mb-0">Invoice</h1><span class="text-muted">INV-{{ app.pk }} &middot; {% now "d M Y" %}</span></div>
+                <span class="badge {% if app.is_paid %}badge-success{% else %}badge-warning{% endif %}">{% if app.is_paid %}Paid{% elif app.paid_total %}Partly paid{% else %}Unpaid{% endif %}</span>
+            </div>
+
+            <div class="invoice-parties">
+                <div><h4>Customer</h4>
+                    <p class="mb-0">{{ address.full_name|default:app.applicant.username }}<br>{{ address.phone }}<br>{% if address %}{{ address.building }}, {{ address.area }}, {{ address.city }}{% endif %}</p></div>
+                <div><h4>Worker</h4>
+                    <p class="mb-0">{{ job.posted_by.get_full_name|default:job.posted_by.username }}<br>{{ job.location }}</p></div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Service</th><th>Date</th><th class="text-right">Price</th></tr></thead>
+                    <tbody><tr>
+                        <td>{{ job.title }}{% if app.option_label %} ({{ app.option_label }}){% endif %}</td>
+                        <td>{{ app.scheduled_for|date:"d M Y, g:i A"|default:"-" }}</td>
+                        <td class="text-right">&#2547;{{ app.amount|floatformat:"-2" }}</td>
+                    </tr></tbody>
+                </table>
+            </div>
+
+            <h4 class="mt-4">Payments received</h4>
+            {% if payments %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Date</th><th>For</th><th>Transaction</th><th class="text-right">Amount</th></tr></thead>
+                    <tbody>
+                    {% for p in payments %}
+                    <tr><td>{{ p.paid_at|date:"d M Y" }}</td><td>{{ p.get_kind_display }}</td><td>{{ p.tran_id }}</td><td class="text-right">&#2547;{{ p.amount|floatformat:"-2" }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}<p class="text-muted">No payment yet.</p>{% endif %}
+
+            <div class="invoice-total">
+                <div class="summary-row"><span>Total</span><span>&#2547;{{ app.amount|floatformat:"-2" }}</span></div>
+                <div class="summary-row"><span>Paid</span><span>&#2547;{{ app.paid_total|floatformat:"-2" }}</span></div>
+                <div class="summary-row total"><span>Balance due</span><span>&#2547;{{ app.balance|floatformat:"-2" }}</span></div>
+            </div>
+            <p class="text-muted text-small mb-0">Demo invoice. Online payments are SSLCommerz sandbox test money.</p>
+            <div class="no-print mt-4"><button type="button" class="btn" onclick="window.print()">Print or save as PDF</button></div>
+        </div>
+    </div>
+</section>
+{% endblock %}
