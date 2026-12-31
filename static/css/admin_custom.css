@@ -5,7 +5,7 @@
 html[data-theme="light"],
 html[data-theme="dark"],
 :root {
-    --primary: #0e9f7e;            /* ODDJobBD green */
+    --primary: #1f5eff;            /* ODDJobBD green */
     --secondary: #0f2742;          /* ODDJobBD navy */
     --accent: #ffb020;
     --body-fg: #1f2d3d;
@@ -15,17 +15,17 @@ html[data-theme="dark"],
     --body-loud-color: #0f2742;
 
     --header-color: #0f2742;
-    --header-branding-color: #0e9f7e;
+    --header-branding-color: #1f5eff;
     --header-bg: #ffffff;
     --header-link-color: #0f2742;
 
     --breadcrumbs-fg: #5b6b7c;
-    --breadcrumbs-link-fg: #0b7a5f;
+    --breadcrumbs-link-fg: #1746c9;
     --breadcrumbs-bg: #f4f7fa;
 
-    --link-fg: #0b7a5f;
+    --link-fg: #1746c9;
     --link-hover-color: #0f2742;
-    --link-selected-fg: #0b7a5f;
+    --link-selected-fg: #1746c9;
 
     --hairline-color: #e3e9ef;
     --border-color: #d3dce6;
@@ -34,12 +34,12 @@ html[data-theme="dark"],
     --selected-row: #fff8e1;
 
     --button-fg: #ffffff;
-    --button-bg: #0e9f7e;
-    --button-hover-bg: #0b7a5f;
+    --button-bg: #1f5eff;
+    --button-hover-bg: #1746c9;
     --default-button-bg: #0f2742;
     --default-button-hover-bg: #1c3a5e;
     --object-tools-bg: #0f2742;
-    --object-tools-hover-bg: #0e9f7e;
+    --object-tools-hover-bg: #1f5eff;
     color-scheme: light;
 }
 
@@ -49,7 +49,7 @@ body { background: #f4f7fa; }
     box-shadow: 0 1px 3px rgba(15, 39, 66, .06);
 }
 #site-name a:link, #site-name a:visited {
-    color: #0e9f7e;
+    color: #1f5eff;
     font-weight: 700;
     letter-spacing: -.01em;
 }
@@ -118,7 +118,7 @@ body { background: #f4f7fa; }
     padding: 16px 18px;
     background: #fff;
     border: 1px solid var(--hairline-color);
-    border-left: 5px solid var(--sg-tone, #0e9f7e);
+    border-left: 5px solid var(--sg-tone, #1f5eff);
     border-radius: 10px;
     box-shadow: 0 1px 2px rgba(15, 39, 66, .04);
     text-decoration: none;
@@ -128,7 +128,7 @@ body { background: #f4f7fa; }
 .sg-card:hover { box-shadow: 0 4px 12px rgba(15, 39, 66, .10); }
 .sg-card-num { font-size: 1.9rem; font-weight: 800; line-height: 1.1; color: #0f2742; }
 .sg-card-label { font-size: .85rem; color: #5b6b7c; }
-.sg-green { --sg-tone: #0e9f7e; }
+.sg-green { --sg-tone: #1f5eff; }
 .sg-navy  { --sg-tone: #0f2742; }
 .sg-blue  { --sg-tone: #2f6fdd; }
 .sg-amber { --sg-tone: #ffb020; }

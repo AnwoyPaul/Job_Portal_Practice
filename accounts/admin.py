@@ -89,6 +89,16 @@ class CustomUserAdmin(UserAdmin):
             return qs
         return qs.filter(is_superuser=False)
 
+    # Staff may change customers and workers, but not a colleague (their own page stays open).
+    def has_change_permission(self, request, obj=None):
+        if obj is not None and not request.user.is_superuser and obj.is_staff and obj.pk != request.user.pk:
+            return False
+        return super().has_change_permission(request, obj)
+
+    def without_colleagues(self, request, queryset):
+        # the two bulk actions below follow the same rule
+        return queryset if request.user.is_superuser else queryset.filter(is_staff=False)
+
     # ---------- the role rule ----------
     # role decides is_staff / is_superuser, so you set ONE thing (role).
     def save_model(self, request, obj, form, change):
@@ -112,14 +122,14 @@ class CustomUserAdmin(UserAdmin):
     # ---------- bulk actions ----------
     @admin.action(description='Activate selected users', permissions=['change'])
     def activate_users(self, request, queryset):
-        count = queryset.update(is_active=True)
+        count = self.without_colleagues(request, queryset).update(is_active=True)
         self.message_user(request, f'{count} user(s) activated.')
 
     @admin.action(description='Suspend selected users', permissions=['change'])
     def suspend_users(self, request, queryset):
         # never suspend yourself or a superuser
         queryset = queryset.exclude(pk=request.user.pk).exclude(is_superuser=True)
-        count = queryset.update(is_active=False)
+        count = self.without_colleagues(request, queryset).update(is_active=False)
         self.message_user(request, f'{count} user(s) suspended.', messages.WARNING)
 
 

@@ -109,14 +109,17 @@
                     <div class="summary-row"><span>Paid so far</span><span>&#2547;{{ app.paid_total|floatformat:"-2" }}</span></div>
                     <div class="summary-row total"><span>Still to pay</span><span>&#2547;{{ app.balance|floatformat:"-2" }}</span></div>
 
+                    <!-- two ways to pay: the button named "method" tells the view it is cash -->
                     {% if can_pay_advance %}
                     <form method="post" action="{% url 'booking-pay' app.pk 'advance' %}" class="btn-stack mt-4">{% csrf_token %}
                         <button class="btn btn-lg">Pay {{ app.ADVANCE_PERCENT }}% advance&nbsp;&#2547;{{ advance_left|floatformat:"-2" }}</button>
+                        {% if not cash_waiting %}<button class="btn btn-outline" name="method" value="cash">I will pay the worker in cash</button>{% endif %}
                     </form>
-                    <p class="text-muted text-small">Pay the advance before the work starts. Test money only (SSLCommerz sandbox).</p>
+                    <p class="text-muted text-small">Pay the advance first, then the work can start. The online button takes cards and mobile banking (test money, SSLCommerz sandbox).</p>
                     {% elif can_pay_final %}
                     <form method="post" action="{% url 'booking-pay' app.pk 'final' %}" class="btn-stack mt-4">{% csrf_token %}
                         <button class="btn btn-lg">Pay the rest&nbsp;&#2547;{{ app.balance|floatformat:"-2" }}</button>
+                        {% if not cash_waiting %}<button class="btn btn-outline" name="method" value="cash">I will pay the worker in cash</button>{% endif %}
                     </form>
                     {% elif app.is_paid %}
                     <p><span class="badge badge-success">Fully paid</span></p>
@@ -124,11 +127,15 @@
                     <p class="text-muted text-small">Advance paid. You pay the rest after the work is done.</p>
                     {% endif %}
 
+                    {% if cash_waiting %}
+                    <p class="wd-cash">Give &#2547;{{ app.due_now|floatformat:"-2" }} to the worker. It counts as paid when the worker presses &ldquo;Cash received&rdquo;.</p>
+                    {% endif %}
+
                     {% if payments %}
                     <h4 class="mt-4">Payment history</h4>
                     <ul class="pay-list">
                         {% for p in payments %}
-                        <li><span>{{ p.get_kind_display }} &middot; &#2547;{{ p.amount|floatformat:"-2" }}</span>
+                        <li><span>{{ p.get_kind_display }} &middot; {{ p.get_method_display }} &middot; &#2547;{{ p.amount|floatformat:"-2" }}</span>
                             <span class="badge {% if p.status == 'paid' %}badge-success{% elif p.status == 'pending' %}badge-warning{% endif %}">{{ p.get_status_display }}</span></li>
                         {% endfor %}
                     </ul>

@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
@@ -129,6 +130,33 @@ class Job(models.Model):
         needed = {category.pk for category in self.categories.all()}
         return bool(needed) and needed <= self.posted_by.verified_category_ids
 
+    @property
+    def has_history(self):
+        # deleting a service also deletes its bookings, payments and reviews,
+        # so a service with a real booking or any payment must be kept
+        return Application.objects.filter(
+            models.Q(status__in=('pending', 'booked', 'completed')) | models.Q(payments__isnull=False),
+            job=self,
+        ).exists()
+
+    @property
+    def unproved_categories(self):
+        # ticked categories WITHOUT an approved document. While there is one, customers cannot see the service.
+        proved = self.posted_by.verified_category_ids
+        return [category for category in self.categories.all() if category.pk not in proved]
+
+    @property
+    def unticked_categories(self):
+        # a hint for the reviewer: "plumbing" is written in the text, but Plumbing is not ticked
+        text = f'{self.title} {self.description}'.lower()
+        ticked = {category.pk for category in self.categories.all()}
+        found = []
+        for category in Category.objects.filter(is_active=True).exclude(pk__in=ticked):
+            word = category.name.split()[0].lower()[:5]      # "Plumbing" -> "plumb", also finds "plumber"
+            if len(word) == 5 and word in text:
+                found.append(category)
+        return found
+
 
 class PriceOption(models.Model):
     """One choice of a service, e.g. "1200 sq ft" for 200 or "1500 sq ft" for 300."""
@@ -194,6 +222,20 @@ class Application(models.Model):
         # old rows have no copied price: they use the service price, as before
         return self.price if self.price is not None else self.job.salary
 
+    # ---- double booking. We do not ask how long a job takes, so every job keeps this many hours free.
+    SLOT_HOURS = 2
+
+    @classmethod
+    def clashes(cls, worker, when, skip=None):
+        """The worker's CONFIRMED bookings (any of their services) that are too close to this time."""
+        if when is None:                             # an old booking without a time cannot clash
+            return cls.objects.none()
+        slot = timedelta(hours=cls.SLOT_HOURS)
+        # 10:00 clashes with 08:01 - 11:59; exactly 08:00 or 12:00 is fine
+        found = cls.objects.filter(job__posted_by=worker, status='booked',
+                                   scheduled_for__gt=when - slot, scheduled_for__lt=when + slot)
+        return found.exclude(pk=skip) if skip else found
+
     # ---- money. The customer pays 20% (advance) after the worker confirms, the rest after the work is done.
     ADVANCE_PERCENT = 20
 
@@ -219,13 +261,37 @@ class Application(models.Model):
         # fully paid
         return self.balance == 0 and self.paid_total > 0
 
+    # ---- what must the customer pay NOW?
+    #   booked    -> the 20% advance (if it is not paid yet)
+    #   completed -> everything that is left
+    @property
+    def due_kind(self):
+        if self.status == 'booked' and not self.advance_paid:
+            return 'advance'
+        if self.status == 'completed' and self.balance > 0:
+            return 'final'
+        return ''                                    # nothing to pay at this moment
+
+    @property
+    def due_now(self):
+        if self.due_kind == 'advance':
+            return self.advance_due - self.paid_total
+        return self.balance if self.due_kind == 'final' else Decimal('0')
+
+    @property
+    def cash_waiting(self):
+        # the customer said "I pay by cash", the worker has not confirmed it yet
+        return any(p.method == 'cash' and p.status == 'pending' and p.kind == self.due_kind
+                   for p in self.payments.all())
+
 
 class Payment(models.Model):
-    """One online payment try for one booking. A booking can have several tries
-    (for example the first card failed and the second one worked)."""
+    """One payment for one booking: online (SSLCommerz) or cash.
+    A booking can have several online tries (the first card failed, the second one worked).
+    Cash stays "pending" until the worker presses "Cash received"."""
 
     STATUS_CHOICES = [
-        ('pending', 'Waiting for the bank'),
+        ('pending', 'Waiting'),
         ('paid', 'Paid'),
         ('failed', 'Failed'),
         ('cancelled', 'Cancelled'),
@@ -234,6 +300,8 @@ class Payment(models.Model):
     application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name='payments')
     KIND_CHOICES = [('advance', '20% advance'), ('final', 'Remaining amount')]
     kind = models.CharField(max_length=10, choices=KIND_CHOICES, default='advance')
+    METHOD_CHOICES = [('online', 'Online'), ('cash', 'Cash')]
+    method = models.CharField(max_length=10, choices=METHOD_CHOICES, default='online')
     tran_id = models.CharField(max_length=60, unique=True)     # OUR number for this try
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='pending')

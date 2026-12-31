@@ -30,6 +30,8 @@ urlpatterns = [
     path('bookings/<int:pk>/status/', views.BookingStatusView.as_view(), name='booking_status'),
     path('bookings/<int:pk>/delete/', views.BookingDeleteView.as_view(), name='booking_delete'),
 
+    path('payments/', views.PaymentListView.as_view(), name='payment_list'),
+
     path('addresses/', views.AddressListView.as_view(), name='address_list'),
     path('addresses/<int:pk>/', views.AddressDetailView.as_view(), name='address_detail'),
 

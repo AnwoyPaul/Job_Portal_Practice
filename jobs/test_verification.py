@@ -55,13 +55,16 @@ class PostingTests(Base):
         self.assertRedirects(self.post(self.plumbing), reverse('skill-list'))
         self.assertFalse(Job.objects.exists())
 
-    def test_only_verified_categories_can_be_posted(self):
+    def test_any_category_can_be_posted_but_unverified_ones_stay_hidden(self):
         verify(self.worker, self.plumbing)
         self.client.force_login(self.worker)
-        for chosen in ([self.electric], [self.plumbing, self.electric]):
-            self.assertEqual(self.post(*chosen).status_code, 200)
-        self.assertFalse(Job.objects.exists())
-        self.assertEqual(self.post(self.plumbing).status_code, 302)
+        for chosen in ([self.electric], [self.plumbing, self.electric], [self.plumbing]):
+            self.assertEqual(self.post(*chosen).status_code, 302)
+        Job.objects.update(review_status='approved')            # even an approved service stays hidden
+        shown = Job.objects.public()
+        self.assertEqual([list(job.categories.all()) for job in shown], [[self.plumbing]])
+        verify(self.worker, self.electric)                      # the missing document is approved
+        self.assertEqual(Job.objects.public().count(), 3)
 
     def test_badge_and_visibility_are_per_category(self):
         verify(self.worker, self.plumbing)

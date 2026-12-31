@@ -33,6 +33,7 @@ from .views import (
     repost_job,
     counter_offer,
     invoice,
+    cash_received,
 )
 
 urlpatterns = [
@@ -71,6 +72,7 @@ urlpatterns = [
     path('payment/cancel/', payment_cancel, name='payment-cancel'),
     path('bookings/<int:pk>/invoice/', invoice, name='invoice'),
     path('requests/<int:pk>/counter/', counter_offer, name='booking-counter'),
+    path('requests/<int:pk>/cash-received/', cash_received, name='cash-received'),
     path('requests/<int:pk>/<slug:action>/', booking_action, name='booking-action'),
     path('<int:pk>/repost/', repost_job, name='job-repost'),
 ]

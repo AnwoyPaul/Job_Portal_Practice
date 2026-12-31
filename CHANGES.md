@@ -1,5 +1,71 @@
 # Change log
 
+## Staff and Skill Reviewer, steps 1-4 (31 December 2026)
+
+No migration. Run `python manage.py setup_roles` once on every database (already done on the local one).
+
+- `panel/views.py` `may_manage`: staff can suspend and edit customers and workers only, not colleagues or admins.
+  `accounts/admin.py` follows the same rule in `/admin/`.
+- `jobs/models.py` `Job.has_history`: a service with bookings or payments cannot be deleted by anybody
+  (website, panel and `/admin/`).
+- `panel/views.py` `waiting_first`: skill documents and services that wait for review come first, oldest on top.
+- `user_list.html`, `user_detail.html`: buttons that would be refused are hidden.
+- `panel/test_roles.py`: new tests.
+
+## Double-booking check (31 December 2026)
+
+A worker cannot have two confirmed bookings less than 2 hours apart, across all their services.
+Change the length in one place: `SLOT_HOURS` in `jobs/models.py`. No migration is needed.
+
+- `jobs/models.py` `Application.clashes`: finds confirmed bookings too close to a time.
+- `jobs/views.py` `schedule_problem`: the customer cannot ask for a taken time.
+- `jobs/views.py` `booking_action`: checked again when the booking is confirmed, with the worker's row locked.
+- `panel/views.py` `BookingStatusView`: the admin follows the same rule.
+- `jobs/test_clash.py`: new tests.
+
+## Second round: cash, dashboard, admin payments, new look (31 December 2026)
+
+### Setup needed
+- `python manage.py migrate` (adds `method` = online / cash to payments, migration `0022`).
+- `python manage.py setup_roles` lets the Staff group open the Payments page. It resets the Staff and
+  Skill Reviewer groups to the list in `setup_roles.py`.
+
+### How paying works now
+1. The worker confirms the booking. 20% is due.
+2. Online: the customer pays and it is saved by itself.
+   Cash: the customer presses "I will pay the worker in cash", and the worker presses "Cash received".
+   The worker can also press it without waiting for the customer.
+3. Only then can the worker press "Mark work done".
+4. The rest is paid the same way, online or cash.
+
+### Backend changes
+
+| File | Change |
+|---|---|
+| `jobs/models.py` | `Payment.method`; `due_kind`, `due_now`, `cash_waiting` on a booking; `unproved_categories`, `unticked_categories` on a service |
+| `jobs/views.py` `pay_booking` | "Pay in cash" saves a waiting payment and tells the worker |
+| `jobs/views.py` `cash_received` (new) | The worker confirms the cash; the amount is worked out on the server; saved in the activity log |
+| `jobs/views.py` `booking_action` | "Mark work done" needs the 20% advance |
+| `jobs/views.py` `payment_success` | An online payment cancels a waiting cash row |
+| `jobs/views.py` `WorkerDashboardView` | Lists for the four tabs, money totals, last payments |
+| `jobs/views.py` `send_for_review` | Tells the worker when a service is hidden and why |
+| `jobs/forms.py` `JobForm` | Every category can be ticked; the label says "verified" or "needs a document" |
+| `jobs/admin.py` | Without the reviewer permission, the review status is read only in `/admin/` |
+| `panel/views.py`, `panel/urls.py` | Payments page (read only), money on the dashboard, paid and due on bookings |
+| `setup_roles.py` | Staff may view payments |
+
+### Page changes
+- `worker_dashboard.html` (rewritten) and `_worker_booking.html` (new): money tiles, tabs, dues, payment history.
+- `booking_detail.html`, `invoice.html`: cash button, payment method.
+- `job_form.html`, `my_jobs.html`: which category still needs a document.
+- `home.html`, `tokens.css`, `theme.css` (new): new colours and look.
+- Admin panel: `payment_list.html` (new), sidebar, dashboard, `panel.css` (it existed but was never loaded).
+- `service_detail.html` (panel): warns the reviewer when the text and the category do not match.
+
+### Tests
+- `jobs/test_cash.py`: new. `jobs/test_verification.py`: any category can be posted, unverified ones stay hidden.
+- Booking tests now pay the advance before "done".
+
 ## Branch `fix/demo-edits` (31 December 2026)
 
 See every changed line with `git diff main`.
@@ -47,8 +113,6 @@ See every changed line with `git diff main`.
 - **Reviews:** they do not depend on payment. The form appears after the worker presses "Mark work done".
 
 ### Not done
-- Staff and skill reviewer changes (left out on request), including: Staff can approve services in `/admin/`.
-- Confirming a booking does not check for a time clash with the worker's other services.
 - Approved skill certificates can be opened by logged-in users.
 - No payment server callback (IPN): if the browser never returns, the payment is not recorded.
 - Nearby search by distance and estimated total.

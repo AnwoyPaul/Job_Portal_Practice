@@ -49,9 +49,23 @@ class JobAdmin(admin.ModelAdmin):
     list_display_links = ['picture', 'title']          # click the picture or the title to open the job
     readonly_fields = ['picture']                      # also shown on the edit page, under the file box
 
+    def get_readonly_fields(self, request, obj=None):
+        # Staff may edit a service, but only a Skill Reviewer (or the main admin) may approve it
+        fields = list(super().get_readonly_fields(request, obj))
+        if not request.user.has_perm('jobs.review_skilldocument'):
+            fields += ['review_status', 'review_reason']
+        return fields
+
     def get_queryset(self, request):
         # load all categories in one extra query, not one query per job
         return super().get_queryset(request).prefetch_related('categories')
+
+    def get_deleted_objects(self, objs, request):
+        # Django asks this before EVERY delete (one service or many ticked ones).
+        # Anything we add to "protected" stops the delete and is shown on the page.
+        to_delete, count, perms_needed, protected = super().get_deleted_objects(objs, request)
+        protected = list(protected) + [f'{job}: it has booking history' for job in objs if job.has_history]
+        return to_delete, count, perms_needed, protected
 
     @admin.display(description='Picture')
     def picture(self, obj):
@@ -113,8 +127,8 @@ class DeliveryAddressAdmin(admin.ModelAdmin):
 
 class PaymentAdmin(admin.ModelAdmin):
     # payments are a record of money: look, do not edit
-    list_display = ['tran_id', 'application', 'kind', 'amount', 'status', 'card_type', 'created_at', 'paid_at']
-    list_filter = ['status', 'kind']
+    list_display = ['tran_id', 'application', 'kind', 'method', 'amount', 'status', 'card_type', 'created_at', 'paid_at']
+    list_filter = ['status', 'method', 'kind']
     search_fields = ['tran_id', 'bank_tran_id', 'application__applicant__username']
     readonly_fields = [f.name for f in Payment._meta.fields]
 

@@ -11,6 +11,7 @@ ROLES = {
         'jobs.category': ['view'],
         'jobs.job': ['view', 'change', 'delete'],
         'jobs.application': ['view'],
+        'jobs.payment': ['view'],                 # Staff may look at payments, nobody can edit them
         'jobs.deliveryaddress': ['view'],
         'jobs.userinfo': ['view'],
         'jobs.skilldocument': ['view'],

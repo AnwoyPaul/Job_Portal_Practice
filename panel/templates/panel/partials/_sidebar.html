@@ -2,7 +2,7 @@
 
     <div class="sidebar-brand">
         <a href="{% url 'panel:dashboard' %}" class="brand-link">
-            <span class="brand-text fw-bold">ODDJobBD <span class="fw-light">Admin</span></span>
+            <span class="brand-dot" aria-hidden="true"></span><span class="brand-text fw-bold">ODDJobBD <span class="fw-light">Admin</span></span>
         </a>
     </div>
 
@@ -129,31 +129,12 @@
                 </li>
                 {% endif %}
 
-                {% if request.user.is_superuser %}<li class="nav-header">MONEY</li>{% endif %}
-
-                {% if request.user.is_superuser %}
-                <li class="nav-item ">
-                    <a href="#" class="nav-link">
-                        <i class="nav-icon bi bi-credit-card"></i>
-                        <p>Payments <i class="nav-arrow bi bi-chevron-right"></i></p>
+                {% if perms.jobs.view_payment %}
+                <li class="nav-header">MONEY</li>
+                <li class="nav-item">
+                    <a href="{% url 'panel:payment_list' %}" class="nav-link {% if url_name == 'payment_list' %}active{% endif %}">
+                      <i class="nav-icon bi bi-credit-card"></i><p>Payments</p>
                     </a>
-                    <ul class="nav nav-treeview">
-                    <li class="nav-item">
-                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
-                          <i class="nav-icon bi bi-circle"></i><p>Payments <span class="nav-badge badge text-bg-secondary">soon</span></p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
-                          <i class="nav-icon bi bi-circle"></i><p>Refunds <span class="nav-badge badge text-bg-secondary">soon</span></p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="#" class="nav-link disabled" aria-disabled="true" tabindex="-1">
-                          <i class="nav-icon bi bi-circle"></i><p>Worker payouts <span class="nav-badge badge text-bg-secondary">soon</span></p>
-                        </a>
-                    </li>
-                    </ul>
                 </li>
                 {% endif %}
 

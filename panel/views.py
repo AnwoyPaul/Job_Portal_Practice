@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import SetPasswordForm
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.db.models import Count, Q
+from django.db.models import Case, Count, F, IntegerField, Q, Sum, When
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -14,7 +14,7 @@ from django.views.generic import (
 
 from accounts.models import Profile
 from core.models import AuditLog, Notification
-from jobs.models import Application, Category, DeliveryAddress, Job, SkillDocument, Userinfo
+from jobs.models import Application, Category, DeliveryAddress, Job, Payment, SkillDocument, Userinfo
 
 from .forms import CategoryForm, ServiceForm, UserCreateForm, UserEditForm
 
@@ -27,6 +27,19 @@ def log(request, action, entity, entity_id, details=''):
         actor=request.user, action=action, entity=entity,
         entity_id=entity_id, details=details,
     )
+
+
+def waiting_first(queryset, field):
+    """A review queue: waiting rows on top, the OLDEST first. Then the decided rows, newest first."""
+    waiting = When(**{field: 'pending'}, then=F('id'))       # decided rows get NULL
+    return queryset.annotate(queue=Case(waiting, output_field=IntegerField())).order_by(
+        F('queue').asc(nulls_last=True), '-id')
+
+
+def may_manage(actor, target):
+    """Who may suspend, edit or delete this account?
+    The main admin: everybody. Staff: only customers and workers, never a colleague or an admin."""
+    return actor.is_superuser or not (target.is_staff or target.is_superuser)
 
 
 def search(queryset, text, *fields):
@@ -89,6 +102,12 @@ class DashboardView(PanelMixin, TemplateView):
         if user.has_perm('jobs.view_application'):
             cards.append({'label': 'Bookings', 'value': Application.objects.filter(status='booked').count(),
                           'url': reverse('panel:booking_list') + '?status=booked', 'color': 'danger', 'icon': 'calendar-check-fill'})
+        context['recent_payments'] = []
+        if user.has_perm('jobs.view_payment'):
+            money = payment_totals()
+            cards.append({'label': 'Money received', 'value': f"৳{money['total']:,.0f}",
+                          'url': reverse('panel:payment_list') + '?status=paid', 'color': 'success', 'icon': 'cash-stack'})
+            context['recent_payments'] = Payment.objects.select_related('application__job', 'application__applicant')[:6]
         context['cards'] = cards
 
         context['newest_users'] = []
@@ -160,6 +179,7 @@ class UserDetailView(PanelMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         person = self.object
+        context['can_manage'] = may_manage(self.request.user, person)      # hides buttons that would be refused
         context['documents'] = Userinfo.objects.filter(users=person).first()
         context['skills'] = SkillDocument.objects.filter(worker=person).select_related('category')
         context['jobs_posted'] = Job.objects.filter(posted_by=person).count()
@@ -175,7 +195,7 @@ class UserStatusView(PanelMixin, View):
         target = get_object_or_404(User, pk=pk)
         action = request.POST.get('action')
 
-        if target.pk == request.user.pk or target.is_superuser:
+        if target.pk == request.user.pk or target.is_superuser or not may_manage(request.user, target):
             messages.error(request, 'You cannot change this account.')
         elif action == 'suspend':
             target.is_active = False
@@ -199,12 +219,13 @@ class UserStatusView(PanelMixin, View):
 
 # ------------------------------------------------- users: create / edit / password / delete
 class ManageableUsersMixin:
-    """Sub-admins never reach a superuser account, even by typing its id in the address bar."""
+    """Sub-admins reach only customers, workers and their OWN account (the rule of may_manage),
+    even when they type another id in the address bar."""
 
     def get_queryset(self):
         users = User.objects.all()
         if not self.request.user.is_superuser:
-            users = users.filter(is_superuser=False)
+            users = users.filter(is_superuser=False).filter(Q(is_staff=False) | Q(pk=self.request.user.pk))
         return users
 
 
@@ -390,7 +411,7 @@ class ServiceListView(PanelListView):
         review = self.request.GET.get('review', '')
         if review in dict(Job.REVIEW_CHOICES):
             services = services.filter(review_status=review)
-        return services
+        return waiting_first(services, 'review_status')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -458,7 +479,14 @@ class ServiceDeleteView(PanelDeleteView):
     model = Job
     list_name = 'panel:service_list'
     audit_name = 'service'
-    warning = 'The bookings made on this service are deleted too.'
+    warning = 'Only a service without booking history can be deleted.'
+
+    def form_valid(self, form):
+        if self.object.has_history:
+            messages.error(self.request, 'This service has bookings or payments, so it cannot be deleted. '
+                                         'A reviewer can reject it to hide it from customers.')
+            return redirect('panel:service_detail', pk=self.object.pk)
+        return super().form_valid(form)
 
 
 # ------------------------------------------------------------------ categories
@@ -505,7 +533,8 @@ class BookingListView(PanelListView):
     context_object_name = 'bookings'
 
     def get_queryset(self):
-        bookings = Application.objects.select_related('job', 'applicant').order_by('-id')
+        bookings = (Application.objects.select_related('job', 'applicant')
+                    .prefetch_related('payments').order_by('-id'))
         bookings = search(bookings, self.request.GET.get('q', '').strip(),
                           'job__title', 'applicant__username')
         status = self.request.GET.get('status', '')
@@ -520,6 +549,50 @@ class BookingListView(PanelListView):
         return context
 
 
+# ------------------------------------------------------------------ payments (read only)
+def payment_totals():
+    """How much was really paid, online and in cash. Used by the dashboard and the payments page."""
+    paid = Q(status='paid')
+    sums = Payment.objects.aggregate(
+        online=Sum('amount', filter=paid & Q(method='online')),
+        cash=Sum('amount', filter=paid & Q(method='cash')),
+        waiting=Sum('amount', filter=Q(status='pending', method='cash')),
+    )
+    sums = {name: value or 0 for name, value in sums.items()}      # Sum gives None when there are no rows
+    sums['total'] = sums['online'] + sums['cash']
+    return sums
+
+
+class PaymentListView(PanelListView):
+    """Every payment, online and cash. There is no edit or delete: a payment is a record of money."""
+    permission_required = 'jobs.view_payment'
+    template_name = 'panel/payment_list.html'
+    context_object_name = 'payments'
+
+    def get_queryset(self):
+        payments = Payment.objects.select_related('application__job__posted_by', 'application__applicant')
+        payments = search(payments, self.request.GET.get('q', '').strip(), 'tran_id', 'application__job__title',
+                          'application__applicant__username', 'application__job__posted_by__username')
+        status = self.request.GET.get('status', '')
+        if status in dict(Payment.STATUS_CHOICES):
+            payments = payments.filter(status=status)
+        method = self.request.GET.get('method', '')
+        if method in dict(Payment.METHOD_CHOICES):
+            payments = payments.filter(method=method)
+        return payments
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            'status': self.request.GET.get('status', ''),
+            'method': self.request.GET.get('method', ''),
+            'statuses': Payment.STATUS_CHOICES,
+            'methods': Payment.METHOD_CHOICES,
+            'totals': payment_totals(),
+        })
+        return context
+
+
 class BookingStatusView(PanelMixin, View):
     """POST only: change the status of one booking."""
     permission_required = 'jobs.change_application'
@@ -527,6 +600,11 @@ class BookingStatusView(PanelMixin, View):
     def post(self, request, pk):
         booking = get_object_or_404(Application, pk=pk)
         status = request.POST.get('status')
+        # the admin follows the same rule as the worker: no two confirmed jobs at the same time
+        if status == 'booked' and Application.clashes(
+                booking.job.posted_by, booking.scheduled_for, skip=booking.pk).exists():
+            messages.error(request, 'This worker already has a confirmed job near that time.')
+            return redirect('panel:booking_list')
         if status in dict(Application.STATUS_CHOICES):
             changed = booking.status != status          # pressing the same status again tells nobody
             booking.status = status
@@ -608,7 +686,7 @@ class SkillDocumentListView(PanelListView):
         status = self.request.GET.get('status', '')
         if status in dict(SkillDocument.STATUS_CHOICES):       # ignore a status typed by hand
             skills = skills.filter(status=status)
-        return search(skills, self.request.GET.get('q', '').strip(),
+        return search(waiting_first(skills, 'status'), self.request.GET.get('q', '').strip(),
                       'title', 'worker__username', 'category__name')
 
     def get_context_data(self, **kwargs):

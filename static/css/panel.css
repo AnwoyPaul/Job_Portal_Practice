@@ -1,25 +1,46 @@
-/* ODDJobBD colours on top of AdminLTE. Loaded after adminlte.css, so these win. */
+/* ODDJobBD colours on top of AdminLTE. Loaded after adminlte.css, so these win.
+   AdminLTE itself (adminlte.css) is never edited: change the look only in this file. */
 :root,
 [data-bs-theme="light"], [data-bs-theme="dark"] {
-    --bs-primary: #0e9f7e;
-    --bs-primary-rgb: 14, 159, 126;
-    --bs-link-color-rgb: 11, 122, 95;
-    --bs-link-hover-color-rgb: 14, 159, 126;
+    --bs-primary: #1f5eff;
+    --bs-primary-rgb: 31, 94, 255;
+}
+[data-bs-theme="light"] {
+    --bs-link-color-rgb: 23, 70, 201;
+    --bs-link-hover-color-rgb: 31, 94, 255;
+    --bs-tertiary-bg: #f3f5fc;
+    --bs-tertiary-bg-rgb: 243, 245, 252;
 }
 .btn-primary {
-    --bs-btn-bg: #0e9f7e;
-    --bs-btn-border-color: #0e9f7e;
-    --bs-btn-hover-bg: #0b7a5f;
-    --bs-btn-hover-border-color: #0b7a5f;
-    --bs-btn-active-bg: #0b7a5f;
-    --bs-btn-active-border-color: #0b7a5f;
-    --bs-btn-disabled-bg: #0e9f7e;
-    --bs-btn-disabled-border-color: #0e9f7e;
+    --bs-btn-bg: #1f5eff;                --bs-btn-border-color: #1f5eff;
+    --bs-btn-hover-bg: #1746c9;          --bs-btn-hover-border-color: #1746c9;
+    --bs-btn-active-bg: #1746c9;         --bs-btn-active-border-color: #1746c9;
+    --bs-btn-disabled-bg: #1f5eff;       --bs-btn-disabled-border-color: #1f5eff;
 }
-.text-bg-primary { background-color: #0e9f7e !important; }
-.page-item.active .page-link { background-color: #0e9f7e; border-color: #0e9f7e; }
-.sidebar-menu .nav-link.active { background-color: #0e9f7e !important; color: #fff !important; }
-.small-box .small-box-icon.bi { font-size: 70px; line-height: 1; }
+.text-bg-primary { background-color: #1f5eff !important; }
+.page-item.active .page-link { background-color: #1f5eff; border-color: #1f5eff; }
+
+/* ---------- left menu: navy like the website ---------- */
+.app-sidebar { background-color: #0b1446 !important; }
+.sidebar-brand { border-bottom-color: rgba(255, 255, 255, .12); }
+.sidebar-brand .brand-link { gap: 10px; }
 .sidebar-brand .brand-text { color: #fff; }
+.brand-dot { width: 14px; height: 14px; border-radius: 50%; background: #e8334a; flex: none; }
+.sidebar-menu .nav-link { border-radius: 10px; }
+.sidebar-menu .nav-link.active { background-color: #1f5eff !important; color: #fff !important; }
+
+/* ---------- cards, tables, numbers ---------- */
+.app-main .card, .small-box, .info-box { border: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 10px rgba(11, 20, 70, .07); }
+.app-main .card-header { padding-block: .9rem; }
+.app-main .table thead th { font-size: .82rem; color: var(--bs-secondary-color); white-space: nowrap; }
+.small-box { transition: transform .15s; }
+.small-box:hover { transform: translateY(-3px); }
+.small-box .small-box-icon.bi { font-size: 70px; line-height: 1; }
 .small-box.text-bg-primary, .small-box.text-bg-success, .small-box.text-bg-danger { color: #fff !important; }
 .small-box.text-bg-primary h3, .small-box.text-bg-success h3, .small-box.text-bg-danger h3 { color: #fff; }
+
+/* ---------- welcome band on the dashboard ---------- */
+.panel-hello { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; padding: 1.5rem 1.75rem; border-radius: 20px; background: #0b1446; color: #c5cff5; }
+.panel-hello h2 { margin: 0 0 .25rem; font-size: 1.6rem; font-weight: 700; color: #fff; }
+.panel-hello p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .small-box { transition: none; } }

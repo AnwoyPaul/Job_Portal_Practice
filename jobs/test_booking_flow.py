@@ -30,6 +30,8 @@ class BookingFlowTests(Base):
 
     def step(self, user, app, action):
         self.client.force_login(user)
+        if action == 'done':                                      # the 20% advance comes first
+            self.client.post(reverse('cash-received', args=[app.pk]))
         self.client.post(reverse('booking-action', args=[app.pk, action]))
         app.refresh_from_db()
         self.tap.refresh_from_db()

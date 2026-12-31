@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
-from core.models import Notification
+from core.models import AuditLog, Notification
 from django.contrib import messages
 from django.views.generic import DetailView, ListView, UpdateView, CreateView, DeleteView
 from .forms import BookingReviewForm, DeliveryAddressForm, JobForm, PriceOptionFormSet, SkillDocumentForm, UserInfoForm, skill_formset
@@ -73,6 +73,10 @@ def send_for_review(request, job):
             reverse('panel:service_detail', args=[job.pk]),
         )
     messages.success(request, 'Sent for review. Customers see it after a reviewer approves it.')
+    missing = ', '.join(category.name for category in job.unproved_categories)
+    if missing:
+        messages.warning(request, f'Hidden for now: add a skill document for {missing}. '
+                                  'Customers see the service after that document is approved.')
 
 
 def can_see_worker(viewer, worker):
@@ -795,6 +799,9 @@ def schedule_problem(worker, when):
     """Why this time cannot be booked, or '' when it can."""
     if when <= timezone.now():
         return 'Choose a time in the future.'
+    if Application.clashes(worker, when).exists():
+        return (f'The worker already has a job near that time. '
+                f'Choose a time at least {Application.SLOT_HOURS} hours before or after.')
     profile = getattr(worker, 'profile', None)
     if profile is None:
         return ''
@@ -840,11 +847,24 @@ def booking_action(request, pk, action):
         if app.status != before:
             messages.error(request, 'This booking has already changed.')
             return redirect(back)
+        if after == 'booked':
+            # Two customers can ask for the same time, but only one can be confirmed.
+            # Locking the worker's row makes a second confirmation wait, so it sees the first one.
+            get_user_model().objects.select_for_update(no_key=True).get(pk=job.posted_by_id)
+            if Application.clashes(job.posted_by, app.scheduled_for, skip=app.pk).exists():
+                messages.error(request, f'The worker already has a confirmed job within {Application.SLOT_HOURS} hours '
+                                        'of this time, so this request cannot be confirmed.')
+                return redirect(back)
         if action == 'accept-counter':
             if not app.counter_price:
                 messages.error(request, 'The worker has not sent a new price.')
                 return redirect(back)
             app.price = app.counter_price
+        # the 20% advance comes first (online or cash), only then can the work be finished
+        if action == 'done' and not app.advance_paid:
+            messages.error(request, 'The 20% advance is not paid yet. Take it in cash and press "Cash received", '
+                                    'or wait for the online payment.')
+            return redirect(back)
         app.status = after
         if action == 'confirm':
             app.counter_price = None             # the worker took the customer's side of the deal
@@ -951,11 +971,30 @@ class WorkerDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView)
         mine = (Application.objects.filter(job__posted_by=self.request.user)
                 .select_related('job', 'applicant__address', 'review').prefetch_related('payments')
                 .order_by('scheduled_for', 'id'))
+        # one query for all bookings, then sort them into lists with plain Python
+        rows = list(mine.filter(status__in=('pending', 'booked', 'completed')))
+        pending = [a for a in rows if a.status == 'pending']
+        booked = [a for a in rows if a.status == 'booked']
+        completed = [a for a in rows if a.status == 'completed'][::-1]      # newest first
+        dues = [a for a in rows if a.due_kind]                              # money to collect now
         context['groups'] = [
-            ('Waiting for your answer', 'pending', mine.filter(status='pending')),
-            ('Booked', 'booked', mine.filter(status='booked')),
-            ('Completed', 'completed', mine.filter(status='completed')),
+            ('New requests', 'pending', pending),
+            ('Jobs to do', 'booked', booked),
+            ('Payments due', 'due', dues),
+            ('Finished', 'completed', completed),
         ]
+        # the tab that opens first: the first list that has something in it
+        context['first_tab'] = next((key for _, key, found in context['groups'] if found), 'pending')
+        context['money'] = {
+            'received': sum(a.paid_total for a in rows),
+            'due': sum(a.due_now for a in dues),
+            # agreed money that comes later: the rest of the jobs that are not finished
+            'later': sum(a.balance - a.due_now for a in booked),
+        }
+        context['history'] = (Payment.objects
+                              .filter(application__job__posted_by=self.request.user, status='paid')
+                              .select_related('application__job', 'application__applicant')
+                              .order_by('-paid_at', '-id')[:10])
         context['reposts'] = Job.objects.filter(posted_by=self.request.user, status='done')
         reviews = BookingReview.objects.filter(application__job__posted_by=self.request.user)
         context['rating'] = reviews.aggregate(average=Avg('rating'), total=Count('id'))
@@ -1039,6 +1078,7 @@ def booking_detail(request, pk):
         'can_pay_advance': app.status == 'booked' and not app.advance_paid,
         'can_pay_final': app.status == 'completed' and app.balance > 0,
         'advance_left': max(app.advance_due - app.paid_total, Decimal('0')),
+        'cash_waiting': app.cash_waiting,
     })
 
 
@@ -1071,6 +1111,23 @@ def pay_booking(request, pk, kind):
         amount = app.balance
     else:
         raise Http404
+
+    # CASH: nothing is paid online. We save a waiting row and tell the worker.
+    # It counts as paid only when the worker presses "Cash received" (cash_received below).
+    if request.POST.get('method') == 'cash':
+        _, created = Payment.objects.get_or_create(
+            application=app, kind=kind, method='cash', status='pending',
+            defaults={'amount': amount, 'tran_id': f'CASH{app.pk}-{uuid.uuid4().hex[:12]}'},
+        )
+        if created:                                   # a second click tells nobody again
+            Notification.send(
+                app.job.posted_by, 'payment',
+                f'{request.user.username} will pay ৳{amount.normalize():f} in cash for {app.job.title}. '
+                'Press "Cash received" when you have the money.',
+                reverse('worker-dashboard'),
+            )
+        messages.success(request, f'Give ৳{amount.normalize():f} to the worker. It counts when the worker confirms it.')
+        return back
 
     if not settings.SSLCOMMERZ_STORE_ID or not settings.SSLCOMMERZ_STORE_PASSWORD:
         messages.error(request, 'Online payment is not set up yet.')
@@ -1123,6 +1180,46 @@ def pay_booking(request, pk, kind):
     payment.save(update_fields=['status'])
     messages.error(request, 'The payment page could not be opened. Please try again in a moment.')
     return back
+
+
+# The worker got the money in his hand: "Cash received".
+# Only the owner of the service can press it, and the AMOUNT is worked out here,
+# never taken from the page, so nobody can type a different number.
+@login_required
+@require_POST
+def cash_received(request, pk):
+    with transaction.atomic():
+        # the lock makes a double click safe: the second click waits, then finds nothing due
+        app = get_object_or_404(
+            Application.objects.select_for_update().select_related('job', 'applicant'),
+            pk=pk, job__posted_by=request.user,
+        )
+        kind, amount = app.due_kind, app.due_now
+        if not kind:
+            messages.info(request, 'Nothing is due for this booking right now.')
+            return redirect('worker-dashboard')
+
+        # use the row the customer started with "I pay by cash", or make a new one
+        payment = (
+            Payment.objects.filter(application=app, kind=kind, method='cash', status='pending').first()
+            or Payment(application=app, kind=kind, method='cash', tran_id=f'CASH{app.pk}-{uuid.uuid4().hex[:12]}')
+        )
+        payment.amount = amount
+        payment.status = 'paid'
+        payment.paid_at = timezone.now()
+        payment.save()
+        AuditLog.objects.create(actor=request.user, action='payment.cash_received', entity='Payment',
+                                entity_id=payment.pk, details=f'{amount} BDT, booking {app.pk}')
+
+    part = 'the 20% advance' if kind == 'advance' else 'the rest'
+    Notification.send(
+        app.applicant, 'payment',
+        f'{request.user.username} received ৳{amount.normalize():f} in cash ({part}) for {app.job.title}. '
+        'If you did not pay this, tell the worker.',
+        reverse('booking-detail', args=[app.pk]),
+    )
+    messages.success(request, f'Saved: ৳{amount.normalize():f} received in cash.')
+    return redirect('worker-dashboard')
 
 
 # csrf_exempt: the browser comes back from ANOTHER website (SSLCommerz), so it cannot
@@ -1185,6 +1282,8 @@ def payment_success(request):
     payment.bank_tran_id = result.get('bank_tran_id', '')
     payment.card_type = result.get('card_type', '')
     payment.save()
+    # the customer first said "cash" and then paid online: the waiting cash row is not needed any more
+    app.payments.filter(kind=payment.kind, method='cash', status='pending').update(status='cancelled')
 
     what = app.job.title + (f' ({app.option_label})' if app.option_label else '')
     amount = f'৳{payment.amount.normalize():f}'
@@ -1329,10 +1428,7 @@ class JobDeleteView(LoginRequiredMixin, DeleteView):
             messages.error(self.request, 'Answer or finish the booking before you delete this service.')
             return redirect('worker-dashboard')
         # deleting a service deletes its bookings, payments and reviews: keep that history
-        if Application.objects.filter(
-            Q(status__in=('pending', 'booked', 'completed')) | Q(payments__isnull=False),
-            job=self.object,
-        ).exists():
+        if self.object.has_history:
             messages.error(self.request, 'This service has booking history, so it cannot be deleted.')
             return redirect('myjobs')
         return super().form_valid(form)

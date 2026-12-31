@@ -46,11 +46,18 @@ class JobForm(forms.ModelForm):
         categories = Category.objects.filter(is_active=True)
         self.fields['categories'].help_text = 'Tick one or more categories.'
 
-        # a worker can choose only the categories a Skill Reviewer verified
+        # A worker can tick ANY category. The label says which ones are already proved.
+        # A service with an unproved category is saved, but customers cannot see it:
+        # that rule lives in ONE place, JobQuerySet.public() in models.py.
         if worker is not None:
-            categories = categories.filter(pk__in=worker.verified_category_ids)
+            proved = worker.verified_category_ids
+            self.fields['categories'].label_from_instance = lambda category: (
+                f'{category.name} (verified)' if category.pk in proved
+                else f'{category.name} (needs a document)'
+            )
             self.fields['categories'].help_text = (
-                'Only categories with an approved skill document are listed.'
+                'Tick what the work really is. A service stays hidden until you have an '
+                'approved skill document for every category you tick.'
             )
 
         self.fields['categories'].queryset = categories

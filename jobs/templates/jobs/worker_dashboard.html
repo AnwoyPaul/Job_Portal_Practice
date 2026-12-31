@@ -1,76 +1,131 @@
 {% extends "base.html" %}
 
-{% block title %}Booking requests | ODDjobBD{% endblock %}
+{% block title %}My dashboard | ODDjobBD{% endblock %}
 
+{% comment %}
+  The worker's dashboard. All the numbers and lists come from WorkerDashboardView (jobs/views.py):
+    money   = received / due / later
+    groups  = the four tabs: (title, key, bookings)
+    history = the last payments, online and cash
+{% endcomment %}
 {% block content %}
-{% include "partials/page_header.html" with title="My dashboard" subtitle="Booking requests for your services." %}
-<section class="section-tight">
+<section class="wd-top">
     <div class="container">
-        <p class="rating-line">
-            {% if rating.total %}Your rating: {% include "partials/stars.html" with rating=rating.average %} <strong>{{ rating.average|floatformat:1 }}</strong> out of 5 ({{ rating.total }} review{{ rating.total|pluralize }})
-            {% else %}No reviews yet. Customers can review you after a finished booking.{% endif %}
-        </p>
-        {% for title, key, rows in groups %}
-        <h2>{{ title }} ({{ rows|length }})</h2>
-        <div class="pro-grid">
-            {% for a in rows %}
-            <div class="card">
-                <h3><a href="{% url 'job-details' a.job.pk %}">{{ a.job.title }}</a></h3>
-                <p><strong>{{ a.scheduled_for|date:"D, d M Y, g:i A"|default:"No time given" }}</strong><br>
-                   {% if key == 'pending' %}{{ a.applicant.username }} &middot; {{ a.applicant.address.area }}, {{ a.applicant.address.city }}<br>
-                   <span class="text-muted text-small">Phone and full address appear after you confirm.</span><br>
-                   {% else %}{{ a.applicant.address.full_name|default:a.applicant.username }}, {{ a.applicant.address.phone }}<br>
-                   {{ a.applicant.address.building }}, {{ a.applicant.address.area }}, {{ a.applicant.address.city }}<br>{% endif %}
-                   {% if a.option_label %}{{ a.option_label }} &middot; {% endif %}
-                   {% if key == 'pending' and a.offer_price %}Listed &#2547;{{ a.amount|floatformat:"-2" }} &middot; <strong>Offer &#2547;{{ a.offer_price|floatformat:"-2" }}</strong>
-                   {% elif key != 'pending' and a.counter_price %}Agreed &#2547;{{ a.amount|floatformat:"-2" }} (your price accepted)
-                   {% elif a.offer_price %}Agreed &#2547;{{ a.amount|floatformat:"-2" }} (offer accepted)
-                   {% else %}&#2547;{{ a.amount|floatformat:"-2" }}{% endif %}</p>
-                {% if key != 'pending' %}
-                <p>{% if a.is_paid %}<span class="badge badge-success">Fully paid</span>
-                   {% elif a.advance_paid %}<span class="badge badge-success">Advance paid</span> <span class="badge badge-warning">Balance &#2547;{{ a.balance|floatformat:"-2" }}</span>
-                   {% else %}<span class="badge badge-warning">Advance not paid yet</span>{% endif %}</p>
-                {% endif %}
-                {% if key == 'completed' and a.review %}
-                <div class="review">{% include "partials/stars.html" with rating=a.review.rating %} <strong>{{ a.review.rating }}/5</strong>
-                    {% if a.review.comment %}<p class="mb-0">{{ a.review.comment }}</p>{% endif %}</div>
-                {% elif key == 'completed' %}<p class="text-muted text-small">No review yet.</p>{% endif %}
-                {% if key == 'pending' %}
-                <form method="post" action="{% url 'booking-action' a.pk 'confirm' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm">{% if a.offer_price %}Accept offer and confirm{% else %}Confirm{% endif %}</button></form>
-                <form method="post" action="{% url 'booking-action' a.pk 'decline' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline">Decline</button></form>
-                {% if a.counter_price or a.worker_reply %}
-                <div class="reply-box"><strong>You replied</strong>{% if a.counter_price %}: &#2547;{{ a.counter_price|floatformat:"-2" }}{% endif %}
-                    {% if a.worker_reply %}<p class="mb-0">{{ a.worker_reply }}</p>{% endif %}
-                    <span class="text-muted text-small">Waiting for the customer.</span></div>
-                {% endif %}
-                <details class="counter">
-                    <summary>Reply or send your own price</summary>
-                    <form method="post" action="{% url 'booking-counter' a.pk %}" class="data-form">{% csrf_token %}
-                        <div class="field"><label for="price-{{ a.pk }}">Your price (&#2547;, optional)</label>
-                            <input type="number" id="price-{{ a.pk }}" name="price" min="1" step="0.01" value="{{ a.counter_price|default_if_none:''|floatformat:'-2' }}"></div>
-                        <div class="field"><label for="reply-{{ a.pk }}">Message (optional)</label>
-                            <textarea id="reply-{{ a.pk }}" name="reply" rows="2" maxlength="300" placeholder="Why this price, or a question">{{ a.worker_reply }}</textarea></div>
-                        <button class="btn btn-sm">Send to customer</button>
-                    </form>
-                </details>
-                {% elif key == 'booked' %}
-                <form method="post" action="{% url 'booking-action' a.pk 'done' %}">{% csrf_token %}<button class="btn btn-sm">Mark work done</button></form>
-                {% endif %}
-                {% if key != 'pending' %}<a class="link-action" href="{% url 'invoice' a.pk %}">Invoice &rarr;</a>{% endif %}
+        <div class="wd-hello">
+            <img class="worker-photo" src="{{ user.avatar_url }}" alt="">
+            <div>
+                <h1>Hello, {{ user.username }}</h1>
+                <p class="rating-line">
+                    {% if rating.total %}{% include "partials/stars.html" with rating=rating.average %} <strong>{{ rating.average|floatformat:1 }}</strong> ({{ rating.total }} review{{ rating.total|pluralize }})
+                    {% else %}No reviews yet. Customers can review you after a finished booking.{% endif %}
+                </p>
             </div>
+            <div class="wd-actions">
+                <a class="btn btn-light" href="{% url 'job-create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Post a service</a>
+                <a class="btn btn-outline-light" href="{% url 'myjobs' %}">My posted jobs</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="wd-body">
+    <div class="container">
+
+        <!-- ===== money ===== -->
+        <div class="wd-money">
+            <div class="wd-tile is-due"><span>To collect now</span><strong>&#2547;{{ money.due|floatformat:"-2" }}</strong><small>Advances and unpaid balances</small></div>
+            <div class="wd-tile"><span>Coming later</span><strong>&#2547;{{ money.later|floatformat:"-2" }}</strong><small>After you finish the work</small></div>
+            <div class="wd-tile is-good"><span>Received</span><strong>&#2547;{{ money.received|floatformat:"-2" }}</strong><small>Online and cash together</small></div>
+        </div>
+
+        <!-- ===== tabs (the script below shows one list at a time) ===== -->
+        <div class="wd-tabs" role="tablist" aria-label="Bookings" data-first="{{ first_tab }}">
+            {% for title, key, rows in groups %}
+            <button type="button" role="tab" id="tab-{{ key }}" aria-controls="panel-{{ key }}" data-tab="{{ key }}">{{ title }} <b>{{ rows|length }}</b></button>
+            {% endfor %}
+        </div>
+
+        {% for title, key, rows in groups %}
+        <div class="wd-panel" role="tabpanel" id="panel-{{ key }}" aria-labelledby="tab-{{ key }}" data-panel="{{ key }}">
+            <h2 class="wd-panel-title">{{ title }}</h2>
+            {% for a in rows %}{% include "jobs/_worker_booking.html" with a=a key=key %}
             {% empty %}
-            <p class="text-muted">Nothing here.</p>
+            <div class="card empty-state">
+                <svg class="icon"><use href="#i-check"></use></svg>
+                {% if key == 'pending' %}<h3>No new requests</h3><p>When a customer books you, the request appears here.</p>
+                {% elif key == 'booked' %}<h3>No jobs to do</h3><p>Requests you confirm move here.</p>
+                {% elif key == 'due' %}<h3>Nobody owes you money</h3><p>Unpaid advances and balances appear here.</p>
+                {% else %}<h3>No finished jobs yet</h3><p>Finished jobs stay here with their payment and review.</p>{% endif %}
+            </div>
             {% endfor %}
         </div>
         {% endfor %}
 
-        {% if reposts %}
-        <h2>Ready to post again</h2>
-        {% for job in reposts %}
-        <form method="post" action="{% url 'job-repost' job.pk %}" class="card flex-between">{% csrf_token %}<strong>{{ job.title }}</strong><button class="btn btn-sm">Repost</button></form>
-        {% endfor %}
-        {% endif %}
+        <div class="wd-bottom">
+            <!-- ===== payment history ===== -->
+            <div class="card">
+                <h2>Latest payments</h2>
+                {% if history %}
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Date</th><th>Service</th><th>Customer</th><th>How</th><th class="text-right">Amount</th></tr></thead>
+                        <tbody>
+                        {% for p in history %}
+                        <tr>
+                            <td>{{ p.paid_at|date:"d M Y" }}</td>
+                            <td><a href="{% url 'invoice' p.application_id %}">{{ p.application.job.title }}</a><br><small class="text-muted">{{ p.get_kind_display }}</small></td>
+                            <td>{{ p.application.applicant.username }}</td>
+                            <td><span class="badge">{{ p.get_method_display }}</span></td>
+                            <td class="text-right"><strong>&#2547;{{ p.amount|floatformat:"-2" }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}<p class="text-muted mb-0">Payments you receive are listed here.</p>{% endif %}
+            </div>
+
+            {% if reposts %}
+            <div class="card">
+                <h2>Ready to post again</h2>
+                <p class="text-muted text-small">These services are closed. Repost one to take new bookings.</p>
+                {% for job in reposts %}
+                <form method="post" action="{% url 'job-repost' job.pk %}" class="wd-repost">{% csrf_token %}<strong>{{ job.title }}</strong><button class="btn btn-sm btn-outline">Repost</button></form>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
     </div>
 </section>
 {% endblock %}
 
+{% block extra_js %}
+<script>
+// Tabs: show one list, hide the others. Without JavaScript every list is simply visible.
+(function () {
+    var bar = document.querySelector('.wd-tabs');
+    var buttons = bar.querySelectorAll('[data-tab]');
+    var panels = document.querySelectorAll('[data-panel]');
+
+    function open(key) {
+        buttons.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === key); });
+        panels.forEach(function (p) { p.hidden = p.dataset.panel !== key; });
+        try { sessionStorage.setItem('wd-tab', key); } catch (e) {}
+    }
+
+    // after a button is pressed the page loads again: come back to the same tab, unless it is empty now
+    var last = null;
+    try { last = sessionStorage.getItem('wd-tab'); } catch (e) {}
+    var old = last && bar.querySelector('[data-tab="' + last + '"]');
+    open(old && old.querySelector('b').textContent !== '0' ? last : bar.dataset.first);
+
+    buttons.forEach(function (b) { b.addEventListener('click', function () { open(b.dataset.tab); }); });
+    document.body.classList.add('wd-live');
+
+    // money is serious: ask before saving cash
+    document.querySelectorAll('[data-ask]').forEach(function (b) {
+        b.addEventListener('click', function (e) { if (!window.confirm(b.dataset.ask)) { e.preventDefault(); } });
+    });
+})();
+</script>
+{% endblock %}

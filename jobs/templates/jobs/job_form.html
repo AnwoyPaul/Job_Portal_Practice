@@ -54,6 +54,8 @@
                 <h2 class="wiz-q">Which category fits?</h2>
                 <p class="wiz-hint">Tick one or more. Customers find you through these.</p>
                 {% include "partials/form_field.html" with field=form.categories %}
+                <!-- the script shows this when a category without an approved document is ticked -->
+                <p class="cat-note" id="catNote" hidden>You can post this, but customers will not see it until you add a skill document for that category and it is approved. <a href="{% url 'skill-add' %}" target="_blank">Add a document</a></p>
                 <p class="wiz-error" role="alert" hidden></p>
             </div>
 
@@ -210,6 +212,16 @@
         if (box) { box.textContent = message; box.hidden = !message; }
         return !message;
     }
+
+    // ---- a note when a ticked category still needs a document ----
+    function categoryNote() {
+        var boxes = form.querySelectorAll('input[name="categories"]:checked');
+        el('catNote').hidden = !Array.prototype.some.call(boxes, function (box) {
+            return box.closest('label').textContent.indexOf('(needs a document)') > -1;
+        });
+    }
+    form.addEventListener('change', categoryNote);
+    categoryNote();
 
     // ---- the review page, built from what was typed ----
     function row(label, value, index) {

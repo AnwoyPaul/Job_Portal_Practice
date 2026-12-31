@@ -3,11 +3,13 @@
 {% block page_title %}Dashboard{% endblock %}
 
 {% block content %}
-<p class="text-secondary">
-    Signed in as <strong>{{ request.user.username }}</strong>
-    ({% if request.user.is_superuser %}Main admin{% else %}{{ request.user.get_role_display }}{% endif %}).
-    You see only the areas your role allows.
-</p>
+<div class="panel-hello">
+    <div>
+        <h2>Welcome back, {{ request.user.username }}</h2>
+        <p>{% if request.user.is_superuser %}Main admin{% else %}{{ request.user.get_role_display }}{% endif %}. You see only the areas your role allows.</p>
+    </div>
+    <span>{% now "l, d F Y" %}</span>
+</div>
 
 <!-- number cards: the view builds the list, so each role gets its own cards -->
 <div class="row">
@@ -30,6 +32,24 @@
     <div class="col-12"><div class="alert alert-secondary">No areas are assigned to your account yet. Ask the main admin.</div></div>
     {% endfor %}
 </div>
+
+{% if perms.jobs.view_payment %}
+<div class="card mb-4">
+    <div class="card-header d-flex align-items-center"><h3 class="card-title">Latest payments</h3><a href="{% url 'panel:payment_list' %}" class="ms-auto small">See all</a></div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table align-middle mb-0">
+            <tbody>
+            {% for p in recent_payments %}
+                <tr><td>{{ p.application.job.title }}<div class="small text-secondary">@{{ p.application.applicant.username }}</div></td>
+                    <td>{{ p.get_kind_display }}</td><td>{{ p.get_method_display }}</td>
+                    <td>{% include "panel/partials/_pay_badge.html" %}</td>
+                    <td class="text-end fw-semibold">&#2547;{{ p.amount|floatformat:"-2" }}</td></tr>
+            {% empty %}<tr><td class="text-secondary p-3">No payments yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
 
 <div class="row">
     {% if perms.accounts.view_customuser %}

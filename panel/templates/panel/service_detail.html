@@ -13,6 +13,13 @@
         <p>Status: <strong>{{ service.get_review_status_display }}</strong>{% if service.review_reason %} ({{ service.review_reason }}){% endif %}<br>
         Categories: {% for c in service.categories.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
         <p>Approved documents: {% for p in proofs %}<a href="{% url 'skill-file' p.pk %}" target="_blank" rel="noopener">{{ p.title }}</a> ({{ p.category.name }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}</p>
+        <!-- two warnings that help the reviewer to stop a service in the wrong category -->
+        {% if service.unproved_categories %}
+        <div class="alert alert-warning py-2"><i class="bi bi-eye-slash me-1"></i>Hidden from customers, even after approval: no approved document for {% for c in service.unproved_categories %}<strong>{{ c.name }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}.</div>
+        {% endif %}
+        {% if service.unticked_categories %}
+        <div class="alert alert-danger py-2"><i class="bi bi-exclamation-triangle me-1"></i>Check the category: the text talks about {% for c in service.unticked_categories %}<strong>{{ c.name }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}, but the worker did not tick it.</div>
+        {% endif %}
         {% if perms.jobs.review_skilldocument %}
         <form method="post" action="{% url 'panel:service_review' service.pk %}" class="d-flex flex-wrap gap-2">
             {% csrf_token %}

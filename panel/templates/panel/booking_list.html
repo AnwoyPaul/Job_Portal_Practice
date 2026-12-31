@@ -24,7 +24,7 @@
     </div>
     <div class="card-body p-0 table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead><tr><th>#</th><th>Service</th><th>Customer</th><th>Status</th><th>Date</th><th class="text-end">Actions</th></tr></thead>
+            <thead><tr><th>#</th><th>Service</th><th>Customer</th><th>Status</th><th>Paid</th><th>Date</th><th class="text-end">Actions</th></tr></thead>
             <tbody>
             {% for b in bookings %}
                 <tr>
@@ -32,6 +32,7 @@
                     <td><a href="{% url 'panel:service_detail' b.job.pk %}" class="text-decoration-none">{{ b.job.title }}</a></td>
                     <td><a href="{% url 'panel:user_detail' b.applicant.pk %}" class="text-decoration-none">@{{ b.applicant.username }}</a></td>
                     <td><span class="badge {% if b.status == 'booked' %}text-bg-success{% elif b.status == 'pending' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">{{ b.get_status_display }}</span></td>
+                    <td>{% if b.status == 'booked' or b.status == 'completed' %}&#2547;{{ b.paid_total|floatformat:"-2" }} of &#2547;{{ b.amount|floatformat:"-2" }}{% if b.due_kind %}<div class="small text-danger">&#2547;{{ b.due_now|floatformat:"-2" }} due now</div>{% endif %}{% else %}-{% endif %}</td>
                     <td>{{ b.date_applied|date:"d M Y" }}</td>
                     <td class="text-end">
                         {% if perms.jobs.change_application %}
@@ -48,7 +49,7 @@
                     </td>
                 </tr>
             {% empty %}
-                <tr><td colspan="6" class="text-center text-secondary py-4">No bookings match.</td></tr>
+                <tr><td colspan="7" class="text-center text-secondary py-4">No bookings match.</td></tr>
             {% endfor %}
             </tbody>
         </table>

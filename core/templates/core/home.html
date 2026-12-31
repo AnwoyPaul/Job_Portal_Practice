@@ -39,7 +39,19 @@
             </aside>
 
             <div class="dash-main">
-                <h1>Hello, {{ user.username }}!</h1>
+                <div class="home-banner">
+                    <h1>Hello, {{ user.username }}!</h1>
+                    <p>{% if user.role == 'worker' %}Ready for your next job?{% else %}What do you need done today?{% endif %}</p>
+                    {% if user.role == 'worker' %}
+                    <a class="btn btn-light" href="{% url 'worker-dashboard' %}">Open my dashboard</a>
+                    {% else %}
+                    <form class="hero-search" method="GET" action="{% url 'job-list' %}" role="search">
+                        <svg class="icon"><use href="#i-search"></use></svg>
+                        <input type="search" name="q" placeholder="Try &quot;fan repair&quot;" aria-label="Search services">
+                        <button type="submit" class="btn">Search</button>
+                    </form>
+                    {% endif %}
+                </div>
                 <div class="dash-chips">
                     {% for c in nav_categories %}<a href="{% url 'job-list' %}?category={{ c.slug }}">{{ c.name }}</a>{% endfor %}
                 </div>
@@ -61,47 +73,41 @@
             <div class="container hero-grid">
 
                 <div class="hero-copy">
-                    <span class="hero-eyebrow"><span class="odd-dot"></span>Odd jobs. Sorted.</span>
-                    <h1>Get the odd jobs done, by people you can trust</h1>
-                    <p>Fans, taps, laptops, cleaning. Compare local workers, check the price and book in a minute.</p>
+                    <h1>Someone nearby can fix your <span class="hero-word" id="heroWord">fan</span></h1>
+                    <p>Compare skill-checked local workers, agree on a price and book in a minute.</p>
 
                     <form class="hero-search" method="GET" action="{% url 'job-list' %}" role="search">
                         <svg class="icon"><use href="#i-search"></use></svg>
-                        <input type="search" name="q" placeholder="What do you need done? Try &quot;fan repair&quot;" aria-label="Search services">
-                        <button type="submit" class="btn">Search</button>
+                        <input type="search" name="q" placeholder="What do you need done?" aria-label="Search services">
+                        <button type="submit" class="btn">Find a worker</button>
                     </form>
 
                     <div class="hero-chips">
-                        <span>Popular:</span>
                         {% for c in nav_categories|slice:":5" %}
                             <a href="{% url 'job-list' %}?category={{ c.slug }}">{{ c.name }}</a>
                         {% endfor %}
                     </div>
                 </div>
 
-                {% if latest_jobs %}
-                <div class="hero-art" aria-hidden="true">
-                    {% for job in latest_jobs|slice:":4" %}
-                    <div class="hero-card">
-                        {% include "partials/job_photo.html" with job=job size="tile" %}
-                        <div class="hero-card-text">
-                            <strong>{{ job.title }}</strong>
-                            <span>&#2547;{{ job.salary|floatformat:"-2" }}</span>
+                <!-- An example booking that plays by itself: each line lights up in turn (only CSS, see theme.css) -->
+                <div class="ticket-wrap" aria-hidden="true">
+                    <div class="ticket">
+                        <div class="ticket-head">
+                            <span class="ticket-ico"><svg class="icon"><use href="#i-wrench"></use></svg></span>
+                            <div><strong>Ceiling fan repair</strong><small>Example booking</small></div>
+                            <b>&#2547;500</b>
                         </div>
+                        <ol class="ticket-steps">
+                            <li><span></span>Request sent</li>
+                            <li><span></span>Worker confirmed</li>
+                            <li><span></span>20% advance paid <em>&#2547;100</em></li>
+                            <li><span></span>Work done</li>
+                            <li><span></span>Rest paid <em>&#2547;400</em></li>
+                        </ol>
+                        <div class="ticket-foot"><i>&#9733;</i><i>&#9733;</i><i>&#9733;</i><i>&#9733;</i><i>&#9733;</i></div>
                     </div>
-                    {% endfor %}
                 </div>
-                {% endif %}
 
-            </div>
-        </section>
-
-        <section class="trust-bar">
-            <div class="container">
-                <span><svg class="icon"><use href="#i-shield"></use></svg>Verified local workers</span>
-                <span><svg class="icon"><use href="#i-tag"></use></svg>Clear prices upfront</span>
-                <span><svg class="icon"><use href="#i-pin"></use></svg>Workers near you</span>
-                <span><svg class="icon"><use href="#i-check"></use></svg>Track every booking</span>
             </div>
         </section>
 
@@ -151,23 +157,18 @@
 
     {% if not user.is_authenticated %}
 
-        <section class="section section-band">
+        <section class="section how">
             <div class="container">
-                <div class="section-head"><h2>How it works</h2></div>
-                <div class="grid grid-3">
-                    <div class="step">
-                        <span class="step-num">1</span>
-                        <div><h3>Find a service</h3><p>Search or browse and compare prices, pictures and locations.</p></div>
-                    </div>
-                    <div class="step">
-                        <span class="step-num">2</span>
-                        <div><h3>Add it to your cart</h3><p>Save the services you like and add your address once.</p></div>
-                    </div>
-                    <div class="step">
-                        <span class="step-num">3</span>
-                        <div><h3>Book it</h3><p>Confirm the booking and track it under Taken Services.</p></div>
-                    </div>
+                <div class="how-head">
+                    <h2>From broken to booked in four steps</h2>
+                    <p>You always know the price, who is coming and what you still have to pay.</p>
                 </div>
+                <ol class="how-steps">
+                    <li><h3>Find a worker</h3><p>Every worker shows approved proof of skill for the work they offer.</p></li>
+                    <li><h3>Agree on a price</h3><p>Book at the listed price or make an offer. The worker can answer with their own.</p></li>
+                    <li><h3>Pay 20% first</h3><p>Pay the advance online or in cash. Then the work can start.</p></li>
+                    <li><h3>Done? Pay and review</h3><p>Pay the rest after the work is finished and give your stars.</p></li>
+                </ol>
             </div>
         </section>
 
@@ -194,4 +195,21 @@
 
     {% endif %}
 
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// The last word of the big headline changes every 2.2 seconds.
+(function () {
+    var word = document.getElementById('heroWord');
+    if (!word || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    var words = ['fan', 'tap', 'laptop', 'wiring', 'sofa'];
+    var i = 0;
+    setInterval(function () {
+        i = (i + 1) % words.length;
+        word.classList.add('is-out');                          // slide the old word away (theme.css)
+        setTimeout(function () { word.textContent = words[i]; word.classList.remove('is-out'); }, 220);
+    }, 2200);
+})();
+</script>
 {% endblock %}

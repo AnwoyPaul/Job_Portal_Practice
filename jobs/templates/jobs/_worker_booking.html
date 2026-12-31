@@ -1,0 +1,78 @@
+{% comment %} One booking on the worker's dashboard. a = the booking, key = which tab it is in. {% endcomment %}
+<article class="card wd-row">
+    {% include "partials/job_photo.html" with job=a.job size="thumb" %}
+
+    <div class="wd-info">
+        <h3><a href="{% url 'job-details' a.job.pk %}">{{ a.job.title }}</a>{% if a.option_label %} <small class="text-muted">{{ a.option_label }}</small>{% endif %}</h3>
+        <ul class="wd-facts">
+            <li><svg class="icon"><use href="#i-calendar"></use></svg>{{ a.scheduled_for|date:"D, d M Y, g:i A"|default:"No time given" }}</li>
+            {% if a.status == 'pending' %}
+            <li><svg class="icon"><use href="#i-user"></use></svg>{{ a.applicant.username }}</li>
+            <li><svg class="icon"><use href="#i-pin"></use></svg>{{ a.applicant.address.area }}, {{ a.applicant.address.city }} <span class="text-muted">(phone and full address after you confirm)</span></li>
+            {% else %}
+            <li><svg class="icon"><use href="#i-user"></use></svg>{{ a.applicant.address.full_name|default:a.applicant.username }}</li>
+            {% if a.applicant.address.phone %}<li><svg class="icon"><use href="#i-phone"></use></svg><a href="tel:{{ a.applicant.address.phone }}">{{ a.applicant.address.phone }}</a></li>{% endif %}
+            <li><svg class="icon"><use href="#i-pin"></use></svg>{{ a.applicant.address.building }}, {{ a.applicant.address.area }}, {{ a.applicant.address.city }}</li>
+            {% endif %}
+        </ul>
+
+        {% if a.status != 'pending' %}
+        <!-- how much of the price is paid -->
+        <div class="wd-paid"><div class="wd-bar"><span style="width:{% widthratio a.paid_total a.amount 100 %}%"></span></div>
+            <small>&#2547;{{ a.paid_total|floatformat:"-2" }} of &#2547;{{ a.amount|floatformat:"-2" }} paid</small></div>
+        {% endif %}
+
+        {% if a.status == 'pending' and a.counter_price or a.status == 'pending' and a.worker_reply %}
+        <div class="reply-box"><strong>You replied</strong>{% if a.counter_price %}: &#2547;{{ a.counter_price|floatformat:"-2" }}{% endif %}
+            {% if a.worker_reply %}<p class="mb-0">{{ a.worker_reply }}</p>{% endif %}
+            <span class="text-muted text-small">Waiting for the customer.</span></div>
+        {% endif %}
+
+        {% if key == 'completed' %}
+            {% if a.review %}<div class="review">{% include "partials/stars.html" with rating=a.review.rating %} <strong>{{ a.review.rating }}/5</strong>{% if a.review.comment %}<p class="mb-0">{{ a.review.comment }}</p>{% endif %}</div>
+            {% else %}<p class="text-muted text-small mb-0">No review yet.</p>{% endif %}
+        {% endif %}
+
+        {% if key == 'pending' %}
+        <details class="counter">
+            <summary>Reply or send your own price</summary>
+            <form method="post" action="{% url 'booking-counter' a.pk %}" class="data-form">{% csrf_token %}
+                <div class="field"><label for="price-{{ a.pk }}">Your price (&#2547;, optional)</label>
+                    <input type="number" id="price-{{ a.pk }}" name="price" min="1" step="0.01" value="{{ a.counter_price|default_if_none:''|floatformat:'-2' }}"></div>
+                <div class="field"><label for="reply-{{ a.pk }}">Message (optional)</label>
+                    <textarea id="reply-{{ a.pk }}" name="reply" rows="2" maxlength="300" placeholder="Why this price, or a question">{{ a.worker_reply }}</textarea></div>
+                <button class="btn btn-sm">Send to customer</button>
+            </form>
+        </details>
+        {% endif %}
+    </div>
+
+    <div class="wd-side">
+        {% if a.status == 'pending' %}
+            {% if a.offer_price %}
+            <span class="text-muted text-small">Listed &#2547;{{ a.amount|floatformat:"-2" }}, offers</span>
+            <strong class="wd-price">&#2547;{{ a.offer_price|floatformat:"-2" }}</strong>
+            {% else %}<strong class="wd-price">&#2547;{{ a.amount|floatformat:"-2" }}</strong>{% endif %}
+            <form method="post" action="{% url 'booking-action' a.pk 'confirm' %}">{% csrf_token %}<button class="btn btn-sm">{% if a.offer_price %}Accept offer and confirm{% else %}Confirm{% endif %}</button></form>
+            <form method="post" action="{% url 'booking-action' a.pk 'decline' %}">{% csrf_token %}<button class="btn btn-sm btn-ghost btn-ghost-danger">Decline</button></form>
+
+        {% else %}
+            {% if a.is_paid %}<span class="badge badge-success">Fully paid</span>
+            {% elif a.due_kind == 'advance' %}<span class="badge badge-warning">Advance not paid yet</span>
+            {% elif a.due_kind == 'final' %}<span class="badge badge-success">Advance paid</span> <span class="badge badge-warning">Balance not paid yet</span>
+            {% else %}<span class="badge badge-success">Advance paid</span>{% endif %}
+
+            {% if a.due_kind %}
+            <strong class="wd-price">&#2547;{{ a.due_now|floatformat:"-2" }} <small>due</small></strong>
+            {% if a.cash_waiting %}<span class="wd-cash">The customer wants to pay in cash</span>{% endif %}
+            <form method="post" action="{% url 'cash-received' a.pk %}">{% csrf_token %}
+                <button class="btn btn-sm" data-ask="Did you really receive &#2547;{{ a.due_now|floatformat:'-2' }} in cash? This cannot be undone.">Cash received</button></form>
+            <span class="text-muted text-small">Online payments are saved by themselves.</span>
+            {% elif a.status == 'booked' %}
+            <strong class="wd-price">&#2547;{{ a.amount|floatformat:"-2" }}</strong>
+            <form method="post" action="{% url 'booking-action' a.pk 'done' %}">{% csrf_token %}<button class="btn btn-sm">Mark work done</button></form>
+            {% else %}<strong class="wd-price">&#2547;{{ a.amount|floatformat:"-2" }}</strong>{% endif %}
+            <a class="link-action" href="{% url 'invoice' a.pk %}">Invoice &rarr;</a>
+        {% endif %}
+    </div>
+</article>

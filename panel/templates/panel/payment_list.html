@@ -1,0 +1,68 @@
+{% extends "panel/base.html" %}
+{% block title %}Payments{% endblock %}
+{% block page_title %}Payments{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active" aria-current="page">Payments</li>{% endblock %}
+
+{% block content %}
+<!-- totals: payment_totals() in panel/views.py -->
+<div class="row">
+    {% include "panel/partials/_info_box.html" with label="Total received" value=totals.total icon="cash-stack" color="success" %}
+    {% include "panel/partials/_info_box.html" with label="Paid online" value=totals.online icon="credit-card" color="primary" %}
+    {% include "panel/partials/_info_box.html" with label="Paid in cash" value=totals.cash icon="cash-coin" color="info" %}
+    {% include "panel/partials/_info_box.html" with label="Cash waiting for the worker" value=totals.waiting icon="hourglass-split" color="warning" %}
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-12 col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Service, person or transaction" aria-label="Search">
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <select name="status" class="form-select form-select-sm" aria-label="Status">
+                    <option value="">Any status</option>
+                    {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <select name="method" class="form-select form-select-sm" aria-label="Method">
+                    <option value="">Online and cash</option>
+                    {% for value, label in methods %}<option value="{{ value }}" {% if method == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-2 d-grid"><button type="submit" class="btn btn-sm btn-primary">Filter</button></div>
+        </form>
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Transaction</th><th>Service</th><th>Customer</th><th>Worker</th><th>For</th><th>Method</th><th>Status</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+            {% for p in payments %}
+                <tr>
+                    <td><code>{{ p.tran_id }}</code><div class="small text-secondary">{{ p.paid_at|default:p.created_at|date:"d M Y, H:i" }}</div></td>
+                    <td>{{ p.application.job.title }}<div class="small text-secondary">Booking #{{ p.application_id }}</div></td>
+                    <td>@{{ p.application.applicant.username }}</td>
+                    <td>@{{ p.application.job.posted_by.username }}</td>
+                    <td>{{ p.get_kind_display }}</td>
+                    <td><i class="bi bi-{% if p.method == 'cash' %}cash-coin{% else %}credit-card{% endif %} me-1"></i>{{ p.get_method_display }}</td>
+                    <td>{% include "panel/partials/_pay_badge.html" %}</td>
+                    <td class="text-end fw-semibold">&#2547;{{ p.amount|floatformat:"-2" }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="8" class="text-center text-secondary py-4">No payments match.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer clearfix">
+        <span class="float-start pt-1 fs-7 text-body-secondary">
+            {% if page_obj.paginator.count %}Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }}{% else %}Nothing found{% endif %}
+        </span>
+        {% include "panel/partials/_pagination.html" %}
+    </div>
+</div>
+<p class="text-secondary small">Payments are a record of money, so nobody can edit or delete them here.</p>
+{% endblock %}
