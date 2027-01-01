@@ -18,7 +18,7 @@ from core.models import Notification
 
 from ..forms import BookingReviewForm, DeliveryAddressForm
 from ..models import Application, DeliveryAddress, Job
-from .common import tell
+from .common import tell, unread_chats
 
 
 # Apply for a job. The customer gives the address FIRST:
@@ -108,8 +108,14 @@ class CartView(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        # a service can close or be hidden while it waits in the cart: then it has no link and no "Book now"
+        items = context['cart_items']
+        can_book = set(Job.objects.visible().filter(
+            pk__in=[item.job_id for item in items]).values_list('pk', flat=True))
+        for item in items:
+            item.available = item.job_id in can_book
         # each item has its own price (the option the customer chose)
-        context['total_price'] = sum(item.amount for item in context['cart_items'])
+        context['total_price'] = sum(item.amount for item in items if item.available)
         return context
 
 
@@ -216,11 +222,11 @@ def read_offer(text, listed):
     return (None if offer == listed else offer), ''
 
 
-def schedule_problem(worker, when):
-    """Why this time cannot be booked, or '' when it can."""
+def schedule_problem(worker, when, skip=None):
+    """Why this time cannot be booked, or '' when it can. skip = the booking that is being moved."""
     if when <= timezone.now():
         return 'Choose a time in the future.'
-    if Application.clashes(worker, when).exists():
+    if Application.clashes(worker, when, skip).exists():
         return (f'The worker already has a job near that time. '
                 f'Choose a time at least {Application.SLOT_HOURS} hours before or after.')
     profile = getattr(worker, 'profile', None)
@@ -282,6 +288,17 @@ def booking_action(request, pk, action):
             messages.error(request, 'The 20% advance is not paid yet. Take it in cash and press "Cash received", '
                                     'or wait for the online payment.')
             return redirect(back)
+        # "done" is only a question first: the customer confirms it (changes.py, work-ok)
+        if action == 'done' and not app.can_finish_alone:
+            if app.work_done_at:
+                messages.info(request, 'Waiting for the customer to confirm. If there is no answer in '
+                                       f'{Application.CONFIRM_HOURS} hours, you can finish it yourself.')
+                return redirect(back)
+            app.work_done_at, app.new_time, app.new_time_by = timezone.now(), None, ''
+            app.save(update_fields=['work_done_at', 'new_time', 'new_time_by'])
+            tell(app.applicant, app, 'The worker finished the work. Please confirm it', 'booking-detail', (app.pk,))
+            messages.success(request, 'Sent. The booking is finished when the customer confirms the work.')
+            return redirect(back)
         app.status = after
         if action == 'confirm':
             app.counter_price = None             # the worker took the customer's side of the deal
@@ -310,7 +327,7 @@ def booking_action(request, pk, action):
         else:
             tell(app.applicant, app, words[action], 'my-applications')
     if after == 'booked':
-        messages.success(request, 'Confirmed. The chat for this booking is open now.')
+        messages.success(request, 'Confirmed. The advance is the next step.')
     else:
         messages.success(request, 'Saved.')
     return redirect(back)
@@ -439,7 +456,6 @@ def address_edit(request, pk):
 
 
 # Taken services: everything I have booked so far
-# Taken services: everything I have booked so far
 class MyApplicationsView(LoginRequiredMixin, ListView):
 
     model = Application
@@ -451,10 +467,30 @@ class MyApplicationsView(LoginRequiredMixin, ListView):
             Application.objects
             .filter(applicant=self.request.user)
             .exclude(status='cart')
-            .select_related('job')
+            .select_related('job__posted_by', 'review')
             .prefetch_related('payments')
             .order_by('-id')
         )
+
+    def get_context_data(self, **kwargs):
+        """The sidebar: every list with its number. ?show=due shows one list, no ?show shows all."""
+        context = super().get_context_data(**kwargs)
+        rows = list(context['my_applications'])
+        by_status = lambda status: [a for a in rows if a.status == status]
+        context['lists'] = [
+            ('All bookings', 'all', 'list', rows),
+            ('To pay now', 'due', 'tag', [a for a in rows if a.due_kind]),
+            ('Waiting for the worker', 'pending', 'bell', by_status('pending')),
+            ('Confirmed', 'booked', 'calendar', by_status('booked')),
+            ('Finished', 'completed', 'check', by_status('completed')),
+            ('Cancelled', 'cancelled', 'trash', by_status('cancelled')),
+        ]
+        show = self.request.GET.get('show')
+        chosen = next((x for x in context['lists'] if x[1] == show), context['lists'][0])
+        context['list_title'], context['show'], _, context['my_applications'] = chosen
+        context['to_pay'] = sum(a.due_now for a in rows)
+        context['new_chats'] = unread_chats(self.request.user)
+        return context
 
 
 # People who applied to ONE of my jobs (only the job's owner can open it)

@@ -1,0 +1,22 @@
+{% comment %} The worker's sidebar: dashboard, my services, skill documents.
+  on = the page we are on. The numbers come from worker_desk() in jobs/views/common.py. {% endcomment %}
+{% url 'worker-dashboard' as desk %}
+<aside class="desk-side">
+    <div class="desk-me">
+        <img src="{{ user.avatar_url }}" alt="">
+        <div><strong>{{ user.username }}</strong><small>{% if user.is_verified %}Verified worker{% else %}Not verified yet{% endif %}</small></div>
+    </div>
+    <nav aria-label="Worker dashboard"{% if on == 'desk' %} data-desk{% endif %}>
+        <a href="{{ desk }}#overview"><svg class="icon"><use href="#i-home"></use></svg><span>Overview</span></a>
+        {% for title, key, icon, rows in groups %}
+        <a href="{{ desk }}#{{ key }}"><svg class="icon"><use href="#i-{{ icon }}"></use></svg><span>{{ title }}</span>{% if rows %}<b{% if key == 'pending' or key == 'due' %} class="is-hot"{% endif %}>{{ rows|length }}</b>{% endif %}</a>
+        {% endfor %}
+        <a href="{{ desk }}#repost"><svg class="icon"><use href="#i-arrow"></use></svg><span>Post again</span>{% if reposts %}<b>{{ reposts|length }}</b>{% endif %}</a>
+        <a href="{{ desk }}#payments"><svg class="icon"><use href="#i-list"></use></svg><span>Payment history</span></a>
+        <hr>
+        <a href="{% url 'myjobs' %}"{% if on == 'jobs' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-wrench"></use></svg><span>My services</span></a>
+        <a href="{% url 'skill-list' %}"{% if on == 'skills' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-shield"></use></svg><span>Skill documents</span></a>
+        <a href="{% url 'support-chat' %}"><svg class="icon"><use href="#i-chat"></use></svg><span>Chat with our staff</span></a>
+    </nav>
+    <a class="btn desk-post" href="{% url 'job-create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Post a service</a>
+</aside>

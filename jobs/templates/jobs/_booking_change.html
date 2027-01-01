@@ -1,0 +1,35 @@
+{% comment %} A confirmed booking: another time, or cancel. a = the booking, side = who looks at the page: "customer" or "worker". {% endcomment %}
+{% if a.status == 'booked' and not a.work_done_at %}
+{% if a.new_time %}
+<div class="reply-box">
+    {% if a.new_time_by == side %}
+    <strong>You asked for a new time:</strong> {{ a.new_time|date:"D, d M Y, g:i A" }}
+    <p class="text-muted text-small">Waiting for an answer. Until then the old time stays.</p>
+    <form method="post" action="{% url 'booking-change' a.pk 'keep-time' %}">{% csrf_token %}<button class="btn btn-sm btn-outline">Keep the old time</button></form>
+    {% else %}
+    <strong>{% if side == 'customer' %}{{ a.job.posted_by.username }}{% else %}{{ a.applicant.username }}{% endif %} asks for a new time:</strong> {{ a.new_time|date:"D, d M Y, g:i A" }}
+    <div class="wd-links mt-2">
+        <form method="post" action="{% url 'booking-change' a.pk 'accept-time' %}">{% csrf_token %}<input type="hidden" name="time" value="{{ a.new_time|date:'U' }}"><button class="btn btn-sm">Accept the new time</button></form>
+        <form method="post" action="{% url 'booking-change' a.pk 'keep-time' %}">{% csrf_token %}<button class="btn btn-sm btn-outline">Keep the old time</button></form>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+<details class="counter">
+    <summary>Change the time</summary>
+    <form method="post" action="{% url 'booking-change' a.pk 'new-time' %}" class="data-form">{% csrf_token %}
+        <div class="field"><label for="time-{{ a.pk }}">New date and time</label>
+            <input type="datetime-local" id="time-{{ a.pk }}" name="scheduled_for" required min="{% now 'Y-m-d\TH:i' %}" value="{{ a.scheduled_for|date:'Y-m-d\TH:i' }}"></div>
+        <button class="btn btn-sm">Ask for this time</button>
+    </form>
+</details>
+<details class="counter">
+    <summary>Cancel the booking</summary>
+    <form method="post" action="{% url 'booking-change' a.pk 'cancel' %}" class="data-form">{% csrf_token %}
+        <div class="field"><label for="why-{{ a.pk }}">Reason (the other side reads it)</label>
+            <textarea id="why-{{ a.pk }}" name="reason" rows="2" maxlength="300" required></textarea></div>
+        {% if a.paid_total %}<p class="text-small">&#2547;{{ a.paid_total|floatformat:"-2" }} is already paid. It is not sent back automatically: our staff will contact both of you.</p>{% endif %}
+        <button class="btn btn-sm btn-ghost btn-ghost-danger">Cancel this booking</button>
+    </form>
+</details>
+{% endif %}

@@ -25,6 +25,7 @@
             <div class="pro-stats">
                 <div><strong>{{ services|length }}</strong><span>service{{ services|length|pluralize }}</span></div>
                 <div><strong>{{ documents|length }}</strong><span>verified document{{ documents|length|pluralize }}</span></div>
+                {% if rating.total %}<div><strong>{{ rating.average|floatformat:1 }} <span class="stars"><span class="on">&#9733;</span></span></strong><a href="#reviews">{{ rating.total }} review{{ rating.total|pluralize }}</a></div>{% endif %}
             </div>
         </div>
 
@@ -62,6 +63,23 @@
             {% empty %}
                 <p class="text-muted">No services available right now.</p>
             {% endfor %}
+        </div>
+
+        <h2 id="reviews" class="mt-4">Customer reviews{% if rating.total %} <span class="text-muted">({{ rating.total }})</span>{% endif %}</h2>
+        <div class="card">
+            {% if rating.total %}
+            <p class="rating-line">{% include "partials/stars.html" with rating=rating.average %} <strong>{{ rating.average|floatformat:1 }}</strong> out of 5</p>
+            {% for r in reviews %}
+            <div class="review">
+                <div>{% include "partials/stars.html" with rating=r.rating %} <strong>{{ r.application.applicant.username }}</strong>
+                    <span class="text-muted text-small">&middot; {{ r.created_at|date:"d M Y" }} &middot; {{ r.application.job.title }}</span></div>
+                {% if r.comment %}<p class="mb-0">{{ r.comment }}</p>{% endif %}
+            </div>
+            {% endfor %}
+            {% if rating.total > reviews|length %}<p class="text-muted text-small mb-0">Showing the newest {{ reviews|length }} reviews.</p>{% endif %}
+            {% else %}
+            <p class="text-muted mb-0">No reviews yet.</p>
+            {% endif %}
         </div>
 
     </div>

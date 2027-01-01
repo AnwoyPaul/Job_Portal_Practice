@@ -1,11 +1,76 @@
 # Change log
 
+## Customer reviews on the worker profile (2 January 2027)
+
+`WorkerProfileView` (`jobs/views/workers.py`) and `worker_profile.html`: average stars at the top, and the newest 20 reviews
+of all the worker's services under the services (stars, customer, date, service, comment). No database change.
+
+## Error fixes (2 January 2027)
+
+The service, booking, cart and dashboard pages showed an error because the local database was missing migration `0024`.
+Fixed by running `python manage.py migrate` (no code change). Run it on every other database too.
+
+| File | What |
+|---|---|
+| `jobs/views/bookings.py`, `cart.html` | a service that is hidden or taken says "Not available now" in the cart (its link gave "not found") and is not in the total |
+| `panel/views.py` | `BookingStatusView`: reopening an old booking while the customer has a newer active one gives a message, not a server error |
+| `jobs/test_error_fixes.py` | new: tests for both |
+
+## Reschedule, cancel, filters, ratings on cards, customer confirms the work (1 January 2027)
+
+**Run `python manage.py migrate` once** (`jobs/migrations/0024_booking_changes.py`: five new empty columns on the booking,
+old rows are not changed).
+
+- **Another time**: on a confirmed booking the customer or the worker asks for a new time. The old time stays until the
+  other side accepts. The rules for a time (future, working hours, 2 hours between jobs) are checked when asking AND when accepting.
+- **Cancel a confirmed booking**: both sides can, with a reason, until the worker says the work is finished.
+  The service opens again. The site cannot send money back: if something was already paid, our staff get a notification.
+- **The customer confirms the work**: "Mark work done" is now a question to the customer ("Yes" or "Not finished yet").
+  The rest of the money is due after "Yes". No answer in 48 hours (`CONFIRM_HOURS`): the worker can finish alone.
+- **Service list**: filters for area, price and rating, and "Best rated" sorting (open services still come first).
+- **Service card**: stars, number of reviews and finished jobs of THIS service (same numbers as its details page).
+
+| File | What |
+|---|---|
+| `jobs/models.py` | new booking fields, `can_finish_alone`, `asks_customer`, `with_rating()` |
+| `jobs/views/changes.py` | new: `booking_change` (new time, cancel, confirm the work) |
+| `jobs/views/bookings.py` | `done` asks the customer first; `schedule_problem` can skip the booking that is moved |
+| `jobs/views/payments.py` | an online payment that arrives after a cancel is reported to our staff |
+| `jobs/views/services.py`, `workers.py`, `core/views.py` | filters, sorting, numbers for the cards, new-time questions |
+| `jobs/urls.py` | `requests/<id>/change/<action>/` |
+| `_booking_change.html` | new: the "Change the time" and "Cancel the booking" part, used by both sides |
+| `booking_detail.html`, `_worker_booking.html`, `my_applications.html`, `worker_dashboard.html`, `job_list.html`, `job_card.html`, `theme.css` | buttons, filters, rating line |
+| `jobs/test_changes.py` | new tests. Older tests: "done" now also needs the customer's yes, the service list needs one more query |
+
+## Chat from the request, sidebar pages (1 January 2027)
+
+This part needs no migration. Booking, payment and review rules are the same.
+
+- **Chat** opens when the customer sends the request (before: after the worker confirms), so both can agree on
+  the time, the price or a cash advance. Read only after the work is done or the request is cancelled.
+  The phone number and full address are still hidden until the worker confirms.
+- **Worker dashboard**: a sidebar with numbers and one part at a time: overview, new requests, jobs to do,
+  payments due, finished, post again, payment history. Long lists have a search box.
+- **My services** and **Skill documents** use the same sidebar.
+- **My bookings** (customer): the same look. `?show=due`, `pending`, `booked`, `completed`, `cancelled` shows one list.
+
+| File | What |
+|---|---|
+| `chat/views.py` | which booking statuses can open and write in the chat |
+| `jobs/views/common.py` | `worker_desk()` (code moved from the dashboard view), `unread_chats()` ("New" mark) |
+| `jobs/views/workers.py`, `services.py`, `skills.py` | send the sidebar lists to the page |
+| `jobs/views/bookings.py` | `MyApplicationsView`: lists for the sidebar; text after confirming |
+| `_worker_side.html`, `_chat_button.html`, `desk.css`, `desk.js` | new: sidebar, chat button, look, one part at a time |
+| `worker_dashboard.html`, `my_applications.html`, `my_jobs.html`, `skill_list.html`, `_worker_booking.html`, `booking_detail.html` | new layout, chat button on waiting requests |
+| `theme.css` | styles of the old dashboard removed |
+| `chat/tests.py`, `jobs/test_booking_detail.py` | tests for the new rule and the lists |
+
 ## Chat (31 December 2026)
 
 Run on every database (already done on the local one): `python manage.py migrate`, then
 `python manage.py setup_roles` (lets the Staff group read and answer support chats).
 
-- **Booking chat**: the customer and the worker of one booking. Opens when the booking is confirmed,
+- **Booking chat**: the customer and the worker of one booking. Opened when the booking was confirmed (changed above),
   read only after "Mark work done". Nobody else can open it, not even staff.
 - **Support chat**: every customer or worker with our staff. Always open. The user sees "Support", not the staff name.
 - No extra server or library: the page asks for new messages every 5 seconds.

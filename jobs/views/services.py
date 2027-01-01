@@ -1,8 +1,10 @@
 """Services (jobs): browse, details, post, edit, delete, repost."""
+from decimal import Decimal, InvalidOperation
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.db.models import Avg, Case, Count, IntegerField, Q, When
+from django.db.models import Avg, Case, Count, F, IntegerField, Q, When
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
@@ -12,7 +14,7 @@ from core.models import Notification
 
 from ..forms import JobForm, PriceOptionFormSet
 from ..models import Application, BookingReview, Job, SkillDocument, Userinfo
-from .common import APPROVED_SKILLS, approved_documents, can_see_worker, reviewers
+from .common import APPROVED_SKILLS, approved_documents, can_see_worker, reviewers, worker_desk
 
 
 def send_for_review(request, job):
@@ -33,7 +35,17 @@ def send_for_review(request, job):
 SORT_CHOICES = {
     'low': 'salary',
     'high': '-salary',
+    'rating': F('stars').desc(nulls_last=True),       # services without a review come last
 }
+
+
+def read_price(text):
+    """A price from the address (?min=200), or None when it is empty or not a normal number."""
+    try:
+        price = Decimal(text.strip())
+    except InvalidOperation:
+        return None
+    return price.quantize(Decimal('0.01')) if price.is_finite() and 0 <= price <= 99999999 else None
 
 
 class JobListView(ListView):
@@ -50,6 +62,7 @@ class JobListView(ListView):
             Job.objects.public()
             .select_related('posted_by')
             .prefetch_related('categories', APPROVED_SKILLS)
+            .with_rating()
             .annotate(closed=Case(When(status='open', then=0), default=1, output_field=IntegerField()))
             .order_by('closed', '-date_posted', '-id')
         )
@@ -74,6 +87,18 @@ class JobListView(ListView):
                 categories__slug=category
             ).distinct()
 
+        # price, stars and area
+        low, high = read_price(self.request.GET.get('min', '')), read_price(self.request.GET.get('max', ''))
+        if low is not None:
+            jobs = jobs.filter(salary__gte=low)
+        if high is not None:
+            jobs = jobs.filter(salary__lte=high)
+        if self.request.GET.get('stars') in ('3', '4'):
+            jobs = jobs.filter(stars__gte=int(self.request.GET['stars']))
+        area = self.request.GET.get('area', '').strip()
+        if area:
+            jobs = jobs.filter(location__icontains=area)
+
         # Sort (price low to high, high to low). Default stays newest first.
         sort = self.request.GET.get('sort', '')
 
@@ -81,6 +106,14 @@ class JobListView(ListView):
             jobs = jobs.order_by('closed', SORT_CHOICES[sort], '-id')    # open services stay first
 
         return jobs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        get = self.request.GET.get
+        context['filtered'] = any(get(name) for name in ('q', 'category', 'min', 'max', 'stars', 'area'))
+        # suggestions for the area box
+        context['areas'] = Job.objects.public().order_by('location').values_list('location', flat=True).distinct()[:50]
+        return context
 
 
 # Show individual job details
@@ -284,6 +317,7 @@ class workerJobview(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context.update(worker_desk(self.request.user))                # the sidebar
         context['listed_ids'] = set(
             self.get_queryset().public().values_list('pk', flat=True)
         )

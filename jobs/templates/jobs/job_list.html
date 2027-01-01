@@ -54,15 +54,28 @@
                         <option value="">Newest first</option>
                         <option value="low"{% if request.GET.sort == 'low' %} selected{% endif %}>Price: low to high</option>
                         <option value="high"{% if request.GET.sort == 'high' %} selected{% endif %}>Price: high to low</option>
+                        <option value="rating"{% if request.GET.sort == 'rating' %} selected{% endif %}>Best rated</option>
                     </select>
                 </label>
 
                 <button type="submit" class="btn btn-sm">Search</button>
+
+                <div class="filter-more">
+                    <label>Area <input type="text" name="area" list="areas" value="{{ request.GET.area }}" placeholder="Any area"></label>
+                    <datalist id="areas">{% for place in areas %}<option value="{{ place }}">{% endfor %}</datalist>
+                    <label>Price from <input type="number" name="min" min="0" value="{{ request.GET.min }}" placeholder="&#2547;"></label>
+                    <label>to <input type="number" name="max" min="0" value="{{ request.GET.max }}" placeholder="&#2547;"></label>
+                    <label>Rating <select name="stars" data-autosubmit>
+                        <option value="">Any</option>
+                        <option value="4"{% if request.GET.stars == '4' %} selected{% endif %}>4 stars and more</option>
+                        <option value="3"{% if request.GET.stars == '3' %} selected{% endif %}>3 stars and more</option>
+                    </select></label>
+                </div>
             </form>
 
             <div class="list-toolbar">
                 <span class="result-count">{{ all_jobs|length }} service{{ all_jobs|length|pluralize }} found</span>
-                {% if request.GET.q or request.GET.category %}
+                {% if filtered %}
                     <a class="link-action" href="{% url 'job-list' %}">Clear filters</a>
                 {% endif %}
                 {% if user.role == 'worker' %}
@@ -81,7 +94,7 @@
             {% else %}
                 <div class="card empty-state">
                     <svg class="icon"><use href="#i-box"></use></svg>
-                    {% if request.GET.q or request.GET.category %}
+                    {% if filtered %}
                         <h3>No services match your search</h3>
                         <p>Try another word, or <a href="{% url 'job-list' %}">see all services</a>.</p>
                     {% else %}

@@ -12,6 +12,9 @@
         <h3><a class="svc-link" href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
 
         <p class="svc-place"><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</p>
+        {% if job.done_total is not None %}
+        <p class="svc-rate">{% if job.stars %}<span aria-hidden="true">&#9733;</span> <strong>{{ job.stars|floatformat:1 }}</strong> ({{ job.review_total }} review{{ job.review_total|pluralize }}){% else %}No reviews yet{% endif %}{% if job.done_total %} &middot; {{ job.done_total }} job{{ job.done_total|pluralize }} done{% endif %}</p>
+        {% endif %}
 
         <div class="svc-foot">
             <span class="svc-by">

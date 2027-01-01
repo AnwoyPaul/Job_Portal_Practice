@@ -90,14 +90,14 @@
                             <a href="{% url 'profileV' %}"><svg class="icon"><use href="#i-user"></use></svg>My Profile</a>
                                                         {% if user.role == 'customer' or user.role == 'worker' %}
                             <a href="{% url 'cart' %}"><svg class="icon"><use href="#i-cart"></use></svg>My Cart</a>
-                            <a href="{% url 'my-applications' %}"><svg class="icon"><use href="#i-check"></use></svg>View Taken Services</a>
+                            <a href="{% url 'my-applications' %}"><svg class="icon"><use href="#i-check"></use></svg>My bookings</a>
                             <a href="{% url 'support-chat' %}"><svg class="icon"><use href="#i-chat"></use></svg>Chat with our staff</a>
                             {% endif %}
 
                             {% if user.role == 'worker' %}
                                 <div class="menu-sep"></div>
                                 <a href="{% url 'worker-dashboard' %}"><svg class="icon"><use href="#i-check"></use></svg>My dashboard</a>
-                                <a href="{% url 'myjobs' %}"><svg class="icon"><use href="#i-list"></use></svg>My posted jobs</a>
+                                <a href="{% url 'myjobs' %}"><svg class="icon"><use href="#i-list"></use></svg>My services</a>
                                 <a href="{% url 'my-profile' %}"><svg class="icon"><use href="#i-edit"></use></svg>Update worker info</a>
                                 <a href="{% url 'skill-list' %}"><svg class="icon"><use href="#i-check"></use></svg>My skill documents</a>
                             {% endif %}
@@ -163,7 +163,7 @@
                 {% if user.is_authenticated %}
                     {% if user.role == 'customer' or user.role == 'worker' %}
                     <a href="{% url 'cart' %}">My cart</a>
-                    <a href="{% url 'my-applications' %}">Taken services</a>
+                    <a href="{% url 'my-applications' %}">My bookings</a>
                     <a href="{% url 'support-chat' %}">Chat with our staff</a>
                     {% endif %}
                 {% else %}
@@ -175,7 +175,7 @@
                 <h4>For workers</h4>
                 {% if user.is_authenticated and user.role == 'worker' %}
                     <a href="{% url 'job-create' %}">Post a service</a>
-                    <a href="{% url 'myjobs' %}">My posted jobs</a>
+                    <a href="{% url 'myjobs' %}">My services</a>
                 {% else %}
                     <a href="{% url 'signup' %}">Become a worker</a>
                 {% endif %}

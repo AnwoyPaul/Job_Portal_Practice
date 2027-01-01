@@ -29,13 +29,28 @@ class BookingChatTests(ChatBase):
         self.app = self.ask()
         self.url = reverse('booking-chat', args=[self.app.pk])
 
-    def test_opens_when_the_worker_confirms(self):
+    def test_not_open_for_a_service_in_the_cart(self):
+        self.app.status = 'cart'
+        self.app.save()
         self.assertEqual(self.say(self.customer, self.url).status_code, 404)
-        self.step(self.worker, self.app, 'confirm')
+
+    def test_a_cancelled_request_can_only_be_read(self):
+        self.say(self.customer, self.url, 'old message')
+        self.step(self.worker, self.app, 'decline')
+        for person in (self.customer, self.worker):
+            self.assertEqual(self.say(person, self.url).status_code, 400)
+            self.assertContains(self.look(person, self.url), 'old message')
+
+    def test_open_while_the_request_is_pending(self):
+        self.assertEqual(self.app.status, 'pending')
         self.assertContains(self.look(self.customer, reverse('booking-detail', args=[self.app.pk])), self.url)
         self.assertContains(self.look(self.worker, reverse('worker-dashboard')), self.url)
         self.assertContains(self.say(self.customer, self.url, 'Come at 5 <b>pm</b>'), 'Come at 5 &lt;b&gt;pm&lt;/b&gt;')
+        page = self.look(self.worker, reverse('worker-dashboard'))
+        self.assertContains(page, 'desk-new')                      # "New" until the worker reads it
+        self.assertNotContains(page, '01700000000')                # the phone number stays hidden until he confirms
         self.assertContains(self.look(self.worker, self.url), 'Come at 5')
+        self.assertNotContains(self.look(self.worker, reverse('worker-dashboard')), 'desk-new')
         self.assertEqual(self.say(self.worker, self.url, 'OK').status_code, 200)
 
     def test_nobody_else_can_open_it(self):

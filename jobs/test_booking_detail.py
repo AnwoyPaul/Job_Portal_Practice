@@ -35,8 +35,46 @@ class Flow(Base):
         if action == 'done':                                      # the 20% advance comes first
             self.client.post(reverse('cash-received', args=[app.pk]))
         self.client.post(reverse('booking-action', args=[app.pk, action]))
+        if action == 'done':                                      # then the customer confirms it
+            self.client.force_login(app.applicant)
+            self.client.post(reverse('booking-change', args=[app.pk, 'work-ok']))
+            self.client.force_login(user)
         app.refresh_from_db()
         self.tap.refresh_from_db()
+
+
+class DeskTests(Flow):
+    """The sidebar pages of the worker and the customer."""
+
+    def lists(self, page, name):
+        return {x[1]: len(x[3]) for x in page.context[name]}
+
+    def test_worker_sees_unpaid_and_closed_services_in_their_own_lists(self):
+        app = self.ask()
+        desk = reverse('worker-dashboard')
+        self.client.force_login(self.worker)
+        self.assertEqual(self.lists(self.client.get(desk), 'groups'), {'pending': 1, 'booked': 0, 'due': 0, 'completed': 0})
+        self.step(self.worker, app, 'confirm')
+        self.assertEqual(self.lists(self.client.get(desk), 'groups'), {'pending': 0, 'booked': 1, 'due': 1, 'completed': 0})
+        self.step(self.worker, app, 'done')
+        page = self.client.get(desk)
+        self.assertEqual(self.lists(page, 'groups'), {'pending': 0, 'booked': 0, 'due': 1, 'completed': 1})
+        self.assertContains(page, reverse('job-repost', args=[self.tap.pk]))
+        for name in ('myjobs', 'skill-list'):                      # the same sidebar
+            self.assertContains(self.client.get(reverse(name)), f'{desk}#due')
+
+    def test_customer_can_choose_one_list(self):
+        app = self.ask()
+        url = reverse('my-applications')
+        self.client.force_login(self.customer)
+        self.assertContains(self.client.get(url), reverse('booking-chat', args=[app.pk]))
+        self.assertEqual(len(self.client.get(url + '?show=due').context['my_applications']), 0)
+        self.step(self.worker, app, 'confirm')
+        self.client.force_login(self.customer)
+        page = self.client.get(url + '?show=due')
+        self.assertEqual(page.context['my_applications'], [app])
+        self.assertContains(page, 'Pay the advance')
+        self.assertEqual(len(self.client.get(url + '?show=wrong').context['my_applications']), 1)
 
 
 class JobStatusTests(Flow):

@@ -641,7 +641,7 @@ class VerifiedBadgeTests(PrivateFilesMixin, TestCase):
             job = Job.objects.create(title=f'Job {i}', c_name='Self', description='d', location='Dhaka',
                                      salary=100, posted_by=w)
             job.categories.add(Category.objects.first())
-        with self.assertNumQueries(4):     # categories, services + posters, their categories, approved skills
+        with self.assertNumQueries(5):     # categories, areas, services + posters, their categories, approved skills
             self.client.get(reverse('job-list'))
 
     def test_profile_page_shows_the_state(self):

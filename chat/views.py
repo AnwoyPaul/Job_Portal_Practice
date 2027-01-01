@@ -86,23 +86,24 @@ def run_chat(request, owner, is_open, tell, template, context):
 
 
 # The customer and the worker of ONE booking.
-# Open while the status is "booked". After "Mark work done" (completed) both can only read it.
+# Open from the request ("pending") until the work is done, so they can agree on the time, the price
+# and a cash advance. A finished or cancelled booking can only be read.
 @login_required
 @require_http_methods(['GET', 'POST'])
 def booking_chat(request, pk):
     app = get_object_or_404(
         Application.objects.select_related('job__posted_by', 'applicant'),
         Q(applicant=request.user) | Q(job__posted_by=request.user),      # anybody else gets 404
-        pk=pk, status__in=('booked', 'completed'),
+        pk=pk, status__in=('pending', 'booked', 'completed', 'cancelled'),
     )
     is_customer = app.applicant_id == request.user.pk
     other = app.job.posted_by if is_customer else app.applicant
     return run_chat(
-        request, {'booking': app}, app.status == 'booked',
+        request, {'booking': app}, app.status in ('pending', 'booked'),
         [(other, f'New message from {request.user.username} about {app.job.title}.', request.path)],
         'chat/chat.html',
         {'app': app, 'title': f'Chat with {other.username}', 'subtitle': app.job.title,
-         'back': reverse('booking-detail', args=[app.pk]) if is_customer else reverse('worker-dashboard')},
+         'back': reverse('booking-detail', args=[app.pk]) if is_customer else f"{reverse('worker-dashboard')}#{app.status}"},
     )
 
 

@@ -46,7 +46,7 @@ class CashTests(Flow):
         self.assertEqual(self.fresh().status, 'booked')
         self.cash(self.worker)
         self.client.post(done)
-        self.assertEqual(self.fresh().status, 'completed')
+        self.assertIsNotNone(self.fresh().work_done_at)
 
     def test_double_click_and_the_rest_in_cash(self):
         self.cash(self.worker)

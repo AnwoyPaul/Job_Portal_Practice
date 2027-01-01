@@ -12,7 +12,7 @@ from core.models import Notification
 
 from ..forms import SkillDocumentForm, skill_formset
 from ..models import Category, SkillDocument, Userinfo
-from .common import can_see_worker, reviewers
+from .common import can_see_worker, reviewers, worker_desk
 
 
 # a worker may keep at most this many skill documents
@@ -52,6 +52,7 @@ class SkillListView(SkillWorkerMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context.update(worker_desk(self.request.user))                # the sidebar
         context['is_verified'] = self.request.user.is_verified
         context['can_add'] = len(context['skills']) < MAX_SKILL_DOCS
         context['unused'] = Category.objects.filter(is_active=True).exclude(

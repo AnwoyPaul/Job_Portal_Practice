@@ -5,6 +5,8 @@ from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.core.files.storage import FileSystemStorage
 from django.db import models
+from django.db.models.functions import Coalesce
+from django.utils import timezone
 
 
 
@@ -51,6 +53,19 @@ class JobQuerySet(models.QuerySet):
     def visible(self):
         """The services a customer may BOOK right now: public AND still open."""
         return self.public().filter(status='open')
+
+    def with_rating(self):
+        """Adds the numbers of the service card: stars (or None), review_total and done_total.
+        Small sub-queries, not joins, so a service with two categories is not counted twice."""
+        reviews = (BookingReview.objects.filter(application__job=models.OuterRef('pk'))
+                   .order_by().values('application__job'))
+        done = (Application.objects.filter(job=models.OuterRef('pk'), status='completed')
+                .order_by().values('job'))
+        return self.annotate(
+            stars=models.Subquery(reviews.annotate(n=models.Avg('rating')).values('n')),
+            review_total=Coalesce(models.Subquery(reviews.annotate(n=models.Count('pk')).values('n')), 0),
+            done_total=Coalesce(models.Subquery(done.annotate(n=models.Count('pk')).values('n')), 0),
+        )
 
 
 class Job(models.Model):
@@ -202,6 +217,13 @@ class Application(models.Model):
     # what the customer chose, copied at the time of booking, so a later change
     # of the worker's prices never changes an old booking
     option_label = models.CharField(max_length=100, blank=True)
+    # changes to a CONFIRMED booking (jobs/views/changes.py)
+    SIDES = [('customer', 'Customer'), ('worker', 'Worker')]
+    new_time = models.DateTimeField(null=True, blank=True)        # asked for, waits for the other side
+    new_time_by = models.CharField(max_length=10, choices=SIDES, blank=True)
+    work_done_at = models.DateTimeField(null=True, blank=True)    # the worker says "finished", the customer must confirm
+    cancelled_by = models.CharField(max_length=10, choices=SIDES, blank=True)
+    cancel_reason = models.CharField(max_length=300, blank=True)
     price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
     class Meta:
@@ -221,6 +243,19 @@ class Application(models.Model):
     def amount(self):
         # old rows have no copied price: they use the service price, as before
         return self.price if self.price is not None else self.job.salary
+
+    # ---- the worker says the work is finished, then the customer confirms it.
+    # A customer who never answers cannot block the worker: after this many hours the worker may finish alone.
+    CONFIRM_HOURS = 48
+
+    @property
+    def can_finish_alone(self):
+        return bool(self.work_done_at) and timezone.now() >= self.work_done_at + timedelta(hours=self.CONFIRM_HOURS)
+
+    @property
+    def asks_customer(self):
+        # the customer has a question to answer on the booking page
+        return self.status == 'booked' and (bool(self.work_done_at) or self.new_time_by == 'worker')
 
     # ---- double booking. We do not ask how long a job takes, so every job keeps this many hours free.
     SLOT_HOURS = 2

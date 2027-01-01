@@ -18,7 +18,7 @@
                         <div class="cart-item-main">
                             {% include "partials/job_photo.html" with job=item.job size="thumb" %}
                             <div>
-                                <h3><a href="{% url 'job-details' item.job.pk %}">{{ item.job.title }}</a></h3>
+                                <h3>{% if item.available %}<a href="{% url 'job-details' item.job.pk %}">{{ item.job.title }}</a>{% else %}{{ item.job.title }}{% endif %}</h3>
                                 <div class="job-meta">
                                     <span><svg class="icon"><use href="#i-pin"></use></svg>{{ item.job.location }}</span>
                                     <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ item.amount }}</span>
@@ -27,7 +27,11 @@
                             </div>
                         </div>
                         <div class="row">
+                            {% if item.available %}
                             <a class="btn" href="{% url 'booking' item.pk %}">Book now</a>
+                            {% else %}
+                            <span class="text-muted">Not available now</span>
+                            {% endif %}
                             <form method="POST" action="{% url 'cart-remove' item.pk %}">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-sm btn-outline" style="color:var(--color-danger);border-color:var(--color-danger)">

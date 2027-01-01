@@ -81,32 +81,7 @@ h1, h2 { letter-spacing: -.03em; font-weight: 800; }
 .svc-card .price { color: var(--color-ink); font-weight: 800; font-size: 1.25rem; }
 .svc-card .price small { font: 500 .75rem var(--font-body); color: var(--color-muted); }
 
-/* ---------- worker dashboard ---------- */
-.wd-top { background: var(--color-ink); color: #c5cff5; padding: var(--space-6) 0 6.5rem; }
-.wd-hello { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
-.wd-hello > div:nth-child(2) { flex: 1 1 260px; }
-.wd-hello .worker-photo { width: 72px; height: 72px; border: 3px solid var(--color-accent); background: #fff; }
-.wd-hello h1 { margin: 0; color: #fff; font-size: var(--text-2xl); }
-.wd-hello .rating-line { margin: 0; }
-.wd-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.wd-body { margin-top: -5rem; }                                       /* the money tiles sit half on the navy band */
-
-.wd-money { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-5); }
-.wd-tile { display: grid; gap: 2px; padding: var(--space-5); border-radius: var(--radius-lg); background: #fff; box-shadow: var(--shadow-md); }
-.wd-tile span { font-weight: 700; color: var(--color-ink); }
-.wd-tile strong { font: 800 clamp(1.7rem, 4vw, 2.5rem)/1.15 var(--font-display); letter-spacing: -.03em; color: var(--color-ink); overflow-wrap: anywhere; }
-.wd-tile small { color: var(--color-muted); }
-.wd-tile.is-due { background: var(--color-accent); }
-.wd-tile.is-due small { color: var(--color-ink); }
-.wd-tile.is-good strong { color: var(--color-success); }
-
-.wd-tabs { display: none; gap: var(--space-2); margin-bottom: var(--space-4); overflow-x: auto; }
-.wd-live .wd-tabs { display: flex; }
-.wd-live .wd-panel-title { display: none; }
-.wd-tabs button { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: .65rem 1.1rem; border: 0; border-radius: var(--radius-pill); background: #fff; color: var(--color-ink); font: 700 var(--text-sm) var(--font-body); cursor: pointer; box-shadow: var(--shadow-sm); }
-.wd-tabs b { min-width: 1.6rem; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--color-primary-soft); color: var(--color-primary-dark); }
-.wd-tabs button[aria-selected="true"] { background: var(--color-primary); color: #fff; }
-
+/* ---------- one booking in a list (sidebar and page: desk.css) ---------- */
 .wd-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 220px; gap: var(--space-5); align-items: start; margin-bottom: var(--space-3); }
 .wd-row h3 { font-size: 1.2rem; margin-bottom: var(--space-2); }
 .wd-info { min-width: 0; overflow-wrap: anywhere; }
@@ -120,8 +95,6 @@ h1, h2 { letter-spacing: -.03em; font-weight: 800; }
 .wd-price { font: 800 1.7rem/1.1 var(--font-display); color: var(--color-ink); }
 .wd-price small { font-size: .9rem; color: var(--color-danger); }
 .wd-cash { margin: var(--space-2) 0; padding: .55rem .8rem; border-radius: var(--radius-sm); background: var(--color-warning-bg); color: var(--color-warning); font-weight: 600; font-size: var(--text-sm); }
-.wd-bottom { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--space-4); margin-top: var(--space-6); align-items: start; }
-.wd-repost { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--color-border); }
 
 /* ---------- posting a service ---------- */
 .cat-note { margin: var(--space-3) 0 0; padding: .8rem 1rem; border-radius: var(--radius-sm); background: var(--color-warning-bg); color: var(--color-warning); font-weight: 600; font-size: var(--text-sm); }
@@ -134,9 +107,6 @@ h1, h2 { letter-spacing: -.03em; font-weight: 800; }
     .wd-side { grid-column: 1 / -1; padding: var(--space-3) 0 0; border-left: 0; border-top: 2px dashed var(--color-border); }
 }
 @media (max-width: 620px) {
-    .wd-money { grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-    .wd-tile { padding: var(--space-4); }
-    .wd-tile.is-due { grid-column: 1 / -1; }
     .how-steps { grid-template-columns: 1fr; }
     .home-banner { padding: var(--space-5); border-radius: var(--radius-lg); }
     .wd-row { padding: var(--space-4); gap: var(--space-3); }
@@ -147,4 +117,22 @@ h1, h2 { letter-spacing: -.03em; font-weight: 800; }
     .ticket-steps li, .ticket-foot i { animation: none; }
     .ticket-steps span { animation: none; background: var(--color-success); }
     .hero-word { transition: none; }
+}
+
+/* ---------- service list: filters and the rating line of a card ---------- */
+.filter-bar { border-radius: var(--radius-lg); }
+.filter-more { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-2) 0; border-top: 1px solid var(--color-border); }
+.filter-more label { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); }
+.filter-more input, .filter-more select { width: auto; padding: .4rem .6rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); font: inherit; color: var(--color-text); }
+.filter-more input[type="number"] { width: 6.5rem; }
+.filter-more input[type="text"] { width: 10rem; }
+.svc-rate { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.svc-rate span { color: var(--color-accent); }
+.svc-rate strong { color: var(--color-ink); }
+@media (max-width: 620px) {                               /* phones: two filters on each line */
+    .filter-more { display: grid; grid-template-columns: 1fr 1fr; }
+    .filter-more label { display: grid; gap: 2px; min-width: 0; }
+    .filter-more input[type], .filter-more select { width: 100%; min-width: 0; }
+    .filter-more label:has([name="area"]) { grid-column: 1 / -1; }
+    .filter-more label:has([name="stars"]) { grid-column: 1 / -1; }
 }

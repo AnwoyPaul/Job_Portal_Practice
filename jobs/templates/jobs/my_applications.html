@@ -1,83 +1,74 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}Taken Services | ODDjobBD{% endblock %}
+{% block title %}My bookings | ODDjobBD{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/desk.css' %}">{% endblock %}
 
+{% comment %} Everything I booked. The sidebar chooses one list with ?show=... (MyApplicationsView). {% endcomment %}
 {% block content %}
+<div class="container desk">
 
-{% include "partials/page_header.html" with title="My Taken Services" subtitle="Everything you have booked so far." %}
+    <aside class="desk-side">
+        <div class="desk-me">
+            <img src="{{ user.avatar_url }}" alt="">
+            <div><strong>{{ user.username }}</strong><small>My bookings</small></div>
+        </div>
+        <nav aria-label="My bookings">
+            {% for title, key, icon, rows in lists %}
+            <a href="?show={{ key }}"{% if key == show %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-{{ icon }}"></use></svg><span>{{ title }}</span>{% if rows %}<b{% if key == 'due' %} class="is-hot"{% endif %}>{{ rows|length }}</b>{% endif %}</a>
+            {% endfor %}
+            <hr>
+            <a href="{% url 'cart' %}"><svg class="icon"><use href="#i-cart"></use></svg><span>My cart</span></a>
+            <a href="{% url 'support-chat' %}"><svg class="icon"><use href="#i-chat"></use></svg><span>Chat with our staff</span></a>
+        </nav>
+        <a class="btn desk-post" href="{% url 'job-list' %}"><svg class="icon"><use href="#i-search"></use></svg>Find a service</a>
+    </aside>
 
-<section class="section-tight">
-    <div class="container">
-
-        <div class="checkout-layout">
-
-            <div>
-                {% for application in my_applications %}
-                    <div class="card cart-item">
-                        <div class="cart-item-main">
-                            {% include "partials/job_photo.html" with job=application.job size="thumb" %}
-                            <div>
-                                <h3>
-                                    <a href="{% url 'job-details' application.job.pk %}">{{ application.job.title }}</a>
-                                </h3>
-                                <div class="job-meta">
-                                    <span><svg class="icon"><use href="#i-pin"></use></svg>{{ application.job.location }}</span>
-                                    <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ application.amount }}</span>
-                                    {% if application.option_label %}<span><svg class="icon"><use href="#i-list"></use></svg>{{ application.option_label }}</span>{% endif %}
-                                    <span><svg class="icon"><use href="#i-calendar"></use></svg>Needed on {{ application.scheduled_for|date:"d M Y, g:i A"|default:"time not set" }}</span>
-                                </div>
-                            </div>
-                        </div>
-                        <span class="badge {% if application.status == 'booked' %}badge-success{% elif application.status == 'pending' %}badge-warning{% endif %}">Status: {{ application.get_status_display }}</span>
-                        {% if application.is_paid %}<span class="badge badge-success">Fully paid</span>{% elif application.status == 'booked' or application.status == 'completed' %}<span class="badge badge-warning">Paid &#2547;{{ application.paid_total|floatformat:"-2" }} of &#2547;{{ application.amount|floatformat:"-2" }}</span>{% endif %}
-                        {% if application.status == 'booked' or application.status == 'completed' %}
-                        <a class="btn btn-sm" href="{% url 'booking-detail' application.pk %}">{% if application.status == 'booked' %}Open booking: pay and details{% else %}Open booking: pay and review{% endif %}</a>
-                        {% elif application.status == 'pending' %}
-                        <a class="btn btn-sm btn-outline" href="{% url 'booking-detail' application.pk %}">Details</a>
-                        {% endif %}
-                        {% if application.status == 'pending' and application.counter_price %}
-                        <a class="btn btn-sm" href="{% url 'booking-detail' application.pk %}">Worker offers &#2547;{{ application.counter_price|floatformat:"-2" }} &ndash; answer</a>
-                        {% elif application.status == 'pending' and application.worker_reply %}
-                        <a class="btn btn-sm" href="{% url 'booking-detail' application.pk %}">Read the worker's reply</a>
-                        {% endif %}
-                        {% if application.status == 'completed' and not application.review %}
-                        <a class="btn btn-sm" href="{% url 'booking-detail' application.pk %}">&#9733; Rate this service</a>
-                        {% endif %}
-                        {% if application.status == 'booked' or application.status == 'completed' %}
-                        <a class="link-action" href="{% url 'invoice' application.pk %}">Invoice</a>
-                        {% endif %}
-                        {% if application.status == 'pending' %}
-                        <form method="post" action="{% url 'booking-action' application.pk 'cancel' %}">{% csrf_token %}<button class="btn btn-sm btn-outline">Cancel request</button></form>
-                        {% endif %}
-                    </div>
-                {% empty %}
-                    <div class="card empty-state">
-                        <svg class="icon"><use href="#i-check"></use></svg>
-                        <h3>You have not booked any service yet</h3>
-                        <a class="btn" href="{% url 'job-list' %}">Find more services</a>
-                    </div>
-                {% endfor %}
-            </div>
-
-            <aside class="stack">
-                {% if user.address %}
-                <div class="card">
-                    <h3>My service address</h3>
-                    <div class="address-box">
-                        <p><strong>{{ user.address.full_name }}</strong>, {{ user.address.phone }}</p>
-                        <p class="mb-0">{{ user.address.building }}, {{ user.address.area }}, {{ user.address.city }}</p>
-                    </div>
-                </div>
-                {% endif %}
-
-                <div class="card btn-stack">
-                    <a class="btn btn-outline" href="{% url 'cart' %}">My cart</a>
-                    <a class="btn btn-outline" href="{% url 'job-list' %}">Find more services</a>
-                </div>
-            </aside>
-
+    <div class="desk-main">
+        <div class="desk-head">
+            <h1>{{ list_title }}</h1>
+            {% if to_pay and show != 'due' %}<p>You have &#2547;{{ to_pay|floatformat:"-2" }} to pay now. <a class="link-action" href="?show=due">See it</a></p>{% endif %}
         </div>
 
+        {% for a in my_applications %}
+        <article class="card wd-row">
+            {% include "partials/job_photo.html" with job=a.job size="thumb" %}
+            <div class="wd-info">
+                <h3><a href="{% url 'booking-detail' a.pk %}">{{ a.job.title }}</a>{% if a.option_label %} <small class="text-muted">{{ a.option_label }}</small>{% endif %}</h3>
+                <ul class="wd-facts">
+                    <li><svg class="icon"><use href="#i-calendar"></use></svg>{{ a.scheduled_for|date:"D, d M Y, g:i A"|default:"No time given" }}</li>
+                    <li><svg class="icon"><use href="#i-user"></use></svg>{{ a.job.posted_by.username }}</li>
+                </ul>
+                {% if a.status == 'booked' or a.status == 'completed' %}
+                <div class="wd-paid"><div class="wd-bar"><span style="width:{% widthratio a.paid_total a.amount 100 %}%"></span></div>
+                    <small>&#2547;{{ a.paid_total|floatformat:"-2" }} of &#2547;{{ a.amount|floatformat:"-2" }} paid</small></div>
+                {% endif %}
+                {% if a.status == 'pending' and a.worker_reply %}<div class="reply-box"><strong>{{ a.job.posted_by.username }} replied</strong><p class="mb-0">{{ a.worker_reply }}</p></div>{% endif %}
+            </div>
+
+            <!-- one main button: the next thing the customer has to do -->
+            <div class="wd-side">
+                <span class="badge {% if a.status == 'booked' or a.status == 'completed' %}badge-success{% elif a.status == 'pending' %}badge-warning{% endif %}">{% if a.status == 'pending' %}Waiting for the worker{% elif a.status == 'booked' %}Confirmed{% elif a.status == 'completed' %}Finished{% else %}{{ a.get_status_display }}{% endif %}</span>
+                {% if a.due_kind %}<strong class="wd-price">&#2547;{{ a.due_now|floatformat:"-2" }} <small>to pay</small></strong>
+                {% else %}<strong class="wd-price">&#2547;{{ a.amount|floatformat:"-2" }}</strong>{% endif %}
+
+                {% if a.status == 'cancelled' %}<a class="btn btn-sm btn-outline" href="{% url 'job-details' a.job.pk %}">See the service</a>
+                {% else %}
+                <a class="btn btn-sm{% if a.status == 'pending' and not a.counter_price or a.status == 'booked' and not a.due_kind and not a.asks_customer %} btn-outline{% endif %}" href="{% url 'booking-detail' a.pk %}">{% if a.status == 'pending' and a.counter_price %}Worker offers &#2547;{{ a.counter_price|floatformat:"-2" }} &ndash; answer{% elif a.asks_customer %}{% if a.work_done_at %}Confirm the work{% else %}Answer the new time{% endif %}{% elif a.due_kind == 'advance' %}Pay the advance{% elif a.due_kind == 'final' %}Pay the rest{% elif a.status == 'completed' and not a.review %}&#9733; Rate this service{% else %}Open booking{% endif %}</a>
+                {% if a.status != 'completed' %}{% include "jobs/_chat_button.html" %}{% endif %}
+                {% if a.status == 'pending' %}
+                <form method="post" action="{% url 'booking-action' a.pk 'cancel' %}">{% csrf_token %}<button class="btn btn-sm btn-ghost btn-ghost-danger">Cancel request</button></form>
+                {% else %}<a class="link-action" href="{% url 'invoice' a.pk %}">Invoice</a>{% endif %}
+                {% endif %}
+            </div>
+        </article>
+        {% empty %}
+        <div class="card empty-state">
+            <svg class="icon"><use href="#i-check"></use></svg>
+            {% if show == 'all' %}<h3>You have not booked any service yet</h3>{% else %}<h3>Nothing in this list</h3>{% endif %}
+            <a class="btn" href="{% url 'job-list' %}">Find a service</a>
+        </div>
+        {% endfor %}
     </div>
-</section>
+</div>
 {% endblock %}

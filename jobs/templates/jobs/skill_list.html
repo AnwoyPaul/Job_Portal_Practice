@@ -1,13 +1,16 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}My skill documents | ODDJobBD{% endblock %}
 
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/desk.css' %}">{% endblock %}
+
 {% block content %}
 
-{% include "partials/page_header.html" with title="My skill documents" subtitle="Upload proof of your skills. A Skill Reviewer checks each one. An approval lets you post services in that kind of work, with the Verified badge." %}
-
-<section class="section-tight">
-    <div class="container container-narrow">
+<div class="container desk">
+    {% include "jobs/_worker_side.html" with on="skills" %}
+    <div class="desk-main">
+        <div class="desk-head"><h1>My skill documents</h1><p>Upload proof of your skills. A Skill Reviewer checks each one. An approval lets you post services in that kind of work, with the Verified badge.</p></div>
 
         <div class="list-toolbar">
             <span class="result-count">
@@ -71,5 +74,5 @@
         {% if not can_add %}<p class="text-muted text-small">You have the maximum of 10 documents. Delete one to add another.</p>{% endif %}
 
     </div>
-</section>
+</div>
 {% endblock %}

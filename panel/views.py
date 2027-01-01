@@ -611,6 +611,12 @@ class BookingStatusView(PanelMixin, View):
                 booking.job.posted_by, booking.scheduled_for, skip=booking.pk).exists():
             messages.error(request, 'This worker already has a confirmed job near that time.')
             return redirect('panel:booking_list')
+        # a customer can have only one active booking of the same service (the database refuses a second one)
+        if status in Application.ACTIVE and Application.objects.filter(
+                job=booking.job_id, applicant=booking.applicant_id,
+                status__in=Application.ACTIVE).exclude(pk=booking.pk).exists():
+            messages.error(request, 'This customer already has a newer active booking of this service.')
+            return redirect('panel:booking_list')
         if status in dict(Application.STATUS_CHOICES):
             changed = booking.status != status          # pressing the same status again tells nobody
             booking.status = status

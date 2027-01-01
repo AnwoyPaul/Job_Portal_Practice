@@ -1,0 +1,85 @@
+/* =========================================================
+   desk.css  -  pages with a sidebar: worker dashboard, my services,
+   skill documents, my bookings. Colours come from tokens.css.
+   One booking row (.wd-row) is in theme.css.
+========================================================= */
+.desk { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: var(--space-6); align-items: start; padding-block: var(--space-5) var(--space-7); }
+
+/* ---------- sidebar ---------- */
+.desk-side { position: sticky; top: calc(var(--header-height) + 16px); max-height: calc(100vh - var(--header-height) - 32px); overflow-y: auto;
+    display: grid; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-ink); color: #c5cff5; }
+.desk-me { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-2); }
+.desk-me img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #fff; border: 2px solid var(--color-accent); }
+.desk-me div { display: grid; min-width: 0; }
+.desk-me strong { color: #fff; overflow-wrap: anywhere; }
+.desk-side nav { display: grid; gap: 2px; }
+.desk-side nav a { display: flex; align-items: center; gap: var(--space-3); padding: .6rem .75rem; border-radius: var(--radius-sm); color: #dbe2fb; font-weight: 600; font-size: var(--text-sm); text-decoration: none; }
+.desk-side nav a:hover { background: var(--color-ink-soft); color: #fff; }
+.desk-side nav a[aria-current] { background: #fff; color: var(--color-ink); }
+.desk-side nav span { flex: 1; }
+.desk-side nav b { min-width: 1.5rem; padding: 1px 7px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, .16); text-align: center; font-size: .8rem; }
+.desk-side nav a[aria-current] b { background: var(--color-primary-soft); }
+.desk-side nav .is-hot, .desk-side nav a[aria-current] .is-hot { background: var(--color-accent); color: var(--color-ink); }   /* somebody waits, or money is due */
+.desk-side hr { width: 100%; margin: var(--space-2) 0; border: 0; border-top: 1px solid rgba(255, 255, 255, .16); }
+.desk-post { justify-content: center; }
+
+/* ---------- the page beside it ---------- */
+.desk-main { min-width: 0; }
+.desk-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); margin-bottom: var(--space-4); }
+.desk-head h1 { flex: 1 1 100%; margin: 0; font-size: var(--text-xl); }
+.desk-head p { flex: 1 1 260px; margin: 0; color: var(--color-muted); }
+.desk-find { flex: 0 1 300px; margin-left: auto; }
+.desk-live .desk-part { display: none; }                 /* desk.js shows one part; without it all are visible */
+.desk-live .desk-part.is-on { display: block; }
+.desk-part { scroll-margin-top: 90px; }
+.desk-part + .desk-part { margin-top: var(--space-6); }
+.desk-live .desk-part + .desk-part { margin-top: 0; }
+
+.desk-money { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4); }
+.desk-money a { display: grid; gap: 2px; padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: #fff; color: var(--color-muted); box-shadow: var(--shadow-sm); text-decoration: none; }
+.desk-money a:hover { box-shadow: var(--shadow-md); }
+.desk-money span { font-weight: 700; color: var(--color-ink); }
+.desk-money strong { font: 800 clamp(1.5rem, 3vw, 2.1rem)/1.2 var(--font-display); letter-spacing: -.03em; color: var(--color-ink); overflow-wrap: anywhere; }
+.desk-money .is-due { background: var(--color-accent); color: var(--color-ink); }
+.desk-money .is-good strong { color: var(--color-success); }
+
+.desk-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); align-items: start; }
+.desk-two h2 { font-size: var(--text-lg); }
+.desk-todo { list-style: none; margin: 0; padding: 0; }
+.desk-todo a { display: flex; align-items: center; gap: var(--space-3); padding: .7rem 0; border-top: 1px solid var(--color-border); color: var(--color-text); text-decoration: none; }
+.desk-todo .icon { flex: none; color: var(--color-primary); }
+.desk-todo span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.desk-todo em { font-style: normal; font-weight: 700; color: var(--color-primary); }
+.desk-todo a:hover em { text-decoration: underline; }
+.desk-quiet { display: none; margin: 0; color: var(--color-muted); }
+.desk-todo:not(:has(li)) + .desk-quiet { display: block; }
+
+.desk-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-bottom: var(--space-3); }
+.desk-line > div:nth-child(2) { flex: 1 1 150px; min-width: 0; }
+.desk-line h3, .desk-line p { margin: 0; }
+.desk-new { padding: 1px 7px; border-radius: var(--radius-pill); background: var(--color-odd); color: #fff; font-size: .75rem; }
+.desk .wd-row { grid-template-columns: auto minmax(0, 1fr) 210px; padding: var(--space-4) var(--space-5); }
+
+/* ---------- small laptops, tablets and phones ---------- */
+@media (max-width: 1100px) {
+    .desk { grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-5); }
+    .desk-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {                               /* the sidebar becomes one line that slides sideways */
+    .desk { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding-top: var(--space-3); }
+    .desk-side { position: static; max-height: none; overflow: visible; padding: var(--space-2); }
+    .desk-me, .desk-side hr, .desk-post { display: none; }
+    .desk-side nav { display: flex; overflow-x: auto; scrollbar-width: none; }
+    .desk-side nav a { flex: none; }
+    .desk .wd-row { grid-template-columns: auto minmax(0, 1fr); }
+    .desk .wd-side { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+    .desk .wd-price { flex: 1 1 100%; }
+}
+@media (max-width: 620px) {
+    .desk-money { grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+    .desk-money .is-due { grid-column: 1 / -1; }
+    .desk-money a { padding: var(--space-4); }
+    .desk-find { flex-basis: 100%; }
+}
+.wd-row[hidden] { display: none; }
+.wd-links { display: flex; flex-wrap: wrap; gap: var(--space-4); }

@@ -49,6 +49,9 @@ from .bookings import (  # noqa: F401
     MyApplicationsView,
     JobApplicantsView,
 )
+from .changes import (  # noqa: F401
+    booking_change,
+)
 from .payments import (  # noqa: F401
     sslcommerz_urls,
     pay_booking,

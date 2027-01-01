@@ -1,0 +1,2 @@
+{% comment %} The chat of booking "a". new_chats = the bookings with a message you have not read. {% endcomment %}
+<a class="btn btn-sm btn-outline" href="{% url 'booking-chat' a.pk %}"><svg class="icon"><use href="#i-chat"></use></svg>Chat{% if a.pk in new_chats %} <span class="desk-new">New</span>{% endif %}</a>

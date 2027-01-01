@@ -10,6 +10,6 @@
     </form>
     <p class="chat-problem" role="alert" hidden></p>
 
-    <p class="chat-closed"{% if is_open %} hidden{% endif %}>The work is done, so this chat is closed. You can still read it.
+    <p class="chat-closed"{% if is_open %} hidden{% endif %}>This chat is closed, because the work is done or the request was cancelled. You can still read it.
         <a href="{% url 'support-chat' %}">Chat with our staff</a> if you need help.</p>
 </div>

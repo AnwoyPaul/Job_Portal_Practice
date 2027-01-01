@@ -1,47 +1,46 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}My Posted Jobs | ODDJobBD{% endblock %}
+{% block title %}My services | ODDJobBD{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/desk.css' %}">{% endblock %}
 
 {% block content %}
 
-{% include "partials/page_header.html" with title="My Posted Jobs" subtitle="Manage the services you offer." %}
-
-<section class="section-tight">
-    <div class="container">
+<div class="container desk">
+    {% include "jobs/_worker_side.html" with on="jobs" %}
+    <div class="desk-main">
+        <div class="desk-head"><h1>My services</h1><p>The services you offer to customers.</p></div>
 
         <div class="list-toolbar">
             <span class="result-count">{{ my_jobs|length }} posted</span>
-            <a class="btn btn-sm" href="{% url 'job-create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Post a new job</a>
         </div>
 
         {% for job in my_jobs %}
-            <div class="card cart-item">
-                <div class="cart-item-main">
-                    {% include "partials/job_photo.html" with job=job size="thumb" %}
-                    <div>
-                        <h3><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
-                        <p><span class="badge {% if job.status == 'open' %}badge-success{% else %}badge-warning{% endif %}">{{ job.get_status_display }}</span>
-                        {% if job.status == 'pending' or job.status == 'booked' %}<a class="link-action" href="{% url 'worker-dashboard' %}">See the booking</a>{% endif %}</p>
-                        {% if job.status == 'done' %}<form method="post" action="{% url 'job-repost' job.pk %}">{% csrf_token %}<button class="btn btn-sm">Repost</button></form>{% endif %}
-                        {% if not job.is_verified %}<p><span class="badge badge-warning">Hidden from customers</span> Needs a skill document for {% for c in job.unproved_categories %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}. <a class="link-action" href="{% url 'skill-list' %}">Verify this kind of work</a></p>
-                        {% elif job.review_status == 'pending' %}<p><span class="badge badge-warning">Waiting for review</span></p>
-                        {% elif job.review_status == 'rejected' %}<p><span class="badge badge-danger">Rejected</span> {{ job.review_reason }} <a class="link-action" href="{% url 'job-update' job.pk %}">Fix and resend</a></p>{% endif %}
-                        <div class="job-meta">
-                            <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
-                            <span><svg class="icon"><use href="#i-tag"></use></svg>Price: {{ job.salary }}</span>
-                            <span><svg class="icon"><use href="#i-calendar"></use></svg>Posted on {{ job.date_posted }}</span>
-                        </div>
+            <article class="card wd-row">
+                {% include "partials/job_photo.html" with job=job size="thumb" %}
+                <div class="wd-info">
+                    <h3><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3>
+                    <div class="job-meta">
+                        <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
+                        <span><svg class="icon"><use href="#i-calendar"></use></svg>Posted {{ job.date_posted|date:"d M Y" }}</span>
+                    </div>
+                    {% if not job.is_verified %}<p class="mt-2 mb-0"><span class="badge badge-warning">Hidden from customers</span> Needs a skill document for {% for c in job.unproved_categories %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}. <a class="link-action" href="{% url 'skill-list' %}">Verify this kind of work</a></p>
+                    {% elif job.review_status == 'pending' %}<p class="mt-2 mb-0"><span class="badge badge-warning">Waiting for review</span></p>
+                    {% elif job.review_status == 'rejected' %}<p class="mt-2 mb-0"><span class="badge badge-danger">Rejected</span> {{ job.review_reason }} <a class="link-action" href="{% url 'job-update' job.pk %}">Fix and resend</a></p>{% endif %}
+                    <div class="wd-links mt-2">
+                        <a class="link-action" href="{% url 'job-applicants' job.pk %}">Applicants ({{ job.application_set.count }})</a>
+                        <a class="link-action" href="{% url 'job-update' job.pk %}">Edit</a>
+                        <a class="link-action" style="color:var(--color-danger)" href="{% url 'job-delete' job.pk %}">Delete</a>
                     </div>
                 </div>
-                <div class="row">
-                    <a class="btn btn-sm btn-outline" href="{% url 'job-applicants' job.pk %}">
-                        See Applicants ({{ job.application_set.count }})
-                    </a>
-                    <a class="btn btn-sm btn-ghost" href="{% url 'job-details' job.pk %}">View</a>
-                    <a class="btn btn-sm btn-ghost" href="{% url 'job-update' job.pk %}">Update</a>
-                    <a class="btn btn-sm btn-ghost" style="color:var(--color-danger)" href="{% url 'job-delete' job.pk %}">Delete Job</a>
+                <div class="wd-side">
+                    <span class="badge {% if job.status == 'open' %}badge-success{% else %}badge-warning{% endif %}">{{ job.get_status_display }}</span>
+                    <strong class="wd-price">&#2547;{{ job.salary|floatformat:"-2" }}</strong>
+                    {% if job.status == 'done' %}<form method="post" action="{% url 'job-repost' job.pk %}">{% csrf_token %}<button class="btn btn-sm">Repost</button></form>
+                    {% elif job.status == 'pending' or job.status == 'booked' %}<a class="btn btn-sm btn-outline" href="{% url 'worker-dashboard' %}#{{ job.status }}">See the booking</a>{% endif %}
                 </div>
-            </div>
+            </article>
         {% empty %}
             <div class="card empty-state">
                 <svg class="icon"><use href="#i-list"></use></svg>
@@ -52,6 +51,6 @@
         {% endfor %}
 
     </div>
-</section>
+</div>
 
 {% endblock %}

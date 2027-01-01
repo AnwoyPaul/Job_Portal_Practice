@@ -1,4 +1,4 @@
-{% comment %} One booking on the worker's dashboard. a = the booking, key = which tab it is in. {% endcomment %}
+{% comment %} One booking on the worker's dashboard. a = the booking, key = which list it is in. {% endcomment %}
 <article class="card wd-row">
     {% include "partials/job_photo.html" with job=a.job size="thumb" %}
 
@@ -11,8 +11,10 @@
             <li><svg class="icon"><use href="#i-pin"></use></svg>{{ a.applicant.address.area }}, {{ a.applicant.address.city }} <span class="text-muted">(phone and full address after you confirm)</span></li>
             {% else %}
             <li><svg class="icon"><use href="#i-user"></use></svg>{{ a.applicant.address.full_name|default:a.applicant.username }}</li>
+            {% if key != 'completed' %}
             {% if a.applicant.address.phone %}<li><svg class="icon"><use href="#i-phone"></use></svg><a href="tel:{{ a.applicant.address.phone }}">{{ a.applicant.address.phone }}</a></li>{% endif %}
             <li><svg class="icon"><use href="#i-pin"></use></svg>{{ a.applicant.address.building }}, {{ a.applicant.address.area }}, {{ a.applicant.address.city }}</li>
+            {% endif %}
             {% endif %}
         </ul>
 
@@ -32,6 +34,8 @@
             {% if a.review %}<div class="review">{% include "partials/stars.html" with rating=a.review.rating %} <strong>{{ a.review.rating }}/5</strong>{% if a.review.comment %}<p class="mb-0">{{ a.review.comment }}</p>{% endif %}</div>
             {% else %}<p class="text-muted text-small mb-0">No review yet.</p>{% endif %}
         {% endif %}
+
+        {% if key == 'booked' %}{% include "jobs/_booking_change.html" with side="worker" %}{% endif %}
 
         {% if key == 'pending' %}
         <details class="counter">
@@ -54,6 +58,7 @@
             <strong class="wd-price">&#2547;{{ a.offer_price|floatformat:"-2" }}</strong>
             {% else %}<strong class="wd-price">&#2547;{{ a.amount|floatformat:"-2" }}</strong>{% endif %}
             <form method="post" action="{% url 'booking-action' a.pk 'confirm' %}">{% csrf_token %}<button class="btn btn-sm">{% if a.offer_price %}Accept offer and confirm{% else %}Confirm{% endif %}</button></form>
+            {% include "jobs/_chat_button.html" %}
             <form method="post" action="{% url 'booking-action' a.pk 'decline' %}">{% csrf_token %}<button class="btn btn-sm btn-ghost btn-ghost-danger">Decline</button></form>
 
         {% else %}
@@ -67,14 +72,14 @@
             {% if a.cash_waiting %}<span class="wd-cash">The customer wants to pay in cash</span>{% endif %}
             <form method="post" action="{% url 'cash-received' a.pk %}">{% csrf_token %}
                 <button class="btn btn-sm" data-ask="Did you really receive &#2547;{{ a.due_now|floatformat:'-2' }} in cash? This cannot be undone.">Cash received</button></form>
-            <span class="text-muted text-small">Online payments are saved by themselves.</span>
             {% elif a.status == 'booked' %}
             <strong class="wd-price">&#2547;{{ a.amount|floatformat:"-2" }}</strong>
-            <form method="post" action="{% url 'booking-action' a.pk 'done' %}">{% csrf_token %}<button class="btn btn-sm">Mark work done</button></form>
+            {% if a.work_done_at and not a.can_finish_alone %}<span class="wd-cash">Waiting for the customer to confirm the work</span>
+            {% else %}<form method="post" action="{% url 'booking-action' a.pk 'done' %}">{% csrf_token %}<button class="btn btn-sm">{% if a.work_done_at %}No answer, finish it{% else %}Mark work done{% endif %}</button></form>{% endif %}
             {% else %}<strong class="wd-price">&#2547;{{ a.amount|floatformat:"-2" }}</strong>{% endif %}
-            {% if a.status == 'booked' %}<a class="btn btn-sm btn-outline" href="{% url 'booking-chat' a.pk %}"><svg class="icon"><use href="#i-chat"></use></svg>Chat</a>
-            {% else %}<a class="link-action" href="{% url 'booking-chat' a.pk %}">Read the old chat</a>{% endif %}
-            <a class="link-action" href="{% url 'invoice' a.pk %}">Invoice &rarr;</a>
+            {% if a.status == 'booked' %}{% include "jobs/_chat_button.html" %}{% endif %}
+            <div class="wd-links"><a class="link-action" href="{% url 'invoice' a.pk %}">Invoice</a>
+                {% if a.status == 'completed' %}<a class="link-action" href="{% url 'booking-chat' a.pk %}">Old chat</a>{% endif %}</div>
         {% endif %}
     </div>
 </article>

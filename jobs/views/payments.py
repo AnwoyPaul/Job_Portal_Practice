@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST
 from core.models import AuditLog, Notification
 
 from ..models import Application, DeliveryAddress, Payment
+from .changes import tell_staff_about_money
 
 
 # Printable invoice: only the customer and the worker of an accepted booking.
@@ -276,6 +277,9 @@ def payment_success(request):
         f'Payment received: {amount} ({part}) for {what}.',
         reverse('booking-detail', args=[app.pk]),
     )
+    app.refresh_from_db(fields=['status'])
+    if app.status == 'cancelled':                     # cancelled while the customer was on the payment page
+        tell_staff_about_money(app)
     messages.success(request, 'Payment received. Thank you!')
     return back
 

@@ -1,131 +1,129 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}My dashboard | ODDjobBD{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/desk.css' %}">{% endblock %}
 
 {% comment %}
-  The worker's dashboard. All the numbers and lists come from WorkerDashboardView (jobs/views.py):
+  The worker's dashboard: a sidebar and ONE part at a time (static/js/desk.js shows the part named after # in the address).
+  All the numbers and lists come from WorkerDashboardView (jobs/views/workers.py):
     money   = received / due / later
-    groups  = the four tabs: (title, key, bookings)
+    groups  = the four booking lists: (title, key, icon, bookings)
     history = the last payments, online and cash
 {% endcomment %}
 {% block content %}
-<section class="wd-top">
-    <div class="container">
-        <div class="wd-hello">
-            <img class="worker-photo" src="{{ user.avatar_url }}" alt="">
-            <div>
+<div class="container desk">
+    {% include "jobs/_worker_side.html" with on="desk" %}
+
+    <div class="desk-main">
+
+        <!-- ===== overview ===== -->
+        <section class="desk-part" id="overview">
+            <div class="desk-head">
                 <h1>Hello, {{ user.username }}</h1>
                 <p class="rating-line">
                     {% if rating.total %}{% include "partials/stars.html" with rating=rating.average %} <strong>{{ rating.average|floatformat:1 }}</strong> ({{ rating.total }} review{{ rating.total|pluralize }})
                     {% else %}No reviews yet. Customers can review you after a finished booking.{% endif %}
                 </p>
             </div>
-            <div class="wd-actions">
-                <a class="btn btn-light" href="{% url 'job-create' %}"><svg class="icon"><use href="#i-plus"></use></svg>Post a service</a>
-                <a class="btn btn-outline-light" href="{% url 'myjobs' %}">My posted jobs</a>
+
+            <div class="desk-money">
+                <a class="is-due" href="#due"><span>To collect now</span><strong>&#2547;{{ money.due|floatformat:"-2" }}</strong><small>Advances and unpaid balances</small></a>
+                <a href="#booked"><span>Coming later</span><strong>&#2547;{{ money.later|floatformat:"-2" }}</strong><small>After you finish the work</small></a>
+                <a class="is-good" href="#payments"><span>Received</span><strong>&#2547;{{ money.received|floatformat:"-2" }}</strong><small>Online and cash together</small></a>
             </div>
-        </div>
-    </div>
-</section>
 
-<section class="wd-body">
-    <div class="container">
+            <div class="desk-two">
+                <div class="card">
+                    <h2>Needs your answer</h2>
+                    <ul class="desk-todo">
+                        {% for pk, text in new_chats.items %}
+                        <li><a href="{% url 'booking-chat' pk %}"><svg class="icon"><use href="#i-chat"></use></svg><span>{{ text }}</span><em>Read</em></a></li>
+                        {% endfor %}
+                        {% for a in time_asks %}
+                        <li><a href="#booked"><svg class="icon"><use href="#i-calendar"></use></svg><span>{{ a.applicant.username }} asks for a new time: {{ a.job.title }}</span><em>Answer</em></a></li>
+                        {% endfor %}
+                        {% for title, key, icon, rows in groups %}{% if rows %}
+                        {% if key == 'pending' %}<li><a href="#pending"><svg class="icon"><use href="#i-bell"></use></svg><span>{{ rows|length }} new request{{ rows|length|pluralize }}</span><em>Answer</em></a></li>
+                        {% elif key == 'due' %}<li><a href="#due"><svg class="icon"><use href="#i-tag"></use></svg><span>{{ rows|length }} unpaid booking{{ rows|length|pluralize }}, &#2547;{{ money.due|floatformat:"-2" }}</span><em>Collect</em></a></li>{% endif %}
+                        {% endif %}{% endfor %}
+                        {% if reposts %}<li><a href="#repost"><svg class="icon"><use href="#i-arrow"></use></svg><span>{{ reposts|length }} closed service{{ reposts|length|pluralize }}</span><em>Post again</em></a></li>{% endif %}
+                    </ul>
+                    <p class="desk-quiet">Nothing is waiting for you.</p>
+                </div>
 
-        <!-- ===== money ===== -->
-        <div class="wd-money">
-            <div class="wd-tile is-due"><span>To collect now</span><strong>&#2547;{{ money.due|floatformat:"-2" }}</strong><small>Advances and unpaid balances</small></div>
-            <div class="wd-tile"><span>Coming later</span><strong>&#2547;{{ money.later|floatformat:"-2" }}</strong><small>After you finish the work</small></div>
-            <div class="wd-tile is-good"><span>Received</span><strong>&#2547;{{ money.received|floatformat:"-2" }}</strong><small>Online and cash together</small></div>
-        </div>
+                <div class="card">
+                    <h2>Next jobs</h2>
+                    <ul class="desk-todo">
+                        {% for a in next_jobs %}
+                        <li><a href="#booked"><svg class="icon"><use href="#i-calendar"></use></svg><span><strong>{{ a.scheduled_for|date:"D, d M, g:i A"|default:"No time given" }}</strong><br>{{ a.job.title }}, {{ a.applicant.address.area }}</span></a></li>
+                        {% endfor %}
+                    </ul>
+                    <p class="desk-quiet">Requests you confirm appear here.</p>
+                </div>
+            </div>
+        </section>
 
-        <!-- ===== tabs (the script below shows one list at a time) ===== -->
-        <div class="wd-tabs" role="tablist" aria-label="Bookings" data-first="{{ first_tab }}">
-            {% for title, key, rows in groups %}
-            <button type="button" role="tab" id="tab-{{ key }}" aria-controls="panel-{{ key }}" data-tab="{{ key }}">{{ title }} <b>{{ rows|length }}</b></button>
-            {% endfor %}
-        </div>
-
-        {% for title, key, rows in groups %}
-        <div class="wd-panel" role="tabpanel" id="panel-{{ key }}" aria-labelledby="tab-{{ key }}" data-panel="{{ key }}">
-            <h2 class="wd-panel-title">{{ title }}</h2>
+        <!-- ===== the four booking lists ===== -->
+        {% for title, key, icon, rows in groups %}
+        <section class="desk-part" id="{{ key }}">
+            <div class="desk-head">
+                <h1>{{ title }}</h1>
+                {% if key == 'due' and rows %}<p>Collect &#2547;{{ money.due|floatformat:"-2" }} in total. Press &ldquo;Cash received&rdquo; only for cash. Online payments are saved by themselves.</p>{% endif %}
+                {% if rows|length > 3 %}<input type="search" class="desk-find" placeholder="Find a customer or service" aria-label="Find in {{ title }}">{% endif %}
+            </div>
             {% for a in rows %}{% include "jobs/_worker_booking.html" with a=a key=key %}
             {% empty %}
             <div class="card empty-state">
-                <svg class="icon"><use href="#i-check"></use></svg>
+                <svg class="icon"><use href="#i-{{ icon }}"></use></svg>
                 {% if key == 'pending' %}<h3>No new requests</h3><p>When a customer books you, the request appears here.</p>
                 {% elif key == 'booked' %}<h3>No jobs to do</h3><p>Requests you confirm move here.</p>
                 {% elif key == 'due' %}<h3>Nobody owes you money</h3><p>Unpaid advances and balances appear here.</p>
                 {% else %}<h3>No finished jobs yet</h3><p>Finished jobs stay here with their payment and review.</p>{% endif %}
             </div>
             {% endfor %}
-        </div>
+        </section>
         {% endfor %}
 
-        <div class="wd-bottom">
-            <!-- ===== payment history ===== -->
-            <div class="card">
-                <h2>Latest payments</h2>
-                {% if history %}
-                <div class="table-wrap">
-                    <table class="data-table">
-                        <thead><tr><th>Date</th><th>Service</th><th>Customer</th><th>How</th><th class="text-right">Amount</th></tr></thead>
-                        <tbody>
-                        {% for p in history %}
-                        <tr>
-                            <td>{{ p.paid_at|date:"d M Y" }}</td>
-                            <td><a href="{% url 'invoice' p.application_id %}">{{ p.application.job.title }}</a><br><small class="text-muted">{{ p.get_kind_display }}</small></td>
-                            <td>{{ p.application.applicant.username }}</td>
-                            <td><span class="badge">{{ p.get_method_display }}</span></td>
-                            <td class="text-right"><strong>&#2547;{{ p.amount|floatformat:"-2" }}</strong></td>
-                        </tr>
-                        {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% else %}<p class="text-muted mb-0">Payments you receive are listed here.</p>{% endif %}
+        <!-- ===== post again ===== -->
+        <section class="desk-part" id="repost">
+            <div class="desk-head"><h1>Post again</h1><p>These services are closed after a finished job. Repost one to take new bookings.</p></div>
+            {% for job in reposts %}
+            <div class="card desk-line">
+                {% include "partials/job_photo.html" with job=job size="thumb" %}
+                <div><h3><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h3><p>&#2547;{{ job.salary|floatformat:"-2" }} &middot; {{ job.location }}</p></div>
+                <a class="btn btn-sm btn-ghost" href="{% url 'job-update' job.pk %}">Edit first</a>
+                <form method="post" action="{% url 'job-repost' job.pk %}">{% csrf_token %}<button class="btn btn-sm">Repost</button></form>
             </div>
+            {% empty %}
+            <div class="card empty-state"><svg class="icon"><use href="#i-check"></use></svg><h3>Nothing to repost</h3><p>A service comes here after the work is finished.</p></div>
+            {% endfor %}
+        </section>
 
-            {% if reposts %}
-            <div class="card">
-                <h2>Ready to post again</h2>
-                <p class="text-muted text-small">These services are closed. Repost one to take new bookings.</p>
-                {% for job in reposts %}
-                <form method="post" action="{% url 'job-repost' job.pk %}" class="wd-repost">{% csrf_token %}<strong>{{ job.title }}</strong><button class="btn btn-sm btn-outline">Repost</button></form>
-                {% endfor %}
+        <!-- ===== payment history ===== -->
+        <section class="desk-part" id="payments">
+            <div class="desk-head"><h1>Payment history</h1><p>&#2547;{{ money.received|floatformat:"-2" }} received. The last 30 payments are listed.</p></div>
+            {% if history %}
+            <div class="card table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Date</th><th>Service</th><th>Customer</th><th>How</th><th class="text-right">Amount</th></tr></thead>
+                    <tbody>
+                    {% for p in history %}
+                    <tr>
+                        <td>{{ p.paid_at|date:"d M Y" }}</td>
+                        <td>{% if p.application.status == 'cancelled' %}{{ p.application.job.title }} <small class="text-muted">(cancelled)</small>{% else %}<a href="{% url 'invoice' p.application_id %}">{{ p.application.job.title }}</a>{% endif %}<br><small class="text-muted">{{ p.get_kind_display }}</small></td>
+                        <td>{{ p.application.applicant.username }}</td>
+                        <td><span class="badge">{{ p.get_method_display }}</span></td>
+                        <td class="text-right"><strong>&#2547;{{ p.amount|floatformat:"-2" }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
             </div>
-            {% endif %}
-        </div>
+            {% else %}<div class="card empty-state"><svg class="icon"><use href="#i-list"></use></svg><h3>No payments yet</h3><p>Payments you receive are listed here.</p></div>{% endif %}
+        </section>
     </div>
-</section>
+</div>
 {% endblock %}
 
-{% block extra_js %}
-<script>
-// Tabs: show one list, hide the others. Without JavaScript every list is simply visible.
-(function () {
-    var bar = document.querySelector('.wd-tabs');
-    var buttons = bar.querySelectorAll('[data-tab]');
-    var panels = document.querySelectorAll('[data-panel]');
-
-    function open(key) {
-        buttons.forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === key); });
-        panels.forEach(function (p) { p.hidden = p.dataset.panel !== key; });
-        try { sessionStorage.setItem('wd-tab', key); } catch (e) {}
-    }
-
-    // after a button is pressed the page loads again: come back to the same tab, unless it is empty now
-    var last = null;
-    try { last = sessionStorage.getItem('wd-tab'); } catch (e) {}
-    var old = last && bar.querySelector('[data-tab="' + last + '"]');
-    open(old && old.querySelector('b').textContent !== '0' ? last : bar.dataset.first);
-
-    buttons.forEach(function (b) { b.addEventListener('click', function () { open(b.dataset.tab); }); });
-    document.body.classList.add('wd-live');
-
-    // money is serious: ask before saving cash
-    document.querySelectorAll('[data-ask]').forEach(function (b) {
-        b.addEventListener('click', function (e) { if (!window.confirm(b.dataset.ask)) { e.preventDefault(); } });
-    });
-})();
-</script>
-{% endblock %}
+{% block extra_js %}<script src="{% static 'js/desk.js' %}"></script>{% endblock %}
