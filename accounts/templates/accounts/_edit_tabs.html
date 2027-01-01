@@ -1,0 +1,7 @@
+{% comment %} "Edit profile" of a worker has two tabs: two tables, two forms. on = "profile" or "identity" {% endcomment %}
+{% if user.role == 'worker' %}
+<nav class="edit-tabs" aria-label="Edit profile">
+    <a href="{% url 'profileS' %}"{% if on == 'profile' %} aria-current="page"{% endif %}>Profile and work time</a>
+    <a href="{% url 'my-profile' %}"{% if on == 'identity' %} aria-current="page"{% endif %}>Name, address and NID</a>
+</nav>
+{% endif %}

@@ -217,7 +217,7 @@
     function categoryNote() {
         var boxes = form.querySelectorAll('input[name="categories"]:checked');
         el('catNote').hidden = !Array.prototype.some.call(boxes, function (box) {
-            return box.closest('label').textContent.indexOf('(needs a document)') > -1;
+            return box.closest('label').querySelector('.cat-tag:not(.is-ok)') !== null;
         });
     }
     form.addEventListener('change', categoryNote);
@@ -237,7 +237,7 @@
     function buildReview() {
         var names = Array.prototype.map.call(
             form.querySelectorAll('input[name="categories"]:checked'),
-            function (box) { return box.closest('label').textContent.trim(); }
+            function (box) { return box.closest('label').querySelector('.cat-name').textContent.trim(); }
         );
         var file = el('id_image').files[0];
         var photo = file ? URL.createObjectURL(file) : (form.dataset.currentImage || '');

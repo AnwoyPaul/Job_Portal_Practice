@@ -1,0 +1,31 @@
+{% comment %} The customer's dashboard: my bookings with ?show=overview. Numbers and lists come from MyApplicationsView. {% endcomment %}
+<div class="desk-money">
+    <a class="is-due" href="?show=due"><span>To pay now</span><strong>&#2547;{{ to_pay|floatformat:"-2" }}</strong><small>Advances and unpaid balances</small></a>
+    <a href="?show=booked"><span>Next jobs</span><strong>{{ next_jobs|length }}</strong><small>Confirmed by the worker</small></a>
+    <a class="is-good" href="?show=completed"><span>Paid so far</span><strong>&#2547;{{ spent|floatformat:"-2" }}</strong><small>Online and cash together</small></a>
+</div>
+
+<div class="desk-two">
+    <div class="card">
+        <h2>Needs your answer</h2>
+        <ul class="desk-todo">
+            {% for pk, text in new_chats.items %}
+            <li><a href="{% url 'booking-chat' pk %}"><svg class="icon"><use href="#i-chat"></use></svg><span>{{ text }}</span><em>Read</em></a></li>
+            {% endfor %}
+            {% for a, icon, text, word in todo %}
+            <li><a href="{% url 'booking-detail' a.pk %}"><svg class="icon"><use href="#i-{{ icon }}"></use></svg><span>{{ text }}: {{ a.job.title }}</span><em>{{ word }}</em></a></li>
+            {% endfor %}
+        </ul>
+        <p class="desk-quiet">Nothing is waiting for you.</p>
+    </div>
+
+    <div class="card">
+        <h2>Next jobs</h2>
+        <ul class="desk-todo">
+            {% for a in next_jobs|slice:":5" %}
+            <li><a href="{% url 'booking-detail' a.pk %}"><svg class="icon"><use href="#i-calendar"></use></svg><span><strong>{{ a.scheduled_for|date:"D, d M, g:i A"|default:"No time given" }}</strong><br>{{ a.job.title }}, {{ a.job.posted_by.username }}</span></a></li>
+            {% endfor %}
+        </ul>
+        <p class="desk-quiet">Bookings a worker confirmed appear here.</p>
+    </div>
+</div>

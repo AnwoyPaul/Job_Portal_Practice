@@ -9,6 +9,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError, transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import floatformat
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -473,7 +474,8 @@ class MyApplicationsView(LoginRequiredMixin, ListView):
         )
 
     def get_context_data(self, **kwargs):
-        """The sidebar: every list with its number. ?show=due shows one list, no ?show shows all."""
+        """The sidebar: every list with its number. ?show=due shows one list, no ?show shows all,
+        ?show=overview is the customer's dashboard."""
         context = super().get_context_data(**kwargs)
         rows = list(context['my_applications'])
         by_status = lambda status: [a for a in rows if a.status == status]
@@ -490,6 +492,21 @@ class MyApplicationsView(LoginRequiredMixin, ListView):
         context['list_title'], context['show'], _, context['my_applications'] = chosen
         context['to_pay'] = sum(a.due_now for a in rows)
         context['new_chats'] = unread_chats(self.request.user)
+        if show == 'overview':
+            context['show'], context['list_title'] = show, f'Hello, {self.request.user.username}'
+            context['spent'] = sum(a.paid_total for a in rows)
+            # what the customer has to do: (booking, icon, text, word of the link)
+            todo = [(a, 'tag', f'The worker offers \u09f3{floatformat(a.counter_price, "-2")}', 'Answer')
+                    for a in by_status('pending') if a.counter_price]
+            todo += [(a, 'check' if a.work_done_at else 'calendar',
+                      'The worker says the work is finished' if a.work_done_at else 'The worker asks for a new time',
+                      'Answer') for a in rows if a.asks_customer]
+            todo += [(a, 'tag', f'\u09f3{floatformat(a.due_now, "-2")} to pay', 'Pay') for a in rows if a.due_kind]
+            todo += [(a, 'check', 'Rate this service', 'Rate')
+                     for a in by_status('completed') if not a.due_kind and not hasattr(a, 'review')]
+            context['todo'] = todo
+            context['next_jobs'] = sorted(by_status('booked'),                # old bookings without a time come last
+                                          key=lambda a: (a.scheduled_for is None, a.scheduled_for or a.pk))
         return context
 
 

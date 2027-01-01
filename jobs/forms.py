@@ -2,7 +2,9 @@ from pathlib import Path
 
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
+from django.db.models import Case, When
 from django.forms import inlineformset_factory
+from django.utils.html import format_html
 
 from .models import BookingReview, Category, DeliveryAddress, Job, PriceOption, SkillDocument, Userinfo
 
@@ -52,9 +54,11 @@ class JobForm(forms.ModelForm):
         if worker is not None:
             proved = worker.verified_category_ids
             self.fields['categories'].label_from_instance = lambda category: (
-                f'{category.name} (verified)' if category.pk in proved
-                else f'{category.name} (needs a document)'
+                format_html('<span class="cat-name">{}</span><small class="cat-tag{}">{}</small>', category.name,
+                            *((' is-ok', 'Verified') if category.pk in proved else ('', 'Needs a document')))
             )
+            # the kinds of work this worker already proved come first
+            categories = categories.order_by(Case(When(pk__in=proved, then=0), default=1), 'name')
             self.fields['categories'].help_text = (
                 'Tick what the work really is. A service stays hidden until you have an '
                 'approved skill document for every category you tick.'
@@ -105,7 +109,7 @@ class UserInfoForm(forms.ModelForm):
 
         fields = [
             'firstn', 'lastn', 'age', 'add',
-            'profile_picture', 'nid_document',
+            'nid_document',                     # the photo is on the other tab (accounts.ProfileForm)
         ]
 
         labels = {
@@ -113,36 +117,25 @@ class UserInfoForm(forms.ModelForm):
             'lastn': 'Last name',
             'age': 'Age',
             'add': 'Address',
-            'profile_picture': 'Profile picture (JPEG or PNG)',
             'nid_document': 'National ID document (PDF or PNG)',
         }
 
         widgets = {
-            'profile_picture': forms.FileInput(
-                attrs={'accept': 'image/jpeg,image/png'},
-            ),
+            'add': forms.Textarea(attrs={'rows': 3}),
             'nid_document': forms.FileInput(
                 attrs={'accept': '.pdf,.png'},
             ),
         }
 
-    def clean_profile_picture(self):
-
-        picture = self.cleaned_data.get('profile_picture')
-
-        if 'profile_picture' in self.files:
-
-            if picture.size > 5 * 1024 * 1024:
-                raise forms.ValidationError(
-                    'The picture must be 5 MB or smaller.'
-                )
-
-            if picture.image.format not in {'JPEG', 'PNG'}:
-                raise forms.ValidationError(
-                    'Choose a JPEG or PNG picture.'
-                )
-
-        return picture
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        person = self.instance.users
+        if self.instance.pk is None:                # first time: start with the name from sign up
+            self.initial.update(firstn=person.first_name, lastn=person.last_name)
+        self.fields['nid_document'].help_text = (
+            'Already uploaded. Choose a file only if you want to replace it.' if self.instance.nid_document
+            else 'Private: only you and our staff can open it. Up to 5 MB.'
+        )
 
     def clean_nid_document(self):
 

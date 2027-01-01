@@ -32,7 +32,7 @@
                         <div>
                             <h2 class="mb-0"><a href="{% url 'job-details' job.pk %}">{{ job.title }}</a></h2>
                             <div class="job-meta mt-2">
-                                <span><svg class="icon"><use href="#i-user"></use></svg>{{ job.posted_by.username }}</span>
+                                <span><svg class="icon"><use href="#i-user"></use></svg>{% include "jobs/_worker_name.html" with a=app %}</span>
                                 <span><svg class="icon"><use href="#i-pin"></use></svg>{{ job.location }}</span>
                                 {% if app.option_label %}<span><svg class="icon"><use href="#i-list"></use></svg>{{ app.option_label }}</span>{% endif %}
                                 <span><svg class="icon"><use href="#i-calendar"></use></svg>Needed on {{ app.scheduled_for|date:"d M Y, g:i A"|default:"time not set" }}</span>

@@ -1,0 +1,2 @@
+{% comment %} The worker's name in a booking, with a link when the customer may open the profile (can_see_worker). a = the booking {% endcomment %}
+{% with w=a.job.posted_by %}{% if w.is_active and w.role == 'worker' and a.status != 'cancelled' %}<a href="{% url 'worker-profile' w.pk %}">{{ w.username }}</a>{% else %}{{ w.username }}{% endif %}{% endwith %}

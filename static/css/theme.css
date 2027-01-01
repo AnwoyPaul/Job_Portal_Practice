@@ -136,3 +136,26 @@ h1, h2 { letter-spacing: -.03em; font-weight: 800; }
     .filter-more label:has([name="area"]) { grid-column: 1 / -1; }
     .filter-more label:has([name="stars"]) { grid-column: 1 / -1; }
 }
+
+
+/* ---------- category boxes on "Post a service": same height, name above a small tag ---------- */
+.wizard div.check-list > div { display: grid; }
+.wizard div.check-list label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 2px 12px; }
+.wizard div.check-list input[type="checkbox"] { grid-row: 1 / span 2; align-self: center; }
+.cat-tag { grid-column: 2; color: var(--color-muted); font-size: .8rem; font-weight: 500; }
+.cat-tag.is-ok { color: var(--color-success); font-weight: 700; }
+
+/* ---------- "Edit profile": two tabs ---------- */
+.edit-tabs { display: flex; gap: 4px; margin: var(--space-4) 0; padding: 4px; border-radius: var(--radius-md); background: var(--color-bg); }
+.edit-tabs a { flex: 1; padding: .6rem .75rem; border-radius: var(--radius-sm); color: var(--color-muted); font-weight: 600; font-size: var(--text-sm); text-align: center; text-decoration: none; }
+.edit-tabs a[aria-current] { background: #fff; color: var(--color-ink); box-shadow: var(--shadow-sm); }
+
+/* ---------- names, photos and numbers that open a page ---------- */
+a.dash-me, a.desk-me, a.menu-head { color: inherit; text-decoration: none; }
+a.dash-me:hover strong, a.desk-me:hover strong { text-decoration: underline; }
+.pro-stats a { display: grid; color: inherit; text-decoration: none; }
+.pro-stats a:hover span:last-child { color: var(--color-primary); text-decoration: underline; }
+.pro-me .pro-stats a { min-width: 120px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-bg); }
+.pro-me .pro-stats a:hover { background: var(--color-primary-soft); }
+.worker-text > div:first-child a { color: inherit; }
+.wd-facts a { color: var(--color-primary-dark); }

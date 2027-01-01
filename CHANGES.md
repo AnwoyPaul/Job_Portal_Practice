@@ -1,5 +1,20 @@
 # Change log
 
+## Easier profile pages and a customer dashboard (2 January 2027)
+
+No database change. The two profile forms still save to their own tables (`Profile` and `Userinfo`).
+
+| File | What |
+|---|---|
+| `jobs/forms.py`, `job_form.html` | category boxes: the name with a small tag under it, the verified ones first. `UserInfoForm` has no second photo box any more, starts with the sign-up name and says if an NID is already saved |
+| `accounts/_edit_tabs.html` (new), `profile_setup.html`, `profile_form.html` | one "Edit profile" with two tabs for workers; "Update worker info" left the menu |
+| `jobs/views/workers.py` | "Profile saved." message on the second tab too |
+| `jobs/views/bookings.py`, `_customer_overview.html` (new), `my_applications.html` | customer dashboard: `/jobs/applied/?show=overview` |
+| `profile_view.html`, `worker_profile.html` | the numbers are links |
+| `home.html`, `base.html`, `_worker_side.html` | photo and name open my profile; "My dashboard" link |
+| `job_details.html`, `booking_detail.html`, `_worker_name.html` (new) | the worker's photo / name opens the worker's profile |
+| `static/css/theme.css` | styles for the above |
+
 ## Customer reviews on the worker profile (2 January 2027)
 
 `WorkerProfileView` (`jobs/views/workers.py`) and `worker_profile.html`: average stars at the top, and the newest 20 reviews

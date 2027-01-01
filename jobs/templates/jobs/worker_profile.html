@@ -23,9 +23,9 @@
                 <a class="btn" href="#services">See services</a>
             </div>
             <div class="pro-stats">
-                <div><strong>{{ services|length }}</strong><span>service{{ services|length|pluralize }}</span></div>
-                <div><strong>{{ documents|length }}</strong><span>verified document{{ documents|length|pluralize }}</span></div>
-                {% if rating.total %}<div><strong>{{ rating.average|floatformat:1 }} <span class="stars"><span class="on">&#9733;</span></span></strong><a href="#reviews">{{ rating.total }} review{{ rating.total|pluralize }}</a></div>{% endif %}
+                <a href="#services"><strong>{{ services|length }}</strong><span>service{{ services|length|pluralize }}</span></a>
+                <a href="#skills"><strong>{{ documents|length }}</strong><span>verified document{{ documents|length|pluralize }}</span></a>
+                {% if rating.total %}<a href="#reviews"><strong>{{ rating.average|floatformat:1 }} <span class="stars"><span class="on">&#9733;</span></span></strong><span>{{ rating.total }} review{{ rating.total|pluralize }}</span></a>{% endif %}
             </div>
         </div>
 
@@ -37,7 +37,7 @@
         </div>
         {% endif %}{% endwith %}
  
-        <h2>Verified skills</h2>
+        <h2 id="skills">Verified skills</h2>
         {% regroup documents by category as groups %}
         <div class="pro-grid">
             {% for group in groups %}

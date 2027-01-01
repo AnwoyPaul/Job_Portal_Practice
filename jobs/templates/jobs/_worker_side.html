@@ -2,10 +2,10 @@
   on = the page we are on. The numbers come from worker_desk() in jobs/views/common.py. {% endcomment %}
 {% url 'worker-dashboard' as desk %}
 <aside class="desk-side">
-    <div class="desk-me">
+    <a class="desk-me" href="{% url 'profileV' %}" title="My profile">
         <img src="{{ user.avatar_url }}" alt="">
         <div><strong>{{ user.username }}</strong><small>{% if user.is_verified %}Verified worker{% else %}Not verified yet{% endif %}</small></div>
-    </div>
+    </a>
     <nav aria-label="Worker dashboard"{% if on == 'desk' %} data-desk{% endif %}>
         <a href="{{ desk }}#overview"><svg class="icon"><use href="#i-home"></use></svg><span>Overview</span></a>
         {% for title, key, icon, rows in groups %}

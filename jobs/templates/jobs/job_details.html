@@ -71,10 +71,11 @@
                 <h1>{{ job.title }} <span class="job-status {{ job.status_key }}">{{ job.status_label }}</span></h1>
 
                 <div class="worker-card">
-                    <img class="worker-photo" src="{{ job.posted_by.avatar_url }}" alt="">
+                    {% if can_see_worker %}{% url 'worker-profile' job.posted_by.pk as worker_page %}{% endif %}
+                    {% if worker_page %}<a href="{{ worker_page }}?from={{ job.pk }}" aria-label="See the worker's profile">{% endif %}<img class="worker-photo" src="{{ job.posted_by.avatar_url }}" alt="">{% if worker_page %}</a>{% endif %}
                     <div class="worker-text">
                         <div>
-                            <strong>{% if worker_info %}{{ worker_info.firstn }} {{ worker_info.lastn }}{% else %}{{ job.posted_by.username }}{% endif %}</strong>
+                            {% if worker_page %}<a href="{{ worker_page }}?from={{ job.pk }}">{% endif %}<strong>{% if worker_info %}{{ worker_info.firstn }} {{ worker_info.lastn }}{% else %}{{ job.posted_by.username }}{% endif %}</strong>{% if worker_page %}</a>{% endif %}
                             {% if job.is_verified %}{% include "partials/verified_badge.html" %}{% endif %}
                         </div>
                         <span class="text-muted text-small">Member since {{ job.posted_by.date_joined|date:"M Y" }} &middot; Posted on {{ job.date_posted }}</span>

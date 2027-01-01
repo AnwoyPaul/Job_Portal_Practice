@@ -1,4 +1,5 @@
 """The worker's own details, public profile and dashboard."""
+from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import Avg, Count
@@ -40,6 +41,7 @@ class MyProfileView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     def form_valid(self, form):
 
         form.instance.users = self.request.user
+        messages.success(self.request, 'Profile saved.')
 
         return super().form_valid(form)
 

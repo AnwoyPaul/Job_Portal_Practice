@@ -9,11 +9,12 @@
 <div class="container desk">
 
     <aside class="desk-side">
-        <div class="desk-me">
+        <a class="desk-me" href="{% url 'profileV' %}" title="My profile">
             <img src="{{ user.avatar_url }}" alt="">
-            <div><strong>{{ user.username }}</strong><small>My bookings</small></div>
-        </div>
+            <div><strong>{{ user.username }}</strong><small>My profile</small></div>
+        </a>
         <nav aria-label="My bookings">
+            <a href="?show=overview"{% if show == 'overview' %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-home"></use></svg><span>Overview</span></a>
             {% for title, key, icon, rows in lists %}
             <a href="?show={{ key }}"{% if key == show %} aria-current="page"{% endif %}><svg class="icon"><use href="#i-{{ icon }}"></use></svg><span>{{ title }}</span>{% if rows %}<b{% if key == 'due' %} class="is-hot"{% endif %}>{{ rows|length }}</b>{% endif %}</a>
             {% endfor %}
@@ -27,9 +28,12 @@
     <div class="desk-main">
         <div class="desk-head">
             <h1>{{ list_title }}</h1>
-            {% if to_pay and show != 'due' %}<p>You have &#2547;{{ to_pay|floatformat:"-2" }} to pay now. <a class="link-action" href="?show=due">See it</a></p>{% endif %}
+            {% if show == 'overview' %}<p>What you booked, what comes next and what is left to pay.</p>{% elif to_pay and show != 'due' %}<p>You have &#2547;{{ to_pay|floatformat:"-2" }} to pay now. <a class="link-action" href="?show=due">See it</a></p>{% endif %}
         </div>
 
+        {% if show == 'overview' %}
+        {% include "jobs/_customer_overview.html" %}
+        {% else %}
         {% for a in my_applications %}
         <article class="card wd-row">
             {% include "partials/job_photo.html" with job=a.job size="thumb" %}
@@ -37,7 +41,7 @@
                 <h3><a href="{% url 'booking-detail' a.pk %}">{{ a.job.title }}</a>{% if a.option_label %} <small class="text-muted">{{ a.option_label }}</small>{% endif %}</h3>
                 <ul class="wd-facts">
                     <li><svg class="icon"><use href="#i-calendar"></use></svg>{{ a.scheduled_for|date:"D, d M Y, g:i A"|default:"No time given" }}</li>
-                    <li><svg class="icon"><use href="#i-user"></use></svg>{{ a.job.posted_by.username }}</li>
+                    <li><svg class="icon"><use href="#i-user"></use></svg>{% include "jobs/_worker_name.html" %}</li>
                 </ul>
                 {% if a.status == 'booked' or a.status == 'completed' %}
                 <div class="wd-paid"><div class="wd-bar"><span style="width:{% widthratio a.paid_total a.amount 100 %}%"></span></div>
@@ -69,6 +73,7 @@
             <a class="btn" href="{% url 'job-list' %}">Find a service</a>
         </div>
         {% endfor %}
+        {% endif %}
     </div>
 </div>
 {% endblock %}
